@@ -7,7 +7,7 @@ import { getDatabase } from './connection'
 
 const COLUMNS = `id, category, name, name_key, domain_key, website, socials_json, task_summary, how_to_join,
   start_date, end_date, cost_type, cost_amount_usd, status, verification, sources_json, logo_path, notes,
-  origin, row_version, created_at, updated_at`
+  platform_info, revenue_usd, origin, row_version, created_at, updated_at`
 
 interface ProjectRow {
   id: string
@@ -28,6 +28,8 @@ interface ProjectRow {
   sources_json: string
   logo_path: string | null
   notes: string
+  platform_info: string
+  revenue_usd: number
   origin: string
   row_version: number
   created_at: string
@@ -53,6 +55,8 @@ export interface ProjectRecord {
   sources: string[]
   logoPath: string | null
   notes: string
+  platformInfo: string
+  revenueUsd: number
   origin: ProjectOrigin
   createdAt: string
   updatedAt: string
@@ -75,6 +79,8 @@ export interface ProjectMutableFields {
   verification: VerificationState
   sources: string[]
   notes: string
+  platformInfo: string
+  revenueUsd: number
   updatedAt: string
 }
 
@@ -106,6 +112,8 @@ function mapRow(row: ProjectRow): Project {
     sources: JSON.parse(row.sources_json) as string[],
     logoPath: row.logo_path,
     notes: row.notes,
+    platformInfo: row.platform_info,
+    revenueUsd: Number(row.revenue_usd),
     origin: row.origin as ProjectOrigin,
     rowVersion: row.row_version,
     createdAt: row.created_at,
@@ -174,8 +182,8 @@ export function insertProject(record: ProjectRecord): void {
       `INSERT INTO projects (
         id, category, name, name_key, domain_key, website, socials_json, task_summary, how_to_join,
         start_date, end_date, cost_type, cost_amount_usd, status, verification, sources_json, logo_path,
-        notes, origin, row_version, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`
+        notes, platform_info, revenue_usd, origin, row_version, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`
     )
     .run(
       record.id,
@@ -196,6 +204,8 @@ export function insertProject(record: ProjectRecord): void {
       JSON.stringify(record.sources),
       record.logoPath,
       record.notes,
+      record.platformInfo,
+      record.revenueUsd,
       record.origin,
       record.createdAt,
       record.updatedAt
@@ -209,6 +219,7 @@ export function updateProject(id: string, fields: ProjectMutableFields, expected
         category = ?, name = ?, name_key = ?, domain_key = ?, website = ?, socials_json = ?,
         task_summary = ?, how_to_join = ?, start_date = ?, end_date = ?, cost_type = ?,
         cost_amount_usd = ?, status = ?, verification = ?, sources_json = ?, notes = ?,
+        platform_info = ?, revenue_usd = ?,
         updated_at = ?, row_version = row_version + 1
       WHERE id = ? AND row_version = ?`
     )
@@ -229,6 +240,8 @@ export function updateProject(id: string, fields: ProjectMutableFields, expected
       fields.verification,
       JSON.stringify(fields.sources),
       fields.notes,
+      fields.platformInfo,
+      fields.revenueUsd,
       fields.updatedAt,
       id,
       expectedRowVersion
@@ -243,6 +256,12 @@ export function setProjectLogo(id: string, logoPath: string | null, updatedAt: s
   return Number(result.changes) > 0
 }
 
+/** Chỉ đẩy `updated_at` lên đầu danh sách (thêm/sửa bước); KHÔNG tăng `row_version`. */
+export function touchProject(id: string, updatedAt: string): boolean {
+  const result = getDatabase().prepare('UPDATE projects SET updated_at = ? WHERE id = ?').run(updatedAt, id)
+  return Number(result.changes) > 0
+}
+
 export function deleteProject(id: string): boolean {
   const result = getDatabase().prepare('DELETE FROM projects WHERE id = ?').run(id)
   return Number(result.changes) > 0
@@ -252,16 +271,13 @@ type ListRow = Record<string, SQLOutputValue>
 
 const LIST_SUMMARY_LENGTH = 300
 
-const LIST_COLUMNS = `id, category, name, end_date, cost_type, cost_amount_usd, status, verification,
+const LIST_COLUMNS = `id, category, name, website, revenue_usd, end_date, cost_type, cost_amount_usd, status, verification,
   logo_path, row_version,
+  (SELECT s.title FROM project_steps s WHERE s.project_id = projects.id ORDER BY s.id DESC LIMIT 1) AS latest_step,
   SUBSTR(COALESCE(NULLIF(task_summary, ''), how_to_join), 1, ${LIST_SUMMARY_LENGTH}) AS summary`
 
-/** Khớp sortByDeadline ở renderer: còn hạn tăng dần → quá hạn (cũ nhất trước) → không có hạn (theo tên). */
-const LIST_ORDER_BY = `CASE
-    WHEN NULLIF(end_date, '') IS NULL THEN 2
-    WHEN julianday(end_date) < julianday(?) THEN 1
-    ELSE 0
-  END, julianday(end_date), name COLLATE NOCASE, id`
+/** v0.2.0 (D14): mới sửa nhất lên đầu; hạn không còn là tiêu chí sắp xếp mặc định. */
+const LIST_ORDER_BY = `updated_at DESC, name COLLATE NOCASE, id`
 
 function buildListWhere(query: ProjectListQuery): { sql: string; params: Array<string | number> } {
   const clauses = ['category = ?']
@@ -327,7 +343,7 @@ export function listProjectsPage(query: ProjectListQuery): ProjectListResult {
     .prepare(
       `SELECT ${LIST_COLUMNS} FROM projects WHERE ${where.sql} ORDER BY ${LIST_ORDER_BY} LIMIT ? OFFSET ?`
     )
-    .all(...where.params, query.today, query.pageSize, (page - 1) * query.pageSize) as ListRow[]
+    .all(...where.params, query.pageSize, (page - 1) * query.pageSize) as ListRow[]
 
   const items: ProjectListItem[] = rows.map((row) => ({
     id: String(row.id),
@@ -340,6 +356,9 @@ export function listProjectsPage(query: ProjectListQuery): ProjectListResult {
     status: row.status as ProjectListItem['status'],
     verification: row.verification as ProjectListItem['verification'],
     logoPath: row.logo_path === null ? null : String(row.logo_path),
+    website: row.website === null ? null : String(row.website),
+    latestStep: row.latest_step === null ? null : String(row.latest_step),
+    revenueUsd: row.revenue_usd === null ? 0 : Number(row.revenue_usd),
     rowVersion: Number(row.row_version)
   }))
 

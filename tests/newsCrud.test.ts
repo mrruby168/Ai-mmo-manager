@@ -39,6 +39,8 @@ function addProject(): string {
     sources: [],
     logoPath: null,
     notes: '',
+    platformInfo: '',
+    revenueUsd: 0,
     origin: 'manual',
     createdAt: '2026-11-05T00:00:00.000Z',
     updatedAt: '2026-11-05T00:00:00.000Z'

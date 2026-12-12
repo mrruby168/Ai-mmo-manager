@@ -225,6 +225,8 @@ describe('projectService chat update (partial changes)', () => {
         'howToJoin',
         'name',
         'notes',
+        'platformInfo',
+        'revenueUsd',
         'socials',
         'sources',
         'startDate',

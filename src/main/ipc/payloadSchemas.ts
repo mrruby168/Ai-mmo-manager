@@ -9,7 +9,9 @@ import {
   newsManualInputSchema,
   providerSaveJsonSchema,
   providerSaveSchema,
-  providerTestSchema
+  providerTestSchema,
+  stepInputSchema,
+  targetInputSchema
 } from '@shared/schemas'
 
 /**
@@ -117,6 +119,42 @@ export const revenueSavePayload = z.object({
 export const revenueDeletePayload = z.object({ id: z.number().int().positive() })
 
 export const revenueAttachEvidencePayload = z.object({ revenueId: z.number().int().positive() })
+
+/* ---------- project steps / revenue weeks / dashboard (v0.2.0) ---------- */
+
+export const stepsListPayload = z.object({ projectId: z.string().trim().min(1).max(64) })
+
+export const stepsCreatePayload = z.object({
+  projectId: z.string().trim().min(1).max(64),
+  input: stepInputSchema
+})
+
+export const stepsUpdatePayload = z.object({
+  id: z.number().int().positive(),
+  input: stepInputSchema
+})
+
+export const stepsDeletePayload = z.object({ id: z.number().int().positive() })
+
+export const revenueWeeksListPayload = z
+  .object({ limit: z.number().int().min(1).max(520).optional() })
+  .optional()
+
+export const revenueWeeksGetPayload = z
+  .object({
+    weekStart: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    includeZero: z.boolean().optional()
+  })
+  .optional()
+
+export const dashboardCreateTargetPayload = z.object({ input: targetInputSchema })
+
+export const dashboardUpdateTargetPayload = z.object({
+  id: z.number().int().positive(),
+  input: targetInputSchema.partial()
+})
+
+export const dashboardDeleteTargetPayload = z.object({ id: z.number().int().positive() })
 
 /* ---------- news ---------- */
 

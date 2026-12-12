@@ -32,6 +32,8 @@ function buildProject(overrides: Partial<ProjectRecord> = {}): ProjectRecord {
     sources: [],
     logoPath: null,
     notes: '',
+    platformInfo: '',
+    revenueUsd: 0,
     origin: 'manual',
     createdAt: '2026-11-05T00:00:00.000Z',
     updatedAt: '2026-11-05T00:00:00.000Z',
@@ -74,6 +76,8 @@ describe('projects repo', () => {
         verification: 'unverified',
         sources: [],
         notes: 'ghi chú',
+        platformInfo: 'Nền tảng demo',
+        revenueUsd: 12.5,
         updatedAt: '2026-11-05T01:00:00.000Z'
       },
       1
@@ -81,6 +85,8 @@ describe('projects repo', () => {
 
     expect(updated).toBe(true)
     expect(getProject('PRJ-101')?.rowVersion).toBe(2)
+    expect(getProject('PRJ-101')?.platformInfo).toBe('Nền tảng demo')
+    expect(getProject('PRJ-101')?.revenueUsd).toBe(12.5)
     expect(
       updateProject(
         'PRJ-101',
@@ -101,6 +107,8 @@ describe('projects repo', () => {
           verification: 'unverified',
           sources: [],
           notes: '',
+          platformInfo: '',
+          revenueUsd: 0,
           updatedAt: '2026-11-05T02:00:00.000Z'
         },
         1

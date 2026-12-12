@@ -22,7 +22,8 @@ import { ProjectRow } from './ProjectRow'
 
 const TITLES: Record<ProjectCategory, string> = {
   event_mmo: 'Event MMO',
-  airdrop: 'Airdrop'
+  airdrop: 'Airdrop',
+  ai_work: 'AI Work'
 }
 
 const SEARCH_DEBOUNCE_MS = 250

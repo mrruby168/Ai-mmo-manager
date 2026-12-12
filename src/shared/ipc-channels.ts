@@ -16,6 +16,19 @@ export const IPC = {
   revenueDelete: 'revenue:delete',
   revenueAttachEvidence: 'revenue:attachEvidence',
 
+  stepsList: 'steps:list',
+  stepsCreate: 'steps:create',
+  stepsUpdate: 'steps:update',
+  stepsDelete: 'steps:delete',
+
+  revenueWeeksList: 'revenueWeeks:list',
+  revenueWeeksGet: 'revenueWeeks:get',
+
+  dashboardGet: 'dashboard:get',
+  dashboardCreateTarget: 'dashboard:createTarget',
+  dashboardUpdateTarget: 'dashboard:updateTarget',
+  dashboardDeleteTarget: 'dashboard:deleteTarget',
+
   newsList: 'news:list',
   newsDeadlines: 'news:deadlines',
   newsTodos: 'news:todos',

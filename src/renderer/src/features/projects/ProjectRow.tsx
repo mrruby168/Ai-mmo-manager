@@ -3,7 +3,7 @@ import type { ProjectListItem } from '@shared/projectList'
 import { CostBadge, StatusBadge } from '../../common/Badge'
 import { ProjectLogo } from '../../common/ProjectLogo'
 
-const CATEGORY_LABEL = { event_mmo: 'Event MMO', airdrop: 'Airdrop' } as const
+const CATEGORY_LABEL = { event_mmo: 'Event MMO', airdrop: 'Airdrop', ai_work: 'AI Work' } as const
 
 export function ProjectRow({
   project,

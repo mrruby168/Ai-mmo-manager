@@ -2,9 +2,11 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { app } from 'electron'
 import { getDeadlineInfo, todayDateOnly } from '@shared/date-utils'
-import { formatCost } from '@shared/format'
+import { formatCost, formatUsd } from '@shared/format'
+import { CATEGORY_LABEL } from '@shared/tabs'
 import type { Project } from '@shared/types'
 import { listProjects } from '../db/projectsRepo'
+import { listSteps } from '../db/stepsRepo'
 
 export type ExportFormat = 'json' | 'txt'
 
@@ -14,7 +16,6 @@ export interface ExportOutcome {
   count: number
 }
 
-const CATEGORY_LABELS = { event_mmo: 'Event MMO', airdrop: 'Airdrop' } as const
 const STATUS_LABELS = { not_joined: 'Chưa tham gia', in_progress: 'Đang thực hiện', completed: 'Hoàn thành' } as const
 const VERIFICATION_LABELS = { verified: 'Đã xác minh', unverified: 'Chưa xác minh' } as const
 
@@ -46,13 +47,20 @@ export function buildExportPayload(projects: Project[]): {
       status: project.status,
       verification: project.verification,
       sources: project.sources,
-      notes: project.notes
+      notes: project.notes,
+      platformInfo: project.platformInfo,
+      revenueUsd: project.revenueUsd,
+      // Thứ tự cũ → mới để nhập lại giữ đúng tiến trình; bước mới nhất là phần tử cuối.
+      steps: listSteps(project.id)
+        .slice()
+        .reverse()
+        .map((step) => ({ title: step.title, content: step.content, createdAt: step.createdAt }))
     }))
   }
 }
 
 function renderProjectBlock(project: Project, index: number): string {
-  const lines: string[] = [`${index + 1}. [${CATEGORY_LABELS[project.category]}] ${project.name} (${project.id})`]
+  const lines: string[] = [`${index + 1}. [${CATEGORY_LABEL[project.category]}] ${project.name} (${project.id})`]
   if (project.website) {
     lines.push(`   Website: ${project.website}`)
   }
@@ -73,6 +81,14 @@ function renderProjectBlock(project: Project, index: number): string {
   lines.push(`   ${start} · ${end}`)
   lines.push(`   Trạng thái: ${STATUS_LABELS[project.status]} · Xác minh: ${VERIFICATION_LABELS[project.verification]}`)
   lines.push(`   Chi phí: ${formatCost(project.costType, project.costAmountUsd).label}`)
+  if (project.platformInfo) {
+    lines.push(`   Thông tin nền tảng: ${project.platformInfo}`)
+  }
+  lines.push(`   Doanh thu: ${formatUsd(project.revenueUsd)}`)
+  const [latestStep] = listSteps(project.id)
+  if (latestStep) {
+    lines.push(`   Bước mới nhất: ${latestStep.title}`)
+  }
   if (project.notes) {
     lines.push(`   Ghi chú: ${project.notes}`)
   }

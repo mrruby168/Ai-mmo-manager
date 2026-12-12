@@ -1,4 +1,4 @@
-export const PROJECT_CATEGORIES = ['event_mmo', 'airdrop'] as const
+export const PROJECT_CATEGORIES = ['event_mmo', 'airdrop', 'ai_work'] as const
 export type ProjectCategory = (typeof PROJECT_CATEGORIES)[number]
 
 export const PROJECT_STATUSES = ['not_joined', 'in_progress', 'completed'] as const

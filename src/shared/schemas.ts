@@ -48,6 +48,13 @@ export const socialLinksSchema = z.object({
   other: z.array(httpUrl).max(10).optional()
 })
 
+/** Một bước tiến trình của hạng mục. `createdAt` chỉ dùng khi nhập JSON cũ (giữ mốc gốc). */
+export const stepInputSchema = z.object({
+  title: z.string().trim().min(1, 'Tiêu đề bước không được rỗng').max(200),
+  content: z.string().max(5000).default(''),
+  createdAt: z.string().trim().min(1).max(64).optional()
+})
+
 export const projectImportItemSchema = z
   .object({
     category: z.enum(PROJECT_CATEGORIES),
@@ -63,7 +70,10 @@ export const projectImportItemSchema = z
     status: z.enum(PROJECT_STATUSES).optional(),
     verification: z.enum(VERIFICATION_STATES).optional(),
     sources: z.array(httpUrl).max(20).optional(),
-    notes: z.string().max(20_000).optional()
+    notes: z.string().max(20_000).optional(),
+    platformInfo: z.string().max(5000).optional(),
+    revenueUsd: z.number().min(0).max(1_000_000_000).optional(),
+    steps: z.array(stepInputSchema).max(200).optional()
   })
   .superRefine((value, ctx) => {
     if (value.costType === 'paid' && (value.costAmountUsd === null || value.costAmountUsd === undefined)) {
@@ -236,6 +246,16 @@ export const appearanceSchema = z.object({
 
 export const aiModeSchema = z.enum(AI_MODES)
 
+/** Mục tiêu Dashboard: người dùng điền tay, mọi số đều tuỳ chọn (để trống = không hiện tiến độ). */
+export const targetInputSchema = z.object({
+  title: z.string().trim().min(1, 'Tên mục tiêu không được rỗng').max(200),
+  targetValue: z.number().min(0).nullable().optional(),
+  currentValue: z.number().min(0).nullable().optional(),
+  unit: z.string().trim().max(50).optional(),
+  isDone: z.boolean().optional(),
+  sortOrder: z.number().int().optional()
+})
+
 export const revenueInputSchema = z
   .object({
     projectId: z.string().max(64).nullable(),
@@ -278,3 +298,5 @@ export type NewsItemInput = z.infer<typeof newsItemSchema>
 export type NewsManualInput = z.infer<typeof newsManualInputSchema>
 export type AiConfigImport = z.infer<typeof aiConfigImportSchema>
 export type RevenueInput = z.infer<typeof revenueInputSchema>
+export type StepInput = z.infer<typeof stepInputSchema>
+export type TargetInput = z.infer<typeof targetInputSchema>

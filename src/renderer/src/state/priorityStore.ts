@@ -10,7 +10,8 @@ interface CategoryState {
 
 let stateByCategory: Record<ProjectCategory, CategoryState> = {
   event_mmo: { ids: emptyPriorityIds, selectMode: false },
-  airdrop: { ids: emptyPriorityIds, selectMode: false }
+  airdrop: { ids: emptyPriorityIds, selectMode: false },
+  ai_work: { ids: emptyPriorityIds, selectMode: false }
 }
 
 const listeners = new Set<() => void>()

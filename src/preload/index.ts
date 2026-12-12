@@ -29,6 +29,23 @@ const api: RendererApi = {
     importJson: (payload) => invoke(IPC.projectsImport, payload),
     export: (payload) => invoke(IPC.projectsExport, payload)
   },
+  steps: {
+    list: (projectId) => invoke(IPC.stepsList, { projectId }),
+    create: (projectId, input) => invoke(IPC.stepsCreate, { projectId, input }),
+    update: (id, input) => invoke(IPC.stepsUpdate, { id, input }),
+    remove: (id) => invoke(IPC.stepsDelete, { id })
+  },
+  revenueWeeks: {
+    list: (limit) => invoke(IPC.revenueWeeksList, limit === undefined ? {} : { limit }),
+    get: (weekStart, includeZero) =>
+      invoke(IPC.revenueWeeksGet, weekStart === undefined && includeZero === undefined ? {} : { weekStart, includeZero })
+  },
+  dashboard: {
+    get: () => invoke(IPC.dashboardGet),
+    createTarget: (input) => invoke(IPC.dashboardCreateTarget, { input }),
+    updateTarget: (id, input) => invoke(IPC.dashboardUpdateTarget, { id, input }),
+    deleteTarget: (id) => invoke(IPC.dashboardDeleteTarget, { id })
+  },
   revenue: {
     list: (projectId) => invoke(IPC.revenueList, projectId ? { projectId } : {}),
     get: (id) => invoke(IPC.revenueGet, { id }),

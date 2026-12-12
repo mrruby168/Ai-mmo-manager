@@ -19,7 +19,7 @@ const STATUS_OPTIONS: Array<{ value: ProjectStatus; label: string }> = [
   { value: 'completed', label: 'Hoàn thành' }
 ]
 
-const CATEGORY_LABEL = { event_mmo: 'Event MMO', airdrop: 'Airdrop' } as const
+const CATEGORY_LABEL = { event_mmo: 'Event MMO', airdrop: 'Airdrop', ai_work: 'AI Work' } as const
 
 function payloadFrom(project: Project, overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {

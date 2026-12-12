@@ -23,6 +23,7 @@ import {
   updateProject as repoUpdateProject
 } from '../db/projectsRepo'
 import type { ProjectIndexEntry } from '../db/projectsRepo'
+import { insertStep } from '../db/stepsRepo'
 import { deleteLogoFile } from './logoService'
 import { logError } from './logger'
 
@@ -94,6 +95,8 @@ function toFields(input: ProjectImportItem, updatedAt: string): ProjectMutableFi
     verification: input.verification ?? 'unverified',
     sources: input.sources ?? [],
     notes: input.notes ?? '',
+    platformInfo: input.platformInfo ?? '',
+    revenueUsd: input.revenueUsd ?? 0,
     updatedAt
   }
 }
@@ -131,7 +134,9 @@ function verifyWritten(id: string, expected: ProjectMutableFields): Project {
     stored.status !== expected.status ||
     stored.costType !== expected.costType ||
     stored.endDate !== expected.endDate ||
-    stored.domainKey !== expected.domainKey
+    stored.domainKey !== expected.domainKey ||
+    stored.platformInfo !== expected.platformInfo ||
+    stored.revenueUsd !== expected.revenueUsd
 
   if (mismatched) {
     logError(`Dữ liệu dự án ${id} sau khi ghi không khớp giá trị gửi vào`)
@@ -177,7 +182,9 @@ export function projectToInput(project: Project): ProjectInput {
     status: project.status,
     verification: project.verification,
     sources: [...project.sources],
-    notes: project.notes
+    notes: project.notes,
+    platformInfo: project.platformInfo,
+    revenueUsd: project.revenueUsd
   }
 }
 
@@ -246,6 +253,10 @@ export function addProject(rawInput: unknown, origin: ProjectOrigin): AddResult 
       origin,
       createdAt: now
     })
+    // Bước đi kèm (nhập JSON / xuất ra) được thêm trong cùng transaction với hạng mục.
+    for (const step of input.steps ?? []) {
+      insertStep(allocated, step.title, step.content ?? '', step.createdAt ?? now, now)
+    }
     return allocated
   })
 

@@ -8,6 +8,9 @@ import {
   appOpenExternalPayload,
   appearancePayload,
   chatSendPayload,
+  dashboardCreateTargetPayload,
+  dashboardDeleteTargetPayload,
+  dashboardUpdateTargetPayload,
   dataPathPayload,
   lastSelectionPayload,
   newsCreatePayload,
@@ -30,8 +33,14 @@ import {
   revenueGetPayload,
   revenueListPayload,
   revenueSavePayload,
+  revenueWeeksGetPayload,
+  revenueWeeksListPayload,
   scanStartPayload,
   scanSubmitPayload,
+  stepsCreatePayload,
+  stepsDeletePayload,
+  stepsListPayload,
+  stepsUpdatePayload,
   taskSelectionPayload,
   webSearchSavePayload,
   webSearchTestPayload
@@ -322,5 +331,46 @@ describe('IPC validation errors', () => {
     expect(result.success).toBe(false)
     const formatted = formatZodError(result.error as ZodError, IPC.settingsSetTaskSelection)
     expect(formatted.message).toContain(IPC.settingsSetTaskSelection)
+  })
+})
+
+describe('steps / revenueWeeks / dashboard payloads (v0.2.0)', () => {
+  it('accepts step payloads sent by the preload', () => {
+    expect(stepsListPayload.parse({ projectId: 'PRJ-001' })).toEqual({ projectId: 'PRJ-001' })
+    expect(stepsCreatePayload.parse({ projectId: 'PRJ-001', input: { title: 'Bước 1' } }).input.content).toBe('')
+    expect(stepsUpdatePayload.safeParse({ id: 1, input: { title: 'Bước 1', content: 'x' } }).success).toBe(true)
+    expect(stepsDeletePayload.safeParse({ id: 1 }).success).toBe(true)
+  })
+
+  it('rejects malformed step payloads', () => {
+    expect(stepsListPayload.safeParse({ projectId: '' }).success).toBe(false)
+    expect(stepsCreatePayload.safeParse({ projectId: 'PRJ-001', input: { title: ' ' } }).success).toBe(false)
+    expect(stepsUpdatePayload.safeParse({ id: 0, input: { title: 'X' } }).success).toBe(false)
+    expect(stepsDeletePayload.safeParse({ id: -1 }).success).toBe(false)
+  })
+
+  it('accepts revenue week queries and rejects malformed weekStart', () => {
+    expect(revenueWeeksListPayload.parse(undefined)).toBeUndefined()
+    expect(revenueWeeksListPayload.parse({ limit: 12 })?.limit).toBe(12)
+    expect(revenueWeeksListPayload.safeParse({ limit: 9999 }).success).toBe(false)
+    expect(revenueWeeksGetPayload.parse({ weekStart: '2026-11-16', includeZero: true })).toEqual({
+      weekStart: '2026-11-16',
+      includeZero: true
+    })
+    expect(revenueWeeksGetPayload.safeParse({ weekStart: '16/11/2026' }).success).toBe(false)
+  })
+
+  it('accepts dashboard target payloads (create full, update partial)', () => {
+    expect(dashboardCreateTargetPayload.safeParse({ input: { title: 'Mục tiêu' } }).success).toBe(true)
+    expect(dashboardCreateTargetPayload.safeParse({ input: { title: ' ' } }).success).toBe(false)
+    expect(dashboardUpdateTargetPayload.safeParse({ id: 1, input: { isDone: true } }).success).toBe(true)
+    expect(dashboardUpdateTargetPayload.safeParse({ id: 1, input: { targetValue: -1 } }).success).toBe(false)
+    expect(dashboardDeleteTargetPayload.safeParse({ id: 1 }).success).toBe(true)
+    expect(dashboardDeleteTargetPayload.safeParse({ id: 0 }).success).toBe(false)
+  })
+
+  it('projects list payload now accepts the ai_work category', () => {
+    expect(projectsListPayload.safeParse({ category: 'ai_work' }).success).toBe(true)
+    expect(projectsListPayload.safeParse({ category: 'nope' }).success).toBe(false)
   })
 })

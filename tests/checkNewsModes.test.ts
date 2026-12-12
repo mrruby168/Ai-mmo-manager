@@ -105,6 +105,8 @@ function project(index: number): Project {
     sources: [],
     logoPath: null,
     notes: '',
+    platformInfo: '',
+    revenueUsd: 0,
     origin: 'manual',
     rowVersion: 1,
     createdAt: '2026-11-01T00:00:00.000Z',

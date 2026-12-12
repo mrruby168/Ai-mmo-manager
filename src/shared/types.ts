@@ -41,6 +41,8 @@ export interface Project {
   sources: string[]
   logoPath: string | null
   notes: string
+  platformInfo: string
+  revenueUsd: number
   origin: ProjectOrigin
   rowVersion: number
   createdAt: string
@@ -62,6 +64,68 @@ export interface ProjectInput {
   verification?: VerificationState
   sources?: string[]
   notes?: string
+  platformInfo?: string
+  revenueUsd?: number
+}
+
+/** Một bước tiến trình của hạng mục (bảng `project_steps`). */
+export interface ProjectStep {
+  id: number
+  projectId: string
+  title: string
+  content: string
+  createdAt: string
+  updatedAt: string
+}
+
+/** Dòng hạng mục trong một tuần doanh thu (đã chốt hoặc tuần hiện tại). */
+export interface RevenueWeekRow {
+  projectId: string
+  projectName: string
+  category: ProjectCategory
+  amountUsd: number
+  /** Cộng dồn của hạng mục tính đến tuần đang xem. */
+  cumulativeUsd: number
+}
+
+/** Một tuần doanh thu để hiển thị ở tab Doanh thu. */
+export interface RevenueWeekView {
+  weekStart: string
+  weekEnd: string
+  isCurrent: boolean
+  rows: RevenueWeekRow[]
+  /** Tổng doanh thu của tuần đang xem. */
+  totalUsd: number
+  /** Tổng cộng dồn mọi tuần tính đến tuần đang xem. */
+  cumulativeUsd: number
+}
+
+/** Bản ghi một tuần đã chốt (bảng `revenue_weeks`). */
+export interface RevenueWeekSummary {
+  weekStart: string
+  weekEnd: string
+  totalUsd: number
+  closedAt: string
+}
+
+/** Mục tiêu hiển thị ở Dashboard (bảng `dashboard_targets`), người dùng điền tay. */
+export interface DashboardTarget {
+  id: number
+  title: string
+  targetValue: number | null
+  currentValue: number | null
+  unit: string
+  isDone: boolean
+  sortOrder: number
+  createdAt: string
+  updatedAt: string
+}
+
+export interface DashboardData {
+  /** 12 tuần đã chốt gần nhất, cũ → mới. */
+  weeks: Array<{ weekStart: string; weekEnd: string; totalUsd: number }>
+  currentWeek: { weekStart: string; totalUsd: number }
+  targets: DashboardTarget[]
 }
 
 export interface RevenueEntry {
@@ -474,6 +538,39 @@ export interface RendererApi {
     importJson(payload: { json?: string; filePath?: string; pickFile?: boolean }): Promise<IpcResult<ProjectImportSummary & { canceled: boolean }>>
     export(payload: { format: 'json' | 'txt'; chooseLocation?: boolean }): Promise<IpcResult<ExportResult>>
   }
+  steps: {
+    list(projectId: string): Promise<IpcResult<ProjectStep[]>>
+    create(projectId: string, input: { title: string; content?: string }): Promise<IpcResult<ProjectStep>>
+    update(id: number, input: { title: string; content?: string }): Promise<IpcResult<ProjectStep>>
+    remove(id: number): Promise<IpcResult<{ id: number }>>
+  }
+  revenueWeeks: {
+    list(limit?: number): Promise<IpcResult<RevenueWeekSummary[]>>
+    get(weekStart?: string, includeZero?: boolean): Promise<IpcResult<RevenueWeekView>>
+  }
+  dashboard: {
+    get(): Promise<IpcResult<DashboardData>>
+    createTarget(input: {
+      title: string
+      targetValue?: number | null
+      currentValue?: number | null
+      unit?: string
+      isDone?: boolean
+      sortOrder?: number
+    }): Promise<IpcResult<DashboardTarget>>
+    updateTarget(
+      id: number,
+      input: {
+        title?: string
+        targetValue?: number | null
+        currentValue?: number | null
+        unit?: string
+        isDone?: boolean
+        sortOrder?: number
+      }
+    ): Promise<IpcResult<DashboardTarget>>
+    deleteTarget(id: number): Promise<IpcResult<{ id: number }>>
+  }
   revenue: {
     list(projectId?: string): Promise<IpcResult<RevenueEntry[]>>
     get(id: number): Promise<IpcResult<RevenueEntry | null>>
@@ -503,7 +600,7 @@ export interface RendererApi {
      */
     submit(
       names: string[],
-      categories?: Record<string, 'event_mmo' | 'airdrop'>
+      categories?: Record<string, ProjectCategory>
     ): Promise<IpcResult<ProjectImportSummary>>
     latest(): Promise<IpcResult<ScanLatest | null>>
     cancel(): Promise<IpcResult<{ canceled: boolean }>>
