@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { closeDatabase, openDatabase } from '../src/main/db/connection'
+import { weekStartOf } from '../src/shared/week'
 
 const dir = mkdtempSync(join(tmpdir(), 'mmo-migration-'))
 const dbPath = join(dir, 'legacy.db')
@@ -154,13 +155,13 @@ function userVersion(database: DatabaseSync): number {
   return Number(database.prepare('PRAGMA user_version').get()?.user_version)
 }
 
-describe('migration v1 -> v3 (FIX 1 + v0.2.0)', () => {
+describe('migration v1 -> v4 (FIX 1 + v0.2.0 + đợt D)', () => {
   it('adds milestone columns, rebuilds projects to v3, keeps old rows and writes a one-time backup', () => {
     createV1Database(dbPath)
 
     const database = openDatabase(dbPath)
 
-    expect(userVersion(database)).toBe(3)
+    expect(userVersion(database)).toBe(4)
     const columns = (
       database.prepare('PRAGMA table_info(news_items)').all() as unknown as Array<{ name: string }>
     ).map((column) => column.name)
@@ -182,22 +183,23 @@ describe('migration v1 -> v3 (FIX 1 + v0.2.0)', () => {
     // Mở lại lần nữa không chạy lại migration và không ghi đè bản sao.
     closeDatabase()
     const reopened = openDatabase(dbPath)
-    expect(userVersion(reopened)).toBe(3)
+    expect(userVersion(reopened)).toBe(4)
     expect(Number(reopened.prepare('SELECT COUNT(*) AS count FROM news_items').get()?.count)).toBe(1)
     expect(Number(reopened.prepare('SELECT COUNT(*) AS count FROM projects').get()?.count)).toBe(1)
   })
 
-  it('creates a fresh database at v3 without a backup file', () => {
+  it('creates a fresh database at v4 without a backup file', () => {
     const freshPath = join(dir, 'fresh.db')
     const database = openDatabase(freshPath)
 
-    expect(userVersion(database)).toBe(3)
+    expect(userVersion(database)).toBe(4)
     expect(existsSync(`${freshPath}.bak-v1`)).toBe(false)
     expect(existsSync(`${freshPath}.bak-v2`)).toBe(false)
+    expect(existsSync(`${freshPath}.bak-v3`)).toBe(false)
   })
 })
 
-describe('migration v2 -> v3 (v0.2.0)', () => {
+describe('migration v2 -> v4 (v0.2.0 + đợt D)', () => {
   it('rebuilds projects keeping child rows, adds ai_work/steps/revenue columns and backups .bak-v2', () => {
     const path = join(dir, 'v2.db')
     createV2Database(path)
@@ -208,7 +210,7 @@ describe('migration v2 -> v3 (v0.2.0)', () => {
 
     const database = openDatabase(path)
 
-    expect(userVersion(database)).toBe(3)
+    expect(userVersion(database)).toBe(4)
     expect(existsSync(`${path}.bak-v2`)).toBe(true)
     const backup = new DatabaseSync(`${path}.bak-v2`)
     expect(userVersion(backup)).toBe(2)
@@ -253,8 +255,73 @@ describe('migration v2 -> v3 (v0.2.0)', () => {
     // Chạy lại runMigrations (mở lại DB) không đổi gì.
     closeDatabase()
     const reopened = openDatabase(path)
-    expect(userVersion(reopened)).toBe(3)
+    expect(userVersion(reopened)).toBe(4)
     expect(Number(reopened.prepare('SELECT COUNT(*) AS c FROM projects').get()?.c)).toBe(1)
     expect(reopened.prepare('PRAGMA foreign_key_check').all()).toEqual([])
+  })
+})
+
+describe('migration v3 -> v4 (đợt D)', () => {
+  it('creates revenue_days/week_targets/activity_logs, converts current revenue_usd to Monday, copies latest open target, backups .bak-v3, idempotent', () => {
+    const path = join(dir, 'v3tov4.db')
+    // DB mới ở v4, rồi "hạ" giả lập về v3 để đưa dữ liệu cũ vào trước khi nâng.
+    const seeded = openDatabase(path)
+    seeded.exec(`
+      DROP TABLE revenue_days;
+      DROP TABLE revenue_week_targets;
+      DROP TABLE activity_logs;
+      ALTER TABLE revenue_weeks DROP COLUMN target_usd;
+      PRAGMA user_version = 3;
+    `)
+    seeded
+      .prepare(
+        `INSERT INTO projects (id, category, name, name_key, origin, revenue_usd, created_at, updated_at)
+         VALUES ('PRJ-900', 'airdrop', 'Delta Legacy', 'delta legacy', 'manual', 42, '2026-11-06T00:00:00.000Z', '2026-11-06T00:00:00.000Z')`
+      )
+      .run()
+    seeded
+      .prepare(
+        `INSERT INTO dashboard_targets (title, target_value, unit, is_done, created_at, updated_at)
+         VALUES ('Mục tiêu tuần', 200, '$', 0, '2026-11-06T00:00:00.000Z', '2026-11-06T00:00:00.000Z')`
+      )
+      .run()
+    closeDatabase()
+
+    const database = openDatabase(path)
+    expect(userVersion(database)).toBe(4)
+    expect(existsSync(`${path}.bak-v3`)).toBe(true)
+    const backup = new DatabaseSync(`${path}.bak-v3`)
+    expect(userVersion(backup)).toBe(3)
+    backup.close()
+
+    const tables = (
+      database.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as unknown as Array<{ name: string }>
+    ).map((row) => row.name)
+    expect(tables).toEqual(expect.arrayContaining(['revenue_days', 'revenue_week_targets', 'activity_logs']))
+    const weekColumns = (
+      database.prepare('PRAGMA table_info(revenue_weeks)').all() as unknown as Array<{ name: string }>
+    ).map((column) => column.name)
+    expect(weekColumns).toContain('target_usd')
+
+    const monday = weekStartOf(new Date())
+    const dayRows = database
+      .prepare('SELECT day, amount_usd, note FROM revenue_days WHERE project_id = ?')
+      .all('PRJ-900') as Array<Record<string, unknown>>
+    expect(dayRows).toEqual([{ day: monday, amount_usd: 42, note: 'Chuyển từ tổng tuần (v0.2.0)' }])
+
+    const targets = database
+      .prepare('SELECT week_start, target_usd FROM revenue_week_targets')
+      .all() as Array<Record<string, unknown>>
+    expect(targets).toEqual([{ week_start: monday, target_usd: 200 }])
+
+    expect(Number(database.prepare('SELECT COUNT(*) AS c FROM projects').get()?.c)).toBe(1)
+    expect(database.prepare('PRAGMA foreign_key_check').all()).toEqual([])
+
+    // Idempotent: mở lại không nhân đôi dòng chuyển đổi/mục tiêu.
+    closeDatabase()
+    const reopened = openDatabase(path)
+    expect(userVersion(reopened)).toBe(4)
+    expect(Number(reopened.prepare('SELECT COUNT(*) AS c FROM revenue_days').get()?.c)).toBe(1)
+    expect(Number(reopened.prepare('SELECT COUNT(*) AS c FROM revenue_week_targets').get()?.c)).toBe(1)
   })
 })

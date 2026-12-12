@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite'
+import { weekStartOf } from '@shared/week'
 
 const SCHEMA_V1 = `
 CREATE TABLE meta (
@@ -186,17 +187,95 @@ CREATE TABLE dashboard_targets (
 );
 `
 
+/**
+ * v4 (đợt D):
+ * - Doanh thu theo ngày: `revenue_days` (mỗi dự án/ngày tối đa 1 dòng).
+ * - Mục tiêu doanh thu theo tuần: `revenue_week_targets` (kế thừa sang các tuần sau).
+ * - Lịch sử hoạt động trên Dashboard: `activity_logs` (chỉ ghi nhớ, không cộng doanh thu).
+ * - `revenue_weeks.target_usd`: ảnh chụp mục tiêu tại thời điểm chốt tuần (NULL = tuần chốt trước v4).
+ * Chuyển dữ liệu (apply): `projects.revenue_usd` của tuần hiện tại > 0 thành 1 dòng ngày Thứ Hai
+ * (tổng tuần không đổi); mục tiêu Dashboard cũ đang hiệu lực (chưa xong, có giá trị đích) được chép
+ * một lần sang mục tiêu tuần hiện tại. Cột `revenue_usd` giữ nguyên nhưng không còn là nguồn sự thật.
+ */
+const SCHEMA_V4 = `
+CREATE TABLE revenue_days (
+  project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  day TEXT NOT NULL,
+  amount_usd REAL NOT NULL DEFAULT 0 CHECK (amount_usd >= 0),
+  note TEXT NOT NULL DEFAULT '',
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (project_id, day)
+);
+CREATE INDEX idx_revenue_days_day ON revenue_days(day);
+
+CREATE TABLE revenue_week_targets (
+  week_start TEXT PRIMARY KEY,
+  target_usd REAL NOT NULL CHECK (target_usd >= 0),
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE activity_logs (
+  id TEXT PRIMARY KEY,
+  content TEXT NOT NULL CHECK (length(content) BETWEEN 1 AND 200),
+  amount_usd REAL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX idx_activity_logs_created ON activity_logs(created_at DESC);
+
+ALTER TABLE revenue_weeks ADD COLUMN target_usd REAL;
+`
+
+function convertV3ToV4(database: DatabaseSync): void {
+  const monday = weekStartOf(new Date())
+  const now = new Date().toISOString()
+
+  const legacyRows = database
+    .prepare('SELECT id, revenue_usd FROM projects WHERE revenue_usd > 0')
+    .all() as Array<Record<string, unknown>>
+  const insertDay = database.prepare(
+    `INSERT OR IGNORE INTO revenue_days (project_id, day, amount_usd, note, updated_at)
+     VALUES (?, ?, ?, 'Chuyển từ tổng tuần (v0.2.0)', ?)`
+  )
+  for (const row of legacyRows) {
+    insertDay.run(String(row.id), monday, Number(row.revenue_usd), now)
+  }
+
+  const targetCount = database.prepare('SELECT COUNT(*) AS c FROM revenue_week_targets').get() as
+    | { c: number }
+    | undefined
+  if (Number(targetCount?.c ?? 0) === 0) {
+    const latest = database
+      .prepare(
+        `SELECT target_value FROM dashboard_targets
+         WHERE is_done = 0 AND target_value IS NOT NULL AND target_value > 0
+         ORDER BY updated_at DESC, id DESC LIMIT 1`
+      )
+      .get() as { target_value: number } | undefined
+    if (latest) {
+      database
+        .prepare('INSERT OR IGNORE INTO revenue_week_targets (week_start, target_usd, updated_at) VALUES (?, ?, ?)')
+        .run(monday, Number(latest.target_value), now)
+    }
+  }
+}
+
 interface Migration {
   version: number
   sql: string
   /** Tắt khóa ngoại TRƯỚC khi BEGIN (PRAGMA foreign_keys không có tác dụng trong transaction). */
   foreignKeysOff?: boolean
+  /** Chạy trong cùng transaction, sau khi exec `sql` (chuyển đổi dữ liệu cần JS). */
+  apply?: (database: DatabaseSync) => void
+  /** Kiểm tra `PRAGMA foreign_key_check` sau apply; còn vi phạm thì rollback. */
+  checkForeignKeys?: boolean
 }
 
 const MIGRATIONS: readonly Migration[] = [
   { version: 1, sql: SCHEMA_V1 },
   { version: 2, sql: SCHEMA_V2 },
-  { version: 3, sql: SCHEMA_V3, foreignKeysOff: true }
+  { version: 3, sql: SCHEMA_V3, foreignKeysOff: true },
+  { version: 4, sql: SCHEMA_V4, apply: convertV3ToV4, checkForeignKeys: true }
 ]
 
 export function runMigrations(database: DatabaseSync): void {
@@ -215,7 +294,8 @@ export function runMigrations(database: DatabaseSync): void {
       database.exec('BEGIN IMMEDIATE')
       try {
         database.exec(migration.sql)
-        if (foreignKeysOff) {
+        migration.apply?.(database)
+        if (foreignKeysOff || migration.checkForeignKeys === true) {
           const violations = database.prepare('PRAGMA foreign_key_check').all()
           if (violations.length > 0) {
             throw new Error(
