@@ -83,10 +83,26 @@ describe('coerceProjectItem', () => {
     })
   })
 
-  it('maps event/mmo aliases to event_mmo', () => {
+  it('maps event/sales aliases to event_mmo and keeps ai_work', () => {
     expect((coerceProjectItem({ category: 'Event', name: 'X' }) as { category: string }).category).toBe('event_mmo')
-    expect((coerceProjectItem({ category: 'MMO', name: 'X' }) as { category: string }).category).toBe('event_mmo')
+    expect((coerceProjectItem({ category: 'Sales', name: 'X' }) as { category: string }).category).toBe('event_mmo')
+    expect((coerceProjectItem({ category: 'ai_work', name: 'X' }) as { category: string }).category).toBe('ai_work')
     expect((coerceProjectItem({ category: 'air_drop', name: 'X' }) as { category: string }).category).toBe('airdrop')
+  })
+
+  it("'MMO' và 'mmo' không còn được map, schema từ chối kèm gợi ý category", () => {
+    for (const raw of ['MMO', 'mmo']) {
+      const coerced = coerceProjectItem({ category: raw, name: 'X' }) as { category?: string }
+      expect(coerced.category).toBeUndefined()
+
+      const parsed = projectImportItemSchema.safeParse(coerced)
+      expect(parsed.success).toBe(false)
+      if (!parsed.success) {
+        expect(formatZodError(parsed.error)).toContain(
+          'category phải là event_mmo (Sales), airdrop (MMO) hoặc ai_work (AI Work)'
+        )
+      }
+    }
   })
 
   it('downgrades paid projects without an amount to unverified', () => {

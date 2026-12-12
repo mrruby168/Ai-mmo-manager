@@ -57,7 +57,9 @@ export const stepInputSchema = z.object({
 
 export const projectImportItemSchema = z
   .object({
-    category: z.enum(PROJECT_CATEGORIES),
+    category: z.enum(PROJECT_CATEGORIES, {
+      message: 'category phải là event_mmo (Sales), airdrop (MMO) hoặc ai_work (AI Work)'
+    }),
     name: z.string().trim().min(1, 'Tên dự án không được rỗng').max(200),
     website: optionalUrl,
     socials: socialLinksSchema.optional(),

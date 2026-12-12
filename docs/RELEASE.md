@@ -77,3 +77,8 @@ Tính năng "thông báo và cập nhật app" được bắt đầu từ bản 
 - Animation nhẹ cho tab, nút và card; tôn trọng `prefers-reduced-motion`.
 - Phạm vi: không đổi schema/migration SQLite, không thêm dependency npm, không đổi màu thương hiệu.
 - Đã kiểm chứng: `npm run typecheck`, `npm test` (82 file / 924 test), `npm run build`; người dùng kiểm thử tay trong `npm run dev` và xác nhận OK.
+
+### v0.2.0 — Đơn giản hóa (đang thực hiện, chưa phát hành)
+
+- Đổi tên tab: Dashboard / Sales / MMO / AI Work / Doanh thu; thêm loại hạng mục AI Work, trường Thông tin nền tảng, Doanh thu (USD) và Các bước cho từng hạng mục.
+- Lưu ý tương thích JSON: alias `mmo` bị bỏ vì mơ hồ; file JSON viết tay dùng `mmo` phải đổi thành event_mmo/sales hoặc airdrop. File export chính thức không ảnh hưởng.

@@ -101,7 +101,6 @@ const CATEGORY_ALIASES: Record<string, ProjectCategory> = {
   eventmmo: 'event_mmo',
   event_mmo: 'event_mmo',
   sales: 'event_mmo',
-  mmo: 'event_mmo',
   airdrop: 'airdrop',
   air_drop: 'airdrop',
   airdrops: 'airdrop',
