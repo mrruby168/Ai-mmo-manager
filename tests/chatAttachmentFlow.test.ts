@@ -15,10 +15,10 @@ vi.mock('electron', () => ({ app: { getPath: () => process.cwd() } }))
 vi.mock('../src/main/services/logger', () => ({ logInfo: vi.fn(), logError: vi.fn() }))
 vi.mock('../src/main/ipc/guard', () => ({ broadcastToRenderers }))
 vi.mock('../src/main/services/settingsStore', () => ({ getSettings, saveLastSelection }))
-vi.mock('../src/main/ai/providerService', () => ({ buildChatChain: vi.fn() }))
+vi.mock('../src/main/ai/providerService', () => ({ buildChatChain: vi.fn(), buildTaskChain: vi.fn() }))
 vi.mock('../src/main/ai/failoverClient', () => ({ createFailoverClient: vi.fn() }))
 
-import { buildChatChain } from '../src/main/ai/providerService'
+import { buildTaskChain } from '../src/main/ai/providerService'
 import { createFailoverClient } from '../src/main/ai/failoverClient'
 import { resetLockForTests } from '../src/main/services/lockManager'
 
@@ -62,13 +62,23 @@ beforeEach(() => {
   clearPendingActions()
   getSettings.mockClear()
   saveLastSelection.mockClear()
-  ;(buildChatChain as any).mockClear()
+  ;(buildTaskChain as any).mockClear()
   ;(createFailoverClient as any).mockClear()
   broadcastToRenderers.mockClear()
-  getSettings.mockReturnValue({ ai: settings })
+  getSettings.mockReturnValue({ ai: settings, webSearch: { provider: 'none', baseUrl: null } })
   saveLastSelection.mockReturnValue(undefined)
-  ;(buildChatChain as any).mockReturnValue({
-    candidates: [],
+  ;(buildTaskChain as any).mockReturnValue({
+    candidates: [
+      {
+        providerId: 'p1',
+        modelId: 'm1',
+        label: 'P1 · M1',
+        providerType: 'openai',
+        supportsTools: true,
+        supportsWebSearch: false,
+        createClient: vi.fn()
+      }
+    ],
     providerType: 'openai',
     nativeSearch: false,
     skipped: []

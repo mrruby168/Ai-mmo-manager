@@ -43,6 +43,16 @@ describe('pendingActionScopes', () => {
     expect(pendingActionScopes(payload, categoryOf)).toEqual(['sales', 'ai_work'])
   })
 
+  it('step_add/step_update/step_delete: khóa tab của hạng mục cha', () => {
+    expect(
+      pendingActionScopes({ type: 'step_add', projectId: 'PRJ-3', title: 'Bước 1', content: '' }, categoryOf)
+    ).toEqual(['ai_work'])
+    expect(
+      pendingActionScopes({ type: 'step_update', projectId: 'PRJ-2', stepId: 7, title: 'Mới', content: '' }, categoryOf)
+    ).toEqual(['mmo'])
+    expect(pendingActionScopes({ type: 'step_delete', projectId: 'PRJ-1', stepId: 9 }, categoryOf)).toEqual(['sales'])
+  })
+
   it('dự án không tìm thấy thì bỏ qua, không suy đoán tab', () => {
     const payload: PendingActionPayload = { type: 'update', projectId: 'PRJ-404', changes: { notes: 'x' } }
 

@@ -39,8 +39,12 @@ export function pendingActionScopes(
         addProject(projectId)
       }
       break
+    case 'step_add':
+    case 'step_update':
+    case 'step_delete':
+      addProject(payload.projectId)
+      break
   }
-  // Nhánh step_add/step_update/step_delete sẽ bổ sung ở P7 khi payload bước ra đời.
 
   return [...scopes]
 }

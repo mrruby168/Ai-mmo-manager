@@ -42,22 +42,19 @@ function Router(): React.JSX.Element {
   const locked = route.tab === 'settings' ? false : isTabLocked(route.tab)
 
   return (
-    <>
-      <div className="tab-host">
-        <div className={locked ? 'tab-host--locked' : 'tab-host__page'} aria-busy={locked || undefined}>
-          {content}
-        </div>
-        {locked ? (
-          <div className="tab-host__bar" role="status">
-            <span>AI đang xử lý tab này…</span>
-            <Button size="sm" variant="secondary" onClick={() => void window.api.chat.cancelTask('chat')}>
-              Hủy
-            </Button>
-          </div>
-        ) : null}
+    <div className="tab-host">
+      <div className={locked ? 'tab-host--locked' : 'tab-host__page'} aria-busy={locked || undefined}>
+        {content}
       </div>
-      {route.tab !== 'settings' ? <ChatPanel /> : null}
-    </>
+      {locked ? (
+        <div className="tab-host__bar" role="status">
+          <span>AI đang xử lý tab này…</span>
+          <Button size="sm" variant="secondary" onClick={() => void window.api.chat.cancelTask('chat')}>
+            Hủy
+          </Button>
+        </div>
+      ) : null}
+    </div>
   )
 }
 
@@ -71,6 +68,7 @@ export default function App(): React.JSX.Element {
               <AppShell>
                 <Router />
               </AppShell>
+              <ChatPanel />
             </AppProvider>
           </UpdateProvider>
         </LockProvider>

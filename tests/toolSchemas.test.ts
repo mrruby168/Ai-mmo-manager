@@ -116,6 +116,39 @@ describe('tool JSON schemas', () => {
     expect(searchTool.parameters.required).toEqual(['query'])
   })
 
+  it('registers the P7 management tools', () => {
+    const names = allTools.map((tool) => tool.name)
+    expect(names).toEqual(
+      expect.arrayContaining([
+        'get_revenue_summary',
+        'get_dashboard',
+        'find_deadline_candidates',
+        'propose_add_step',
+        'propose_update_step',
+        'propose_delete_step'
+      ])
+    )
+  })
+
+  it('find_deadline_candidates describes category with the shared enum', () => {
+    const tool = findTool('find_deadline_candidates')
+    const properties = (tool.parameters as { properties: Record<string, { enum?: string[] }> }).properties
+    expect(properties.category?.enum).toEqual([...PROJECT_CATEGORIES])
+  })
+
+  it('propose_add_step requires title in its schema', () => {
+    const tool = findTool('propose_add_step')
+    expect(tool.parameters.required).toEqual(['title'])
+    const properties = (tool.parameters as Record<string, Record<string, unknown>>).properties
+    expect(Object.keys(properties)).toEqual(expect.arrayContaining(['projectId', 'title', 'content']))
+  })
+
+  it('getChatTools adds web_search only when a search provider is supplied', () => {
+    expect(getChatTools().map((tool) => tool.name)).not.toContain('web_search')
+    const withSearch = getChatTools({ search: { provider: 'tavily', search: async () => [] } })
+    expect(withSearch.map((tool) => tool.name)).toContain('web_search')
+  })
+
   it('omits parameters for Gemini tools that take no arguments', () => {
     const declarations = toGoogleTools(
       [

@@ -148,6 +148,11 @@ function findKind(text: string): KindHit | null {
   )
 }
 
+/** Ngày đầu tiên tìm được trong văn bản (yyyy-mm-dd), hoặc null. */
+export function findDateInText(text: string, defaultYear: number = new Date().getFullYear()): string | null {
+  return findDate(text, defaultYear)?.date ?? null
+}
+
 /** Bắt mốc + ngày từ một câu văn bản tự do. */
 export function extractMilestoneFromText(text: string, defaultYear: number = new Date().getFullYear()): Milestone | null {
   const kind = findKind(text)

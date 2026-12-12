@@ -9,6 +9,9 @@ export type PendingActionPayload =
   | { type: 'add'; items: ProjectImportItem[] }
   | { type: 'update'; projectId: string; changes: Record<string, unknown> }
   | { type: 'delete'; projectIds: string[] }
+  | { type: 'step_add'; projectId: string; title: string; content: string }
+  | { type: 'step_update'; projectId: string; stepId: number; title: string; content: string }
+  | { type: 'step_delete'; projectId: string; stepId: number }
 
 export interface PendingActionRecord {
   action: PendingAction

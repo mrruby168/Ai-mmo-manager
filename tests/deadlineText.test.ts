@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { extractMilestoneFromText, formatDmy, mentionsMilestone, textContainsDate } from '../src/shared/deadlineText'
+import { extractMilestoneFromText, findDateInText, formatDmy, mentionsMilestone, textContainsDate } from '../src/shared/deadlineText'
 
 describe('deadlineText — định dạng ngày', () => {
   it('formatDmy đổi ngày ISO sang dd/mm/yyyy', () => {
@@ -38,6 +38,15 @@ describe('deadlineText — đoán mốc từ câu', () => {
     expect(extractMilestoneFromText('Dự án ra mắt tuần này', 2026)).toBeNull()
     expect(extractMilestoneFromText('Claim sẽ mở', 2026)).toEqual({ kind: 'claim', date: null })
     expect(extractMilestoneFromText('End 31/02/2026', 2026)).toEqual({ kind: 'end', date: null })
+  })
+})
+
+describe('findDateInText', () => {
+  it('tìm ngày đầu tiên trong câu văn', () => {
+    expect(findDateInText('Snapshot ngày 08/11/2026', 2026)).toBe('2026-11-08')
+    expect(findDateInText('Claim opens Nov 8', 2026)).toBe('2026-11-08')
+    expect(findDateInText('Hạn nộp 8 tháng 11', 2026)).toBe('2026-11-08')
+    expect(findDateInText('Không có ngày nào', 2026)).toBeNull()
   })
 })
 

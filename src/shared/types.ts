@@ -8,6 +8,7 @@ import type {
   WebSearchProvider
 } from './constants'
 import type { ProjectListQuery, ProjectListResult } from './projectList'
+import type { TabId } from './tabs'
 
 export interface SocialLinks {
   x?: string
@@ -309,9 +310,15 @@ export interface ProviderTestResult {
   webSearchProbe?: 'off' | 'used' | 'not_detected'
 }
 
+/** Ngữ cảnh tab/dự án đang mở khi gửi tin nhắn Chat (P7). */
+export interface ChatContext {
+  tab: TabId
+  projectId?: string | null
+}
+
 export interface PendingAction {
   id: string
-  type: 'add' | 'update' | 'delete'
+  type: 'add' | 'update' | 'delete' | 'step_add' | 'step_update' | 'step_delete'
   summary: string
   details: string[]
   before: string | null
@@ -390,10 +397,12 @@ export interface RendererApi {
   chat: {
     send(payload: {
       text: string
-      providerId: string
-      modelId: string
+      /** Tương thích ngược: Chat dùng chuỗi trong Settings, hai trường này bị bỏ qua nếu có gửi. */
+      providerId?: string
+      modelId?: string
       /** FIX 4: tệp văn bản đính kèm (≤ 1 MB), chỉ gửi một tệp mỗi tin nhắn. */
       attachment?: { name: string; text: string }
+      context?: ChatContext
     }): Promise<IpcResult<ChatReply>>
     choose(choiceId: string): Promise<IpcResult<ChatReply>>
     newSession(): Promise<IpcResult<{ ok: boolean }>>

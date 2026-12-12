@@ -7,7 +7,13 @@ import {
   VERIFICATION_STATES
 } from '@shared/constants'
 import type { ProjectCategory, ProjectStatus } from '@shared/constants'
-import { CATEGORY_LABEL } from '@shared/tabs'
+import { CATEGORY_LABEL, categoryTab } from '@shared/tabs'
+import { normalizeNameKey } from '@shared/normalize'
+import { extractMilestoneFromText, findDateInText } from '@shared/deadlineText'
+import { dueWeekToClose, gmt7DateOnly } from '@shared/week'
+import { getDashboard } from '../services/dashboardService'
+import { getWeekView } from '../services/revenueWeekService'
+import { getStep, listSteps } from '../db/stepsRepo'
 import type { PendingAction, Project, AiLogLevel } from '@shared/types'
 import { projectImportItemSchema } from '@shared/schemas'
 import type { ProjectImportItem } from '@shared/schemas'
@@ -132,7 +138,11 @@ const SOCIALS_PROPS = {
 
 /** Mirrors `projectImportItemSchema`. Every provider gets a complete schema. */
 const PROJECT_PROPS = {
-  category: { type: 'string', enum: [...PROJECT_CATEGORIES] },
+  category: {
+    type: 'string',
+    enum: [...PROJECT_CATEGORIES],
+    description: 'event_mmo (Sales), airdrop (MMO) hoặc ai_work (AI Work)'
+  },
   name: S,
   website: S,
   socials: { type: 'object', properties: SOCIALS_PROPS },
@@ -148,20 +158,47 @@ const PROJECT_PROPS = {
   notes: S
 } as const
 
-/** Mirrors `updateChangesSchema`; same fields, all optional. */
-const PROJECT_CHANGE_PROPS = PROJECT_PROPS
+/** Mirrors `updateChangesSchema`; same fields, all optional, cộng thêm nền tảng/doanh thu. */
+const PROJECT_CHANGE_PROPS = { ...PROJECT_PROPS, platformInfo: S, revenueUsd: N }
 
 /* ---------- read tools ---------- */
 
 const listProjectsTool: AgentTool = {
   name: 'list_projects',
-  description: 'Đọc danh sách dự án đã có (tối giản): id, category, name, website, status, endDate.',
-  parameters: { type: 'object', properties: {} },
-  handler: () => {
-    const list = repoListProjects().slice(0, 200)
+  description:
+    'Đọc danh sách dự án đã có (tối giản): id, category, name, website, status, endDate. Lọc theo category/tìm theo tên, tối đa 50 mục mỗi lần.',
+  parameters: {
+    type: 'object',
+    properties: {
+      category: { type: 'string', enum: [...PROJECT_CATEGORIES] },
+      query: { type: 'string' },
+      limit: { type: 'number' }
+    }
+  },
+  handler: (args) => {
+    const parsed = z
+      .object({
+        category: z.enum(PROJECT_CATEGORIES).optional(),
+        query: z.string().trim().max(200).optional(),
+        limit: z.number().int().positive().optional()
+      })
+      .safeParse(args)
+    if (!parsed.success) {
+      return toolInputError('Tham số list_projects không hợp lệ')
+    }
+    const limit = Math.min(50, Math.max(1, parsed.data.limit ?? 50))
+    let all = repoListProjects(parsed.data.category)
+    if (parsed.data.query) {
+      const key = normalizeNameKey(parsed.data.query)
+      if (key) {
+        all = all.filter((project) => normalizeNameKey(project.name).includes(key))
+      }
+    }
+    const sliced = all.slice(0, limit)
     return safeJson({
-      count: list.length,
-      projects: list.map((project) => ({
+      count: sliced.length,
+      total: all.length,
+      projects: sliced.map((project) => ({
         id: project.id,
         name: project.name,
         category: project.category,
@@ -189,7 +226,7 @@ const getProjectTool: AgentTool = {
     const parsed = z.object({ projectId: z.string().trim().min(1).optional(), name: z.string().trim().min(1).optional() }).parse(args)
     const { hit, candidates } = resolveProject(parsed)
     if (hit) {
-      return safeJson({ project: hit })
+      return safeJson({ project: hit, steps: listSteps(hit.id).slice(-20) })
     }
     if (candidates.length > 0) {
       return safeJson({
@@ -198,6 +235,147 @@ const getProjectTool: AgentTool = {
       })
     }
     return safeJson({ error: 'Không tìm thấy dự án' })
+  }
+}
+
+const getRevenueSummaryTool: AgentTool = {
+  name: 'get_revenue_summary',
+  description:
+    'Đọc doanh thu của một tuần: week = "current", "previous" hoặc ngày Thứ Hai dạng YYYY-MM-DD. Bỏ trống = tuần hiện tại.',
+  parameters: {
+    type: 'object',
+    properties: {
+      week: { type: 'string' }
+    }
+  },
+  handler: (args) => {
+    const parsed = z.object({ week: z.string().trim().optional() }).safeParse(args)
+    if (!parsed.success) {
+      return toolInputError('Tham số get_revenue_summary không hợp lệ')
+    }
+    const raw = parsed.data.week
+    let weekStart: string | undefined
+    if (!raw || raw === 'current') {
+      weekStart = undefined
+    } else if (raw === 'previous') {
+      weekStart = dueWeekToClose(new Date())
+    } else if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+      weekStart = raw
+    } else {
+      return toolInputError('week phải là "current", "previous" hoặc ngày YYYY-MM-DD')
+    }
+    return safeJson(getWeekView(weekStart))
+  }
+}
+
+const getDashboardTool: AgentTool = {
+  name: 'get_dashboard',
+  description: 'Đọc tổng quan Dashboard: tối đa 8 tuần doanh thu gần nhất và danh sách mục tiêu quan trọng.',
+  parameters: { type: 'object', properties: {} },
+  handler: () => {
+    const data = getDashboard()
+    return safeJson({ ...data, weeks: data.weeks.slice(-8) })
+  }
+}
+
+const DEADLINE_KEYWORD_RE =
+  /\b(deadline|ends?|ending|snapshot|claims?|claiming|whitelist|wl|tge|listing|before|until)\b|hạn|kết\s*thúc|hôm nay|ngày mai|tuần này/i
+
+interface DeadlineCandidate {
+  projectId: string
+  name: string
+  tab: string
+  source: 'notes' | 'platformInfo' | 'step' | 'endDate'
+  snippet: string
+  parsedDate: string | null
+}
+
+function splitDeadlineSentences(text: string): string[] {
+  return text
+    .split(/\n+|(?<=[.!?])\s+/)
+    .map((part) => part.trim())
+    .filter(Boolean)
+}
+
+function deadlineSnippet(text: string): string {
+  const collapsed = text.replace(/\s+/g, ' ').trim()
+  return collapsed.length > 300 ? `${collapsed.slice(0, 299).trimEnd()}…` : collapsed
+}
+
+const findDeadlineCandidatesTool: AgentTool = {
+  name: 'find_deadline_candidates',
+  description:
+    'Quét ghi chú, thông tin nền tảng, các bước mới nhất và ngày kết thúc của dự án để tìm ứng viên deadline cần làm gấp. Trả tối đa 40 ứng viên sắp xếp theo ngày gần nhất.',
+  parameters: {
+    type: 'object',
+    properties: {
+      category: { type: 'string', enum: [...PROJECT_CATEGORIES] }
+    }
+  },
+  handler: (args) => {
+    const parsed = z.object({ category: z.enum(PROJECT_CATEGORIES).optional() }).safeParse(args)
+    if (!parsed.success) {
+      return toolInputError('Tham số find_deadline_candidates không hợp lệ')
+    }
+    const today = gmt7DateOnly(new Date())
+    const defaultYear = Number(today.slice(0, 4))
+    const projects = repoListProjects(parsed.data.category)
+    const candidates: DeadlineCandidate[] = []
+
+    const pushFromText = (
+      project: ReturnType<typeof repoListProjects>[number],
+      source: DeadlineCandidate['source'],
+      text: string
+    ): void => {
+      for (const sentence of splitDeadlineSentences(text)) {
+        const milestone = extractMilestoneFromText(sentence, defaultYear)
+        const parsedDate = milestone?.date ?? findDateInText(sentence, defaultYear)
+        if (!DEADLINE_KEYWORD_RE.test(sentence) && !parsedDate) {
+          continue
+        }
+        candidates.push({
+          projectId: project.id,
+          name: project.name,
+          tab: categoryTab(project.category),
+          source,
+          snippet: deadlineSnippet(sentence),
+          parsedDate
+        })
+      }
+    }
+
+    for (const project of projects) {
+      pushFromText(project, 'notes', project.notes)
+      pushFromText(project, 'platformInfo', project.platformInfo)
+      for (const step of listSteps(project.id).slice(-3)) {
+        pushFromText(project, 'step', `${step.title}: ${step.content}`.trim())
+      }
+      if (project.endDate) {
+        candidates.push({
+          projectId: project.id,
+          name: project.name,
+          tab: categoryTab(project.category),
+          source: 'endDate',
+          snippet: project.endDate,
+          parsedDate: project.endDate
+        })
+      }
+    }
+
+    candidates.sort((a, b) => {
+      if (a.parsedDate && b.parsedDate) {
+        return a.parsedDate < b.parsedDate ? -1 : a.parsedDate > b.parsedDate ? 1 : a.name.localeCompare(b.name, 'vi')
+      }
+      if (a.parsedDate) {
+        return -1
+      }
+      if (b.parsedDate) {
+        return 1
+      }
+      return a.name.localeCompare(b.name, 'vi')
+    })
+
+    return safeJson({ today, scanned: projects.length, candidates: candidates.slice(0, 40) })
   }
 }
 
@@ -372,6 +550,8 @@ const updatableFields = [
   'verification',
   'sources',
   'notes',
+  'platformInfo',
+  'revenueUsd',
   'category'
 ] as const
 
@@ -396,7 +576,9 @@ const updateChangesSchema = z.object({
   status: z.enum(PROJECT_STATUSES).optional(),
   verification: z.enum(VERIFICATION_STATES).optional(),
   sources: z.array(z.string()).max(20).optional(),
-  notes: z.string().max(20_000).optional()
+  notes: z.string().max(20_000).optional(),
+  platformInfo: z.string().max(5000).optional(),
+  revenueUsd: z.number().min(0).max(1_000_000_000).optional()
 })
 
 const DIFF_LABELS: Record<string, (value: unknown) => string> = {
@@ -413,7 +595,9 @@ const DIFF_LABELS: Record<string, (value: unknown) => string> = {
   status: (value) => statusLabel(value as ProjectStatus),
   verification: (value) => verificationLabel(String(value)),
   sources: (value) => (Array.isArray(value) ? value.join(', ') : String(value)),
-  notes: (value) => String(value ?? '—')
+  notes: (value) => String(value ?? '—'),
+  platformInfo: (value) => String(value ?? '—'),
+  revenueUsd: (value) => (value === null || value === undefined ? '—' : `${String(value)} USD`)
 }
 
 const proposeUpdateProjectTool: AgentTool = {
@@ -471,7 +655,9 @@ const proposeUpdateProjectTool: AgentTool = {
       status: hit.status,
       verification: hit.verification,
       sources: hit.sources,
-      notes: hit.notes
+      notes: hit.notes,
+      platformInfo: hit.platformInfo,
+      revenueUsd: hit.revenueUsd
     }
 
     const diffLines: string[] = []
@@ -557,6 +743,142 @@ const proposeDeleteProjectsTool: AgentTool = {
   }
 }
 
+const proposeAddStepTool: AgentTool = {
+  name: 'propose_add_step',
+  description: 'Đề xuất thêm một bước vào hạng mục (chưa ghi, chờ OK). projectId bắt buộc (id hoặc tên chính xác) và title bắt buộc.',
+  parameters: {
+    type: 'object',
+    properties: {
+      projectId: { type: 'string' },
+      name: { type: 'string' },
+      title: { type: 'string' },
+      content: { type: 'string' }
+    },
+    required: ['title']
+  },
+  handler: (args) => {
+    const parsed = z
+      .object({
+        projectId: z.string().trim().min(1).optional(),
+        name: z.string().trim().min(1).optional(),
+        title: z.string().trim().min(1).max(200),
+        content: z.string().max(5000).default('')
+      })
+      .safeParse(args)
+    if (!parsed.success) {
+      return toolInputError(`Đề xuất thêm bước không hợp lệ: ${parsed.error.issues[0]?.message ?? 'tham số sai'}`)
+    }
+    const { hit, candidates } = resolveProject(parsed.data)
+    if (!hit) {
+      if (candidates.length > 0) {
+        return safeJson({
+          error: 'Nhiều ứng viên, hãy hỏi User chọn bằng ask_user_choice',
+          candidates: candidates.map((project) => ({ id: project.id, name: project.name, website: project.website }))
+        })
+      }
+      return toolInputError('Không tìm thấy dự án cần thêm bước')
+    }
+
+    const action = createPendingAction({
+      type: 'step_add',
+      summary: `Thêm bước cho ${hit.name}`,
+      details: [`Dự án: ${hit.name} (${hit.id})`, `- ${parsed.data.title}`],
+      before: formatProjectBlock(hit),
+      after: `Bước mới: ${parsed.data.title}${parsed.data.content ? `\n${parsed.data.content}` : ''}`,
+      payload: { type: 'step_add', projectId: hit.id, title: parsed.data.title, content: parsed.data.content },
+      expectedRowVersions: { [hit.id]: hit.rowVersion }
+    })
+    return haltWithPendingAction(action)
+  }
+}
+
+const proposeUpdateStepTool: AgentTool = {
+  name: 'propose_update_step',
+  description: 'Đề xuất sửa một bước theo stepId (chưa ghi, chờ OK). Gửi ít nhất title hoặc content cần đổi.',
+  parameters: {
+    type: 'object',
+    properties: {
+      stepId: { type: 'number' },
+      title: { type: 'string' },
+      content: { type: 'string' }
+    },
+    required: ['stepId']
+  },
+  handler: (args) => {
+    const parsed = z
+      .object({
+        stepId: z.number().int().positive(),
+        title: z.string().trim().min(1).max(200).optional(),
+        content: z.string().max(5000).optional()
+      })
+      .safeParse(args)
+    if (!parsed.success) {
+      return toolInputError(`Đề xuất sửa bước không hợp lệ: ${parsed.error.issues[0]?.message ?? 'tham số sai'}`)
+    }
+    if (parsed.data.title === undefined && parsed.data.content === undefined) {
+      return toolInputError('Cần ít nhất title hoặc content cần đổi')
+    }
+    const step = getStep(parsed.data.stepId)
+    if (!step) {
+      return toolInputError('Không tìm thấy bước cần sửa')
+    }
+    const project = repoGetProject(step.projectId)
+    if (!project) {
+      return toolInputError('Không tìm thấy hạng mục của bước')
+    }
+
+    const nextTitle = parsed.data.title ?? step.title
+    const nextContent = parsed.data.content ?? step.content
+    const action = createPendingAction({
+      type: 'step_update',
+      summary: `Sửa bước "${step.title}"`,
+      details: [`Dự án: ${project.name} (${project.id})`, `- ${step.title} → ${nextTitle}`],
+      before: `${step.title}\n${step.content}`,
+      after: `${nextTitle}\n${nextContent}`,
+      payload: { type: 'step_update', projectId: step.projectId, stepId: step.id, title: nextTitle, content: nextContent },
+      expectedRowVersions: { [project.id]: project.rowVersion }
+    })
+    return haltWithPendingAction(action)
+  }
+}
+
+const proposeDeleteStepTool: AgentTool = {
+  name: 'propose_delete_step',
+  description: 'Đề xuất xóa một bước theo stepId (chưa ghi, chờ OK).',
+  parameters: {
+    type: 'object',
+    properties: {
+      stepId: { type: 'number' }
+    },
+    required: ['stepId']
+  },
+  handler: (args) => {
+    const parsed = z.object({ stepId: z.number().int().positive() }).safeParse(args)
+    if (!parsed.success) {
+      return toolInputError(`Đề xuất xóa bước không hợp lệ: ${parsed.error.issues[0]?.message ?? 'tham số sai'}`)
+    }
+    const step = getStep(parsed.data.stepId)
+    if (!step) {
+      return toolInputError('Không tìm thấy bước cần xóa')
+    }
+    const project = repoGetProject(step.projectId)
+    if (!project) {
+      return toolInputError('Không tìm thấy hạng mục của bước')
+    }
+
+    const action = createPendingAction({
+      type: 'step_delete',
+      summary: `Xóa bước "${step.title}"`,
+      details: [`Dự án: ${project.name} (${project.id})`, `- ${step.title}`],
+      before: `${step.title}\n${step.content}`,
+      after: 'Sẽ xóa bước này',
+      payload: { type: 'step_delete', projectId: step.projectId, stepId: step.id },
+      expectedRowVersions: { [project.id]: project.rowVersion }
+    })
+    return haltWithPendingAction(action)
+  }
+}
+
 const askUserChoiceTool: AgentTool = {
   name: 'ask_user_choice',
   description: 'Hỏi User chọn một phương án bằng nút bấm. options tối đa 6 lựa chọn.',
@@ -583,15 +905,32 @@ const askUserChoiceTool: AgentTool = {
   }
 }
 
-export function getChatTools(): AgentTool[] {
-  return [
+export interface ChatToolOptions {
+  /** Web Search của app khi đã cấu hình; null/undefined thì không đăng ký web_search. */
+  search?: SearchProvider | null
+  /** Ngân sách tìm kiếm của lượt chat (chatService đặt 8 lượt bằng searchBudget). */
+  budget?: SearchBudget
+}
+
+export function getChatTools(options: ChatToolOptions = {}): AgentTool[] {
+  const tools: AgentTool[] = [
     createLimitedWebFetchTool(3),
     listProjectsTool,
     getProjectTool,
+    getRevenueSummaryTool,
+    getDashboardTool,
+    findDeadlineCandidatesTool,
     proposeAddProjectsTool,
     proposeUpdateProjectTool,
+    proposeAddStepTool,
+    proposeUpdateStepTool,
+    proposeDeleteStepTool,
     proposeDeleteProjectsTool,
     askUserChoiceTool
   ]
+  if (options.search) {
+    tools.splice(1, 0, createWebSearchTool(options.search, undefined, options.budget))
+  }
+  return tools
 }
 

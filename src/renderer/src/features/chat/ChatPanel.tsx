@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Paperclip } from 'lucide-react'
-import type { AppSettings, ChatChoice, ModelSelection, PendingAction } from '@shared/types'
+import type { AppSettings, ChatChoice, PendingAction } from '@shared/types'
 import { chatRoleLabel, formatChatTime } from '@shared/chatView'
 import type { ChatRole } from '@shared/chatView'
 import {
@@ -8,8 +8,8 @@ import {
   formatAttachmentSize,
   validateChatAttachment
 } from '@shared/chatAttachment'
+import { TAB_LABEL } from '@shared/tabs'
 import { Button } from '../../common/Button'
-import { ModelPicker } from '../../common/ModelPicker'
 import { useApp } from '../../state/AppContext'
 import { useLock } from '../../state/LockContext'
 import { useToast } from '../../state/ToastContext'
@@ -31,7 +31,7 @@ interface ChatAttachment {
   size: number
 }
 
-const QUICK_ACTIONS = ['Thêm dự án', 'Sửa dự án', 'Xóa dự án'] as const
+const QUICK_ACTIONS = ['Check deadline', 'Tra cứu tổng hợp'] as const
 
 interface ChatIconProps {
   size?: number
@@ -88,17 +88,6 @@ function PaperclipIcon({ size = 16 }: ChatIconProps): React.JSX.Element {
   )
 }
 
-function TrashIcon({ size = 16 }: ChatIconProps): React.JSX.Element {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-      <path d="M4 7h16" />
-      <path d="M9 7V5h6v2" />
-      <path d="M6.5 7l1 13h9l1-13" />
-      <path d="M10 11v5M14 11v5" />
-    </svg>
-  )
-}
-
 function SendIcon({ size = 18 }: ChatIconProps): React.JSX.Element {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
@@ -125,27 +114,18 @@ function WarningIcon({ size = 18 }: ChatIconProps): React.JSX.Element {
   )
 }
 
-interface ChatPanelProps {
-  /**
-   * Ẩn toàn bộ giao diện chat (panel + nút nổi) bằng CSS mà không gỡ component
-   * khỏi cây React, để lịch sử hội thoại và lượt đang gửi không bị mất.
-   */
-  hidden?: boolean
-}
-
-export function ChatPanel({ hidden = false }: ChatPanelProps = {}): React.JSX.Element {
-  const { refreshData } = useApp()
+export function ChatPanel(): React.JSX.Element {
+  const { refreshData, route } = useApp()
   const { isBusy } = useLock()
   const { pushToast } = useToast()
   const nextId = useRef(1)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
   const dragDepth = useRef(0)
 
   const [open, setOpen] = useState(false)
   const [settings, setSettings] = useState<AppSettings | null>(null)
-  const [providerId, setProviderId] = useState('')
-  const [modelId, setModelId] = useState('')
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [input, setInput] = useState('')
   const [attachment, setAttachment] = useState<ChatAttachment | null>(null)
@@ -160,25 +140,7 @@ export function ChatPanel({ hidden = false }: ChatPanelProps = {}): React.JSX.El
       if (!result.ok) {
         return
       }
-      const data = result.data
-      setSettings(data)
-      const selection = data.ai.lastSelection
-      const providerExists = selection && data.ai.providers.some((provider) => provider.id === selection.providerId)
-      const modelExists =
-        providerExists &&
-        data.ai.providers
-          .find((provider) => provider.id === selection!.providerId)
-          ?.models.some((model) => model.id === selection!.modelId)
-      const provider = providerExists
-        ? data.ai.providers.find((entry) => entry.id === selection!.providerId)!
-        : data.ai.providers[0]
-      const model = provider
-        ? modelExists
-          ? provider.models.find((entry) => entry.id === selection!.modelId)!
-          : provider.models[0]
-        : null
-      setProviderId(provider?.id ?? '')
-      setModelId(model?.id ?? '')
+      setSettings(result.data)
     })
   }, [])
 
@@ -187,26 +149,18 @@ export function ChatPanel({ hidden = false }: ChatPanelProps = {}): React.JSX.El
   }, [messages, open])
 
   const providers = settings?.ai.providers ?? []
-  const currentProvider = providers.find((provider) => provider.id === providerId) ?? null
-  const models = currentProvider?.models ?? []
-  const currentModel = models.find((model) => model.id === modelId) ?? null
+  const a1 = settings?.ai.taskModels.chat[0] ?? null
+  const a1Provider = a1 ? providers.find((provider) => provider.id === a1.providerId) : undefined
+  const a1Model = a1Provider?.models.find((model) => model.id === a1?.modelId)
+  const a1Label = a1 && a1Provider && a1Model ? `${a1Provider.name} · ${a1Model.label}` : null
+  const hasAi = Boolean(a1Label)
   const chatBusy = isBusy('chat')
-  const canChat = Boolean(currentProvider && currentModel) && !chatBusy && !sending
-
-  const selection: ModelSelection | null =
-    providerId && modelId ? { providerId, modelId } : null
+  const canChat = hasAi && !chatBusy && !sending
 
   function id(): number {
     const value = nextId.current
     nextId.current += 1
     return value
-  }
-
-  async function persistSelection(nextProviderId: string, nextModelId: string): Promise<void> {
-    const result = await window.api.settings.setLastSelection({ providerId: nextProviderId, modelId: nextModelId })
-    if (result.ok) {
-      setSettings(result.data)
-    }
   }
 
   function appendMessage(message: Omit<ChatMessage, 'id' | 'at'>): void {
@@ -272,12 +226,10 @@ export function ChatPanel({ hidden = false }: ChatPanelProps = {}): React.JSX.El
     }
   }
 
-  async function handleSend(): Promise<void> {
-    const trimmed = input.trim()
-    if (!canChat || (trimmed.length === 0 && !attachment)) {
+  async function sendText(trimmed: string, sent: ChatAttachment | null): Promise<void> {
+    if (!canChat || (trimmed.length === 0 && !sent)) {
       return
     }
-    const sent = attachment
     appendMessage({
       role: 'user',
       text: trimmed,
@@ -290,9 +242,8 @@ export function ChatPanel({ hidden = false }: ChatPanelProps = {}): React.JSX.El
     setSending(true)
     const result = await window.api.chat.send({
       text: trimmed,
-      providerId,
-      modelId,
-      attachment: sent ? { name: sent.name, text: sent.text } : undefined
+      attachment: sent ? { name: sent.name, text: sent.text } : undefined,
+      context: { tab: route.tab, projectId: route.projectId }
     })
     setSending(false)
     if (!result.ok) {
@@ -305,6 +256,10 @@ export function ChatPanel({ hidden = false }: ChatPanelProps = {}): React.JSX.El
       choices: result.data.choices,
       pendingAction: result.data.pendingAction
     })
+  }
+
+  async function handleSend(): Promise<void> {
+    await sendText(input.trim(), attachment)
   }
 
   async function handleStop(): Promise<void> {
@@ -362,33 +317,29 @@ export function ChatPanel({ hidden = false }: ChatPanelProps = {}): React.JSX.El
   }
 
   function handleQuick(action: (typeof QUICK_ACTIONS)[number]): void {
-    if (action === 'Thêm dự án') {
-      setInput('Thêm dự án: ')
-      setQuickHint('Dán JSON vào ô hoặc bấm đính kèm để tải tệp .json lên — app sẽ hiện thẻ xác nhận trước khi thêm.')
-    } else if (action === 'Sửa dự án') {
-      setInput('Tôi muốn sửa dự án: ')
-      setQuickHint(null)
-    } else {
-      setInput('Tôi muốn xóa dự án: ')
-      setQuickHint(null)
+    if (action === 'Check deadline') {
+      void sendText('Check deadline', null)
+      return
     }
+    setInput(`Tra cứu tổng hợp tab ${TAB_LABEL[route.tab]}: `)
+    setQuickHint(null)
+    inputRef.current?.focus()
   }
 
   const hasAttachment = attachment !== null
   const sendDisabled = sending || (input.trim().length === 0 && !hasAttachment) || !canChat
-  const sendBlockedReason =
-    !currentProvider || !currentModel
-      ? 'Chưa cấu hình Provider/Model trong Settings.'
-      : chatBusy
-        ? 'AI đang thực thi…'
-        : sending
-          ? 'Đang gửi…'
-          : input.trim().length === 0 && !hasAttachment
-            ? 'Nhập nội dung hoặc đính kèm tệp để gửi.'
-            : null
+  const sendBlockedReason = !hasAi
+    ? 'Chưa chọn AI chính trong Settings → Model Configuration.'
+    : chatBusy
+      ? 'AI đang thực thi…'
+      : sending
+        ? 'Đang gửi…'
+        : input.trim().length === 0 && !hasAttachment
+          ? 'Nhập nội dung hoặc đính kèm tệp để gửi.'
+          : null
 
   return (
-    <div className="chat-host" style={{ display: hidden ? 'none' : 'contents' }}>
+    <div className="chat-host">
       <>
         {open ? (
         <div className="chat-panel" role="dialog" aria-modal="false" aria-label="AI Chat Box">
@@ -413,29 +364,21 @@ export function ChatPanel({ hidden = false }: ChatPanelProps = {}): React.JSX.El
             </button>
           </div>
 
-          <div className="chat-selectors" role="group" aria-label="Chọn Provider và Model">
-            <ModelPicker
-              className="chat-model-picker"
-              label="AI Chat"
-              providers={providers}
-              value={selection}
-              disabled={sending}
-              onChange={(next) => {
-                setProviderId(next.providerId)
-                setModelId(next.modelId)
-                void persistSelection(next.providerId, next.modelId)
-              }}
-            />
+          <div className="chat-selectors" role="group" aria-label="AI chính">
+            {a1Label ? (
+              <span className="muted">AI chính: {a1Label}</span>
+            ) : (
+              <span className="muted">Chưa chọn AI chính — chọn trong Settings → Model Configuration</span>
+            )}
           </div>
 
           <div className="chat-quick-actions">
             {QUICK_ACTIONS.map((action) => {
-              const icon =
-                action === 'Thêm dự án' ? <PlusIcon /> : action === 'Sửa dự án' ? <PencilIcon /> : <TrashIcon />
+              const icon = action === 'Check deadline' ? <SparkleIcon /> : <PencilIcon />
               return (
                 <Button
                   key={action}
-                  className={`chat-quick${action === 'Xóa dự án' ? ' chat-quick--danger' : ''}`}
+                  className="chat-quick"
                   variant="secondary"
                   disabled={!canChat}
                   onClick={() => handleQuick(action)}
@@ -555,15 +498,16 @@ export function ChatPanel({ hidden = false }: ChatPanelProps = {}): React.JSX.El
                   </div>
                 ) : null}
                 <textarea
+                  ref={inputRef}
                   className="chat-composer__input"
                   value={input}
                   onChange={(event) => setInput(event.target.value)}
                   placeholder={
-                    currentModel
+                    hasAi
                       ? attachment
                         ? 'Thêm lời nhắn cho tệp (không bắt buộc)…'
                         : 'Nhập tin nhắn…'
-                      : 'Chưa có Model, vào Settings để cấu hình'
+                      : 'Chưa chọn AI chính, vào Settings → Model Configuration'
                   }
                   rows={1}
                   aria-label="Nội dung tin nhắn"

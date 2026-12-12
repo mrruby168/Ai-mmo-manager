@@ -43,9 +43,9 @@ describe('Chat Box — bố cục và ràng buộc (FIX 5c)', () => {
     expect(css).not.toContain('.chat-model-tier')
   })
 
-  it('dùng ModelPicker dùng chung (bên trong là Listbox) và hiện giờ từng tin', () => {
-    expect(tsx).toContain('import { ModelPicker }')
-    expect(tsx).toContain('label="AI Chat"')
+  it('không còn ModelPicker (P7: nhãn AI chính chỉ-đọc) và hiện giờ từng tin', () => {
+    expect(tsx).not.toContain('import { ModelPicker }')
+    expect(tsx).toContain('AI chính:')
     expect(tsx).toContain('dateTime={message.at}')
     expect(tsx).toContain('formatChatTime(message.at)')
   })

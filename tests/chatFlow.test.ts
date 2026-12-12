@@ -1,11 +1,20 @@
 import { readFileSync } from 'node:fs'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { runAgent } from '../src/main/ai/agentRunner'
 import { buildAddPendingAction, getChatTools } from '../src/main/ai/tools'
 import { clearPendingActions, peekPendingAction } from '../src/main/ai/pendingActions'
-import { CHAT_SYSTEM_PROMPT } from '../src/main/ai/prompts'
+import { buildChatSystemPrompt } from '../src/main/ai/prompts'
+import { closeDatabase, openDatabase } from '../src/main/db/connection'
 import type { AiRequest, ModelClient } from '../src/main/ai/types'
 import type { ProjectImportItem } from '../src/shared/schemas'
+
+const CHAT_SYSTEM_PROMPT = buildChatSystemPrompt({ tab: 'sales', projectId: null, today: '2026-11-19' })
+
+openDatabase(':memory:')
+
+afterAll(() => {
+  closeDatabase()
+})
 
 const alpha: ProjectImportItem = {
   category: 'airdrop',
@@ -121,6 +130,36 @@ describe('chat flow with a fake model', () => {
     )
     expect(result.action.summary).toBe('Thêm 1 dự án')
     expect(peekPendingAction(result.action.id)?.payload).toEqual({ type: 'add', items: [alpha] })
+  })
+
+  it('Check deadline không có ứng viên: trả đúng câu cố định, không gọi model thêm lần nào nữa', async () => {
+    let calls = 0
+    const client: ModelClient = {
+      complete: async (request) => {
+        calls += 1
+        const hasToolResult = request.messages.some((message) => message.role === 'tool')
+        if (!hasToolResult) {
+          return {
+            text: '',
+            toolCalls: [{ id: 'call_deadline', name: 'find_deadline_candidates', arguments: {} }],
+            usage: null
+          }
+        }
+        return { text: 'Không có sự kiện nào cần làm gấp.', toolCalls: [], usage: null }
+      }
+    }
+
+    const result = await runAgent({
+      client,
+      system: CHAT_SYSTEM_PROMPT,
+      messages: [{ role: 'user', content: 'Check deadline' }],
+      tools: getChatTools(),
+      signal: new AbortController().signal
+    })
+
+    expect(calls).toBe(2)
+    expect(result.outcome).toBe('completed')
+    expect(result.outcome === 'completed' ? result.text : '').toBe('Không có sự kiện nào cần làm gấp.')
   })
 
   it('does not claim a CRUD result when the model only returns prose', async () => {

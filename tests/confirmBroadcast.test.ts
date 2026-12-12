@@ -7,7 +7,10 @@ const mocks = vi.hoisted(() => ({
   deleteProjectById: vi.fn(),
   setProjectLogo: vi.fn(),
   fetchLogoForProject: vi.fn(),
-  getProject: vi.fn()
+  getProject: vi.fn(),
+  createStep: vi.fn(),
+  updateStepById: vi.fn(),
+  deleteStepById: vi.fn()
 }))
 
 vi.mock('electron', () => ({ app: { getPath: () => process.cwd() } }))
@@ -21,6 +24,11 @@ vi.mock('../src/main/services/projectService', () => ({
   setProjectLogo: mocks.setProjectLogo
 }))
 vi.mock('../src/main/services/logoService', () => ({ fetchLogoForProject: mocks.fetchLogoForProject }))
+vi.mock('../src/main/services/stepService', () => ({
+  createStep: mocks.createStep,
+  updateStepById: mocks.updateStepById,
+  deleteStepById: mocks.deleteStepById
+}))
 vi.mock('../src/main/db/projectsRepo', () => ({
   getProject: mocks.getProject,
   listProjects: vi.fn(() => []),
@@ -126,6 +134,26 @@ describe('confirmChatAction broadcast theo entity (P6)', () => {
     const dataChangedIndex = mocks.broadcastToRenderers.mock.calls.findIndex((call) => call[0] === 'data:changed')
     const broadcastOrder = mocks.broadcastToRenderers.mock.invocationCallOrder[dataChangedIndex] ?? 0
     expect(logoOrder).toBeLessThan(broadcastOrder)
+  })
+
+  it('step_add: gọi stepService tạo bước và broadcast projects', async () => {
+    projects.set('PRJ-2', { id: 'PRJ-2', name: 'Beta', category: 'airdrop', rowVersion: 1, website: null, socials: {} })
+    mocks.createStep.mockReturnValue({ title: 'Bước mới' })
+    const action = createPendingAction({
+      type: 'step_add',
+      summary: 'Thêm bước cho Beta',
+      details: [],
+      before: null,
+      after: 'Bước mới: Bước mới',
+      payload: { type: 'step_add', projectId: 'PRJ-2', title: 'Bước mới', content: 'chi tiết' },
+      expectedRowVersions: { 'PRJ-2': 1 }
+    })
+
+    const result = await confirmChatAction(action.id)
+
+    expect(result.ok).toBe(true)
+    expect(mocks.createStep).toHaveBeenCalledWith('PRJ-2', { title: 'Bước mới', content: 'chi tiết' })
+    expect(broadcastEntities()).toEqual(['projects'])
   })
 
   it('rowVersion lệch: không sửa dữ liệu và KHÔNG broadcast', async () => {

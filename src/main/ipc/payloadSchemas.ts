@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { PROJECT_CATEGORIES, PROJECT_STATUSES, WEB_SEARCH_PROVIDERS } from '@shared/constants'
+import { TAB_IDS } from '@shared/tabs'
 import { PROJECT_COST_FILTERS, PROJECT_DEADLINE_FILTERS } from '@shared/projectList'
 import {
   appearanceSchema,
@@ -29,9 +30,15 @@ export const chatSendPayload = z.union([
   z
     .object({
       text: z.string().trim().max(60_000),
-      providerId: z.string().trim().min(1).max(100),
-      modelId: z.string().trim().min(1).max(200),
-      attachment: chatAttachmentPayload.optional()
+      providerId: z.string().trim().min(1).max(100).optional(),
+      modelId: z.string().trim().min(1).max(200).optional(),
+      attachment: chatAttachmentPayload.optional(),
+      context: z
+        .object({
+          tab: z.enum(TAB_IDS),
+          projectId: z.string().trim().min(1).max(64).nullable().optional()
+        })
+        .optional()
     })
     .refine((value) => value.text.length > 0 || Boolean(value.attachment), {
       message: 'Tin nhắn không được rỗng',

@@ -1,15 +1,19 @@
 import type { AiMessage } from './types'
 import { AiError } from './types'
-import type { ChatChoice, ChatReply, LockScope } from '@shared/types'
+import type { ChatChoice, ChatContext, ChatReply, LockScope } from '@shared/types'
 import type { ProjectImportItem } from '@shared/schemas'
-import { getSettings, saveLastSelection } from '../services/settingsStore'
-import { buildChatChain } from './providerService'
+import { getSettings } from '../services/settingsStore'
+import { buildTaskChain } from './providerService'
 import type { TaskChain } from './providerService'
 import { createFailoverClient } from './failoverClient'
 import { runAiTask } from './aiTaskRunner'
 import { runAgent } from './agentRunner'
 import { buildAddPendingAction, getChatTools } from './tools'
-import { CHAT_SYSTEM_PROMPT } from './prompts'
+import { buildChatSystemPrompt } from './prompts'
+import { createSearchBudget } from './searchBudget'
+import { loadSearchProvider } from '../services/webSearchService'
+import { createStep, deleteStepById, updateStepById } from '../services/stepService'
+import { gmt7DateOnly } from '@shared/week'
 import { consumePendingAction, peekPendingAction, cancelPendingAction } from './pendingActions'
 import { addProjects, updateProjectWithChanges, deleteProjectById, setProjectLogo } from '../services/projectService'
 import { fetchLogoForProject } from '../services/logoService'
@@ -26,8 +30,6 @@ const CHOICE_TTL_MS = 10 * 60 * 1000
 const MAX_USER_CHARS = 30_000
 
 interface ChatSession {
-  providerId: string
-  modelId: string
   messages: AiMessage[]
 }
 
@@ -36,6 +38,7 @@ interface ChoiceContext {
   session: ChatSession
   question: string
   label: string
+  context?: ChatContext
 }
 
 let session: ChatSession | null = null
@@ -46,13 +49,19 @@ export function startNewChatSession(): void {
   session = null
 }
 
-function storeChoice(sessionSnapshot: ChatSession, question: string, choices: ChatChoice[]): void {
+function storeChoice(
+  sessionSnapshot: ChatSession,
+  question: string,
+  choices: ChatChoice[],
+  context?: ChatContext
+): void {
   for (const choice of choices) {
     choiceStore.set(choice.id, {
       createdAt: Date.now(),
       session: { ...sessionSnapshot, messages: [...sessionSnapshot.messages] },
       question,
-      label: choice.label
+      label: choice.label,
+      context
     })
   }
 }
@@ -66,11 +75,10 @@ function pruneChoices(): void {
   }
 }
 
-function getSession(providerId: string, modelId: string): ChatSession {
-  if (session && session.providerId === providerId && session.modelId === modelId) {
-    return session
+function getSession(): ChatSession {
+  if (!session) {
+    session = { messages: [] }
   }
-  session = { providerId, modelId, messages: [] }
   return session
 }
 
@@ -121,80 +129,107 @@ function tryDeterministicAddWithAttachment(
 }
 
 /**
- * FIX 2: model người dùng chọn ở Chat Box là A1; A2/A3 lấy từ chuỗi Chat trong
- * Model Configuration. Vẫn kiểm tra A1 trước để báo lỗi rõ như trước.
+ * P7: Chat dùng chuỗi A1–A3 trong Settings (AI chính là A1). Chuỗi rỗng hoặc mọi
+ * model đều thiếu tool calling thì báo rõ để người dùng vào Model Configuration.
  */
-function requireChatChain(providerId: string, modelId: string): TaskChain {
-  const provider = getSettings().ai.providers.find((entry) => entry.id === providerId)
-  const model = provider?.models.find((entry) => entry.id === modelId)
-  if (!provider || !model) {
-    throw new AiError('model_not_found', 'Không tìm thấy Model đã chọn trong Provider')
+function requireChatChain(): TaskChain {
+  const a1 = getSettings().ai.taskModels.chat[0]
+  if (!a1) {
+    throw new AiError('model_not_found', 'Chưa chọn AI chính: vào Settings → Model Configuration')
   }
-  if (!model.supportsTools) {
-    throw new AiError('unsupported', 'Model đã chọn không hỗ trợ tool calling, không dùng được Chat')
+  const chain = buildTaskChain('chat', { requireTools: true })
+  if (chain.candidates.length === 0) {
+    const skippedText = chain.skipped.map((skip) => `${skip.label} (${skip.reason === 'tools' ? 'không hỗ trợ tool calling' : 'không có Web Search'})`).join(', ')
+    throw new AiError(
+      'unsupported',
+      skippedText ? `Không có model nào trong chuỗi dùng được cho Chat: ${skippedText}` : 'Chưa chọn AI chính: vào Settings → Model Configuration'
+    )
   }
-  return buildChatChain({ providerId, modelId })
+  return chain
 }
 
 async function executeChatTurn(
   current: ChatSession,
   userContent: string,
-  attachment?: ChatAttachmentInput
+  attachment?: ChatAttachmentInput,
+  context?: ChatContext
 ): Promise<ChatReply> {
-  const chain = requireChatChain(current.providerId, current.modelId)
-  saveLastSelection({ providerId: current.providerId, modelId: current.modelId })
+  const chain = requireChatChain()
+  const searchProvider = loadSearchProvider()
 
+  let activeNativeSearch = chain.nativeSearch
   const client = createFailoverClient(chain.candidates, {
+    onOnline: (candidate) => {
+      activeNativeSearch = candidate.supportsWebSearch
+    },
     onSwap: (from, to, error) => logInfo(`Chat Box đổi model ${from.label} → ${to.label}: ${error.message}`)
   })
-  const tools = getChatTools()
-
-  return runAiTask('Chat Box', 'chat', async (outerSignal, reporter) => {
-    reporter.report('Phân tích', 0, 1, 'Đang xử lý...')
-    // Build the message inside the task so pasted links can be fetched with the
-    // task's abort signal before the model is called.
-    const enriched = await enrichWithLinks(userContent.slice(0, MAX_USER_CHARS), outerSignal)
-    // FIX 4: tệp đính kèm được bọc thẻ dữ liệu và cắt ngắn trước khi vào ngữ cảnh.
-    const content = buildAttachmentUserContent(enriched.text, attachment)
-    const messages: AiMessage[] = [...current.messages, { role: 'user', content }]
-
-    const result = await runAgent({
-      client,
-      system: CHAT_SYSTEM_PROMPT,
-      messages,
-      tools,
-      enableWebSearch: false,
-      maxTokens: 4096,
-      signal: outerSignal
-    })
-
-    current.messages = result.outcome === 'submit' ? current.messages : result.messages
-
-    if (result.outcome === 'completed') {
-      return { message: result.text, pendingAction: null, choices: [] }
-    }
-    if (result.outcome === 'choice') {
-      storeChoice(current, result.question, result.choices)
-      return { message: result.question, pendingAction: null, choices: result.choices }
-    }
-    if (result.outcome === 'pending_action') {
-      return {
-        message: `${result.action.summary}. Xác nhận bằng nút OK/Cancel để thực thi.`,
-        pendingAction: result.action,
-        choices: []
-      }
-    }
-    return { message: 'AI chưa hoàn tất được yêu cầu. Hãy thử lại với yêu cầu rõ ràng hơn.', pendingAction: null, choices: [] }
+  const tools = getChatTools({
+    search: searchProvider,
+    budget: searchProvider ? createSearchBudget(8) : undefined
   })
+  const scopes: LockScope[] = context && context.tab !== 'settings' ? [context.tab] : []
+  const system = buildChatSystemPrompt({
+    tab: context?.tab,
+    projectId: context?.projectId ?? null,
+    projectName: context?.projectId ? (repoGetProject(context.projectId)?.name ?? null) : null,
+    today: gmt7DateOnly(new Date())
+  })
+
+  return runAiTask(
+    'Chat Box',
+    'chat',
+    async (outerSignal, reporter) => {
+      reporter.report('Phân tích', 0, 1, 'Đang xử lý...')
+      // Build the message inside the task so pasted links can be fetched with the
+      // task's abort signal before the model is called.
+      const enriched = await enrichWithLinks(userContent.slice(0, MAX_USER_CHARS), outerSignal)
+      // FIX 4: tệp đính kèm được bọc thẻ dữ liệu và cắt ngắn trước khi vào ngữ cảnh.
+      const content = buildAttachmentUserContent(enriched.text, attachment)
+      const messages: AiMessage[] = [...current.messages, { role: 'user', content }]
+
+      const result = await runAgent({
+        client,
+        system,
+        messages,
+        tools,
+        // Failover tự chặn native search cho model không hỗ trợ (prepareRequest);
+        // activeNativeSearch được cập nhật qua onOnline khi đổi model.
+        enableWebSearch: activeNativeSearch || chain.candidates.some((candidate) => candidate.supportsWebSearch),
+        maxTokens: 4096,
+        signal: outerSignal
+      })
+
+      current.messages = result.outcome === 'submit' ? current.messages : result.messages
+
+      if (result.outcome === 'completed') {
+        return { message: result.text, pendingAction: null, choices: [] }
+      }
+      if (result.outcome === 'choice') {
+        storeChoice(current, result.question, result.choices, context)
+        return { message: result.question, pendingAction: null, choices: result.choices }
+      }
+      if (result.outcome === 'pending_action') {
+        return {
+          message: `${result.action.summary}. Xác nhận bằng nút OK/Cancel để thực thi.`,
+          pendingAction: result.action,
+          choices: []
+        }
+      }
+      return { message: 'AI chưa hoàn tất được yêu cầu. Hãy thử lại với yêu cầu rõ ràng hơn.', pendingAction: null, choices: [] }
+    },
+    { scopes }
+  )
 }
 
 export async function sendChatMessage(input: {
   text: string
-  providerId: string
-  modelId: string
+  providerId?: string
+  modelId?: string
   attachment?: ChatAttachmentInput
+  context?: ChatContext
 }): Promise<ChatReply> {
-  const current = getSession(input.providerId, input.modelId)
+  const current = getSession()
 
   const deterministic = tryDeterministicAddWithAttachment(input.text, input.attachment)
   if (deterministic.reply) {
@@ -207,7 +242,7 @@ export async function sendChatMessage(input: {
     return deterministic.reply
   }
 
-  return executeChatTurn(current, input.text, input.attachment)
+  return executeChatTurn(current, input.text, input.attachment, input.context)
 }
 
 export async function chooseChatOption(choiceId: string): Promise<ChatReply> {
@@ -221,7 +256,7 @@ export async function chooseChatOption(choiceId: string): Promise<ChatReply> {
   const current = context.session
   session = current
 
-  return executeChatTurn(current, `Tôi chọn: ${context.label}`)
+  return executeChatTurn(current, `Tôi chọn: ${context.label}`, undefined, context.context)
 }
 
 function buildAddMessage(addResults: Array<{ name: string; project: { id: string } | null; duplicateOf: string | null; warning?: string | null; error: string | null }>): string {
@@ -336,6 +371,36 @@ export async function confirmChatAction(actionId: string): Promise<ChatConfirmRe
         } catch (error) {
           return {
             result: { ok: false, message: error instanceof Error ? error.message : 'Không cập nhật được dự án' },
+            addedIds: []
+          }
+        }
+      } else if (payload.type === 'step_add') {
+        try {
+          const step = createStep(payload.projectId, { title: payload.title, content: payload.content })
+          message = `Đã thêm bước "${step.title}"`
+        } catch (error) {
+          return {
+            result: { ok: false, message: error instanceof Error ? error.message : 'Không thêm được bước' },
+            addedIds: []
+          }
+        }
+      } else if (payload.type === 'step_update') {
+        try {
+          const step = updateStepById(payload.stepId, { title: payload.title, content: payload.content })
+          message = `Đã sửa bước "${step.title}"`
+        } catch (error) {
+          return {
+            result: { ok: false, message: error instanceof Error ? error.message : 'Không sửa được bước' },
+            addedIds: []
+          }
+        }
+      } else if (payload.type === 'step_delete') {
+        try {
+          deleteStepById(payload.stepId)
+          message = 'Đã xóa bước'
+        } catch (error) {
+          return {
+            result: { ok: false, message: error instanceof Error ? error.message : 'Không xóa được bước' },
             addedIds: []
           }
         }
