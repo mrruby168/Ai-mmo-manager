@@ -84,10 +84,12 @@ describe('U5 (v0.2.0): trang Doanh thu tuần và Dashboard', () => {
   const page = readSource(REVENUE_PAGE)
   const dashboard = readSource(DASHBOARD_PAGE)
 
-  it('bảng doanh thu đúng 3 cột Tên hạng mục | Doanh thu | Tổng', () => {
+  it('bảng doanh thu chỉ còn 2 cột Tên hạng mục | Doanh thu', () => {
     expect(page).toContain('<th>Tên hạng mục</th>')
     expect(page).toContain('<th>Doanh thu</th>')
-    expect(page).toContain('<th>Tổng</th>')
+    expect(page).not.toContain('<th>Tổng</th>')
+    expect(page.match(/<th>/g)?.length).toBe(2)
+    expect(page).not.toContain('cumulativeUsd')
     expect(page).toContain('window.api.revenueWeeks.get')
   })
 

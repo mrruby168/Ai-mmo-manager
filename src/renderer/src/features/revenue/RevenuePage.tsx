@@ -128,7 +128,6 @@ export function RevenuePage(): React.JSX.Element {
               <tr>
                 <th>Tên hạng mục</th>
                 <th>Doanh thu</th>
-                <th>Tổng</th>
               </tr>
             </thead>
             <tbody>
@@ -157,7 +156,6 @@ export function RevenuePage(): React.JSX.Element {
                       </span>
                     </td>
                     <td>{formatUsd(row.amountUsd)}</td>
-                    <td>{formatUsd(row.cumulativeUsd)}</td>
                   </tr>
                 )
               })}
@@ -166,7 +164,6 @@ export function RevenuePage(): React.JSX.Element {
               <tr>
                 <td>Tổng</td>
                 <td>{formatUsd(view.totalUsd)}</td>
-                <td>{formatUsd(view.cumulativeUsd)}</td>
               </tr>
             </tfoot>
           </table>

@@ -3929,6 +3929,12 @@ select.field__control {
 .revenue-week-row__category {
   font-size: 0.8125rem;
 }
+/* fix(revenue): bảng còn 2 cột — Doanh thu căn phải sát mép phải */
+.revenue-week-table th:nth-child(2),
+.revenue-week-table td:nth-child(2) {
+  text-align: right;
+  white-space: nowrap;
+}
 
 /* ===== v0.2.0 P3: Dashboard (biểu đồ tuần + target) ===== */
 .dashboard-page {
