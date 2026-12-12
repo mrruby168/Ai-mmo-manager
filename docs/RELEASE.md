@@ -80,5 +80,11 @@ Tính năng "thông báo và cập nhật app" được bắt đầu từ bản 
 
 ### v0.2.0 — Đơn giản hóa (đang thực hiện, chưa phát hành)
 
-- Đổi tên tab: Dashboard / Sales / MMO / AI Work / Doanh thu; thêm loại hạng mục AI Work, trường Thông tin nền tảng, Doanh thu (USD) và Các bước cho từng hạng mục.
+- Tab mới: Dashboard / Sales / MMO / AI Work / Doanh thu / Settings. Sales dùng category cũ `event_mmo`, MMO dùng `airdrop`; thêm loại `ai_work`.
+- Hạng mục: lưới card, Thông tin nền tảng, Doanh thu (USD) nhập ở trang chi tiết, Các bước theo thứ tự cũ → mới; trường cũ nằm trong mục Thông tin khác/Nâng cao.
+- Doanh thu theo tuần: bảng 2 cột (Tên hạng mục | Doanh thu của tuần), tự chốt hết Chủ nhật (GMT+7) và reset doanh thu; Dashboard có biểu đồ tuần + mục tiêu.
+- Chat AI quản lý app ở mọi tab: Check deadline, Tra cứu tổng hợp theo tab, tìm web khi đã cấu hình; sửa bước/doanh thu qua thẻ xác nhận OK. App khóa/làm mờ đúng tab AI đang xử lý, các tab khác dùng bình thường.
+- Settings: Model Configuration đúng 3 dòng (AI chính/dự phòng 1/dự phòng 2, lưu ngay), Web Search thêm Serper/Exa/Firecrawl.
+- Đã gỡ: News/Check News, Scan Project, chế độ No AI, chọn dự án ưu tiên, cache AI. Bảng cũ trong DB giữ nguyên, không còn hiển thị.
+- Dữ liệu: nâng cấp tự chạy migration v3 và tạo sao lưu `.bak-v2` cạnh file DB khi nâng từ v2.
 - Lưu ý tương thích JSON: alias `mmo` bị bỏ vì mơ hồ; file JSON viết tay dùng `mmo` phải đổi thành event_mmo/sales hoặc airdrop. File export chính thức không ảnh hưởng.

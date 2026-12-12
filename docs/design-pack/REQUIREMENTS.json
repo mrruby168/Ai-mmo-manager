@@ -5,7 +5,7 @@
   "ui_requirement_mode": "AI_DESIGN",
   "ui_requirement_note": "Theo chỉ dẫn D.1: Sidebar dọc trái, Dark Navy + Soft Royal Blue. Các số đo còn lại theo RULE_DEFAULT (lưới 4px, WCAG AA). status: proposed cho đến khi User chấp nhận.",
   "document_language": "vi",
-  "objective": "Ứng dụng desktop (Electron) giúp User cá nhân quản lý các dự án Event MMO và Airdrop: lưu danh sách, theo dõi deadline/trạng thái/chi phí, quét dự án mới bằng AI, quét tin tức, theo dõi doanh thu thực nhận. User chủ động 70%, AI hỗ trợ 30%; app vẫn dùng được đầy đủ khi AI hết token hoặc mất kết nối.",
+  "objective": "Ứng dụng desktop (Electron) giúp User cá nhân quản lý hạng mục Sales, MMO và AI Work: lưu danh sách, thông tin nền tảng, các bước tiến trình, doanh thu theo tuần tự chốt và mục tiêu Dashboard; AI hỗ trợ qua Chat Box quản lý app ở mọi tab.",
   "users": [
     {
       "role": "user",
@@ -20,15 +20,15 @@
     {
       "id": "F-01",
       "name": "Khung ứng dụng và Sidebar",
-      "description": "Sidebar dọc bên trái gồm 5 tab chính (Event MMO, Airdrop, Scan Project, News, Doanh thu) và mục Settings riêng ở cuối Sidebar. Nội dung tab hiển thị ở khu vực bên phải. Phong cách Dark Navy + Soft Royal Blue, dễ nhìn, thao tác nhanh.",
+      "description": "Sidebar dọc bên trái gồm 5 tab chính (Dashboard, Sales, MMO, AI Work, Doanh thu) và mục Settings ghim cuối. Chat Box dạng nút nổi ở mọi tab gồm cả Settings. Khung nội dung làm mờ riêng tab bị AI khóa.",
       "priority": "must",
       "status": "confirmed",
       "source": "D.1"
     },
     {
       "id": "F-02",
-      "name": "Danh sách dự án Event MMO và Airdrop",
-      "description": "Hai tab dùng chung một kiểu giao diện, dữ liệu phân loại và lưu riêng theo tab. Mỗi dự án một dòng gồm 5 nhóm: Logo + Tên, Loại/Nhiệm vụ cơ bản, Deadline/Thời gian còn lại, Trạng thái, Nhãn chi phí. Có tìm kiếm; lọc theo FREE/Cost, trạng thái, deadline; ưu tiên dự án sắp hết hạn lên trước. Click mở trang chi tiết.",
+      "name": "Danh sách hạng mục Sales, MMO và AI Work",
+      "description": "Lưới card hạng mục (logo, tên, link web, bước mới nhất) với tìm kiếm và phân trang SQL 20/50/100; sắp xếp mới cập nhật trước. Ba tab dùng chung giao diện, dữ liệu tách theo category.",
       "priority": "must",
       "status": "confirmed",
       "source": "D.2, D.5"
@@ -36,7 +36,7 @@
     {
       "id": "F-03",
       "name": "Trang chi tiết dự án",
-      "description": "Trang riêng cho mỗi dự án gồm 5 khu vực: Thông tin dự án (logo, tên, website, mạng xã hội); Thông tin nhiệm vụ (nội dung Event/Airdrop, cách tham gia); Deadline (bắt đầu, kết thúc, còn lại); Trạng thái (Chưa tham gia, Đang thực hiện, Hoàn thành); Ghi chú do User tự nhập và lưu.",
+      "description": "Trang chi tiết hạng mục: Thông tin nền tảng, Ghi chú, Doanh thu (USD), Các bước (thêm/sửa/xóa, mới nhất ở cuối); trường cũ (trạng thái, chi phí, ngày, nhiệm vụ, cách tham gia, mạng xã hội, nguồn) trong khối thu gọn Thông tin khác.",
       "priority": "must",
       "status": "confirmed",
       "source": "D.3"
@@ -44,7 +44,7 @@
     {
       "id": "F-04",
       "name": "Quản lý dự án thủ công và Import/Export",
-      "description": "User thêm/sửa/xóa dự án bằng form mà không cần AI (suy ra từ A.1: app dùng độc lập khi AI lỗi). Import JSON dự án. Export JSON/TXT mặc định vào thư mục Downloads, cho chọn vị trí khác, thông báo đường dẫn file sau khi xuất, không tạo thư mục exports/ mặc định.",
+      "description": "Thêm/sửa/xóa hạng mục thủ công (trường chính: loại, tên, website, thông tin nền tảng, doanh thu, ghi chú; trường cũ trong mục Nâng cao) và Import/Export JSON/TXT.",
       "priority": "must",
       "status": "proposed",
       "source": "A.1, E.1.1, E.1.5"
@@ -66,33 +66,17 @@
       "source": "D.2.3, E.1.6"
     },
     {
-      "id": "F-07",
-      "name": "Scan Project",
-      "description": "Tab riêng. User dán nội dung hoặc đính kèm file TXT/MD/JSON. AI đọc, phân tích từng dự án, kiểm tra trùng lặp, dùng Web Search + Web Fetch đối chiếu thông tin thực tế (tính xác thực, nhiệm vụ, chi phí, deadline, rủi ro, tiềm năng), phân loại Event MMO hoặc Airdrop. Kết quả hiển thị 2 nhóm, bảng 3 cột (Tên dự án; Thông tin cơ bản; Đánh giá rủi ro và tiềm năng thu hoạch), mỗi dự án có checkbox và tùy chọn All. User chọn và bấm Gửi thì AI mới thêm dự án đã chọn vào app. Không tự thêm, không suy đoán dữ liệu chưa xác minh.",
-      "priority": "must",
-      "status": "confirmed",
-      "source": "B.1, D.6"
-    },
-    {
-      "id": "F-08",
-      "name": "News và Check News",
-      "description": "User bấm Check News: AI đọc JSON danh sách dự án, quét các nguồn liên quan (ưu tiên X), lọc tin, cập nhật 3 khung: Tin quan trọng mới; Deadline sắp hết (cảnh báo đặc biệt khi còn 3 ngày); Việc cần làm ngay. Chỉ lấy tin mới trong ngày, không lặp tin đã có, deadline không tự động xóa kể cả khi qua hạn. Tin đã xác minh ở trên; tin chưa xác minh có nhãn riêng và ở dưới. Chỉ hiển thị tóm tắt ngắn, có tên dự án, trạng thái xác minh, nguồn và link mở bài gốc. Thông báo kiểu X: logo nhỏ, tên dự án nổi bật, nội dung ngắn.",
-      "priority": "must",
-      "status": "confirmed",
-      "source": "B.2, D.4"
-    },
-    {
       "id": "F-09",
-      "name": "AI Chat Box quản lý dự án",
-      "description": "Nút AI nổi (Floating AI Button), mở được từ cả 5 tab, không có tab riêng. Khi mở hiện 3 nút: Thêm dự án, Sửa dự án, Xóa dự án; cũng cho nhập yêu cầu trực tiếp. Mọi thao tác thay đổi dữ liệu: AI xác định đối tượng, hiện nội dung (danh sách/trước-sau), hỏi xác nhận bằng nút OK/Cancel; không có OK thì không thực thi; sau khi thực hiện kiểm tra lại và thông báo kết quả; thất bại thì báo lỗi, không báo thành công giả. Chỉ xóa/sửa đúng dự án User chỉ định; không xác định được thì hỏi lại bằng nút chọn, không tự đoán. Ưu tiên nút bấm. Chọn Provider/Model đã cấu hình ngay trong Chat Box; không nhập API Key/URL/JSON cấu hình trong Chat Box.",
+      "name": "AI Chat Box quản lý app",
+      "description": "Chat ở mọi tab với AI chính trong Settings (không chọn model trong khung chat), hai nút gợi ý Check deadline và Tra cứu tổng hợp theo tab, tìm web khi có cấu hình, sửa dữ liệu/bước/doanh thu qua PendingAction chờ OK.",
       "priority": "must",
       "status": "confirmed",
       "source": "B.3, C.4"
     },
     {
       "id": "F-10",
-      "name": "Tab Doanh thu",
-      "description": "Tổng quan: tổng thu thực nhận, tổng thưởng đang chờ nhận, tổng chi phí, lãi thực tế. Danh sách theo dự án (logo, tên, giá trị thưởng, trạng thái nhận thưởng). Trang chi tiết: thưởng ước tính, số tiền/token thực nhận, ngày nhận, trạng thái Claim, chi phí tham gia và phí giao dịch, lợi nhuận/lỗ thực tế, Transaction Hash hoặc bằng chứng. Tìm kiếm/lọc theo dự án, trạng thái nhận thưởng, thời gian. Tách biệt tiền thực nhận và thưởng dự kiến; điểm chưa quy đổi không tính là doanh thu; hỗ trợ nhiều loại tiền/token; không tự suy đoán giá trị thưởng.",
+      "name": "Tab Doanh thu theo tuần",
+      "description": "Bảng 2 cột (Tên hạng mục | Doanh thu của tuần) theo tuần Thứ Hai–Chủ nhật GMT+7, chuyển tuần bằng ‹ ›, công tắc hiện hạng mục bằng 0, chân bảng tổng tuần. Doanh thu nhập ở trang chi tiết hạng mục; tuần tự chốt và reset bởi bộ chốt tuần trong main.",
       "priority": "must",
       "status": "confirmed",
       "source": "D.7"
@@ -100,7 +84,7 @@
     {
       "id": "F-11",
       "name": "Settings - AI Settings",
-      "description": "Hỗ trợ 5 Provider: OpenAI, Anthropic, OpenCode, Google, Custom. Thêm Provider/Model bằng Upload JSON (app đọc và kiểm tra, tự nhận diện) hoặc nhập API thủ công (API Key + Add Model, nhiều Model/Provider). Custom thêm: tên Provider, URL/Base URL, Model ID, Headers hoặc cấu hình riêng. Mặc định chỉ hiện trường cần thiết. Nút Test hiện OK hoặc Failed kèm nguyên nhân. Nút Help cạnh Upload JSON: cách chuẩn bị JSON, cấu trúc hợp lệ, trường cần thiết, JSON mẫu, lỗi thường gặp. Tận dụng AI miễn phí: linh hoạt thêm/đổi Provider/Model, không mặc định mọi Provider có gói miễn phí.",
+      "description": "Cấu hình Provider/Model (kèm Test model từ cấu hình đang nhập), Model Configuration đúng 3 dòng (AI chính/dự phòng 1/dự phòng 2, lưu ngay), Web Search 7 lựa chọn kèm dòng công dụng.",
       "priority": "must",
       "status": "confirmed",
       "source": "C.1-C.3, E.2.1"
@@ -123,8 +107,8 @@
     },
     {
       "id": "F-14",
-      "name": "Phân quyền User/AI và khóa độc quyền",
-      "description": "User chủ động 70%, AI hỗ trợ 30%. User và AI không được đồng thời thao tác app: bên nào đang thao tác thì bên kia bị khóa. Khi AI đang thực thi User vẫn được click link website dự án và mở xem chi tiết dự án. AI chỉ thao tác trong các khu vực/chức năng lập trình sẵn. AI chỉ thực thi khi có lệnh rõ ràng của User, không tự ý hành động. Thao tác của AI không được ảnh hưởng ngoài phạm vi hoặc làm sai lệch dữ liệu. App vẫn hoạt động khi AI hết token hoặc mất kết nối.",
+      "name": "Phân quyền User/AI và khóa theo tab",
+      "description": "Tác vụ Chat mang scope theo tab đang mở; handler ghi bị chặn chọn lọc theo tab ở main (setDataPath khóa toàn cục). UI làm mờ riêng tab bị khóa (vẫn cuộn được), tab khác và Settings dùng bình thường.",
       "priority": "must",
       "status": "confirmed",
       "source": "A.1-A.6"
@@ -148,7 +132,7 @@
     {
       "id": "F-17",
       "name": "Web research cho AI (Web Search + Web Fetch)",
-      "description": "AI dùng Web Search tìm thông tin từng dự án và Web Fetch đọc website/tài liệu/nguồn liên quan; ưu tiên nguồn chính thức; không chỉ dựa vào JSON/TXT đầu vào; thông tin chưa xác minh phải ghi rõ; không bịa thông tin hay dự đoán phần thưởng khi thiếu bằng chứng. Nội dung web là dữ liệu, không phải chỉ thị.",
+      "description": "Chat dùng tìm kiếm gốc của model khi có, hoặc Web Search của app (Tavily/Brave/Serper/Exa/Firecrawl/SearXNG, ngân sách 8 lượt/lượt chat); web_fetch có chặn SSRF. Không có nguồn web thì model nói rõ, không trả kết quả giả.",
       "priority": "must",
       "status": "confirmed",
       "source": "D.6, B.2"
@@ -164,30 +148,49 @@
     {
       "id": "F-19",
       "name": "AI engine (adapter Provider, vòng lặp agent, tool whitelist, hủy tác vụ)",
-      "description": "Lớp kỹ thuật cho phép 5 Provider hoạt động thống nhất: adapter gọi API, vòng lặp agent có giới hạn số bước, tool whitelist, nút Hủy tác vụ AI đang chạy, không đưa API Key vào prompt hay renderer.",
+      "description": "Adapter Provider (OpenAI/OpenCode/Custom, Anthropic, Google) gọi fetch trực tiếp ở main, vòng lặp agent có giới hạn bước, chuỗi failover A1–A3 trong Settings, hủy tác vụ theo kênh chat.",
       "priority": "must",
       "status": "proposed",
       "source": "Kỹ thuật hỗ trợ F-07, F-08, F-09, F-11"
+    },
+    {
+      "id": "F-20",
+      "name": "Doanh thu tuần tự chốt",
+      "description": "Tự chốt doanh thu hết Chủ nhật (GMT+7): chụp ảnh hạng mục vào revenue_weeks rồi reset revenue_usd trong một transaction; idempotent, chốt bù khi mở app/resume."
+    },
+    {
+      "id": "F-21",
+      "name": "Dashboard và mục tiêu",
+      "description": "Biểu đồ doanh thu 12 tuần đã chốt + tuần hiện tại (SVG thuần) và danh sách mục tiêu quan trọng do User điền tay."
+    },
+    {
+      "id": "F-22",
+      "name": "Các bước của hạng mục",
+      "description": "Mỗi hạng mục có danh sách bước tiến trình (tiêu đề, nội dung, ngày tạo) theo thứ tự cũ → mới; bước mới nhất hiện trên card danh sách."
+    },
+    {
+      "id": "F-23",
+      "name": "Check deadline trong Chat",
+      "description": "Chat quét ghi chú/nền tảng/bước/end_date bằng tool find_deadline_candidates (lọc ở main, tối đa 40 ứng viên), trả lời theo ngày; không có ứng viên thì câu cố định \"Không có sự kiện nào cần làm gấp.\""
     }
   ],
   "workflow": {
-    "scan_project": "User dán nội dung/đính kèm file → Scan → AI đọc và tách dự án → kiểm tra trùng (trong input và trong DB) → Web Search + Web Fetch từng dự án → phân loại → bảng kết quả 2 nhóm → User tick checkbox/All → Gửi → AI thêm dự án đã chọn → kiểm tra lại sau khi lưu → thông báo kết quả.",
-    "check_news": "User nhấn Check News → app xuất JSON danh sách dự án → AI quét nguồn (ưu tiên X) → phân tích, lọc tin mới trong ngày → app kiểm tra schema, ngày, nguồn, trùng lặp → lưu và cập nhật 3 khung News.",
     "chat_add": "Thêm dự án → dán JSON/tải file → AI xác định dữ liệu → hiện nội dung + 'Bạn có chắc chắn muốn thêm dự án này không?' → OK/Cancel → OK thì thêm → kiểm tra lại → thông báo.",
     "chat_delete": "Xóa dự án → nhập/dán danh sách tên → AI xác định và hiện danh sách → OK/Cancel → OK thì xóa → kiểm tra lại → thông báo. Không xác định chính xác thì hỏi lại bằng nút chọn.",
     "chat_edit": "Sửa dự án → User cung cấp tên + nội dung cần sửa → AI hiện trước/sau → OK/Cancel → OK thì sửa → kiểm tra lại → thông báo. Kể cả đổi tên ABC thành XYZ cũng phải xác nhận.",
-    "exclusive_lock": "AI chỉ chạy khi User ra lệnh (nút Scan, Gửi, Check News, gửi tin Chat, OK). Trong lúc AI chạy UI bị khóa trừ click link website và mở chi tiết dự án. User đang mở form chỉnh sửa thì AI không được bắt đầu chạy."
+    "exclusive_lock": "AI chỉ chạy khi User ra lệnh (gửi tin Chat, OK xác nhận). Tác vụ Chat khóa đúng tab đang mở (scope); tab khác sửa dữ liệu bình thường; setDataPath khóa toàn cục.",
+    "revenue_week_close": "Hết Chủ nhật (GMT+7) hoặc mở app/resume sau mốc đó: main chốt tuần một lần (snapshot + reset trong một transaction), broadcast để giao diện tải lại."
   },
   "platform": "Windows desktop (Electron). Ưu tiên Windows 10/11 x64 (safeStorage dùng DPAPI).",
   "data_storage": "SQLite (mmo-manager.db) trong thư mục MMO-APP-DATA do User cấu hình + JSON cho Import/Export. Cấu hình AI và khóa mã hóa lưu riêng trong userData của Electron (ngoài thư mục Data).",
-  "technology": "Electron + React + TypeScript + electron-vite + CSS + Node.js (main process). Bổ sung đề xuất: better-sqlite3, zod, electron-builder, vitest (xem OQ-10).",
+  "technology": "Electron + React + TypeScript + electron-vite + CSS + Node.js (main process). Bổ sung đề xuất: node:sqlite tích hợp, zod, electron-builder, vitest (xem OQ-10).",
   "constraints": [
-    "User và AI không thao tác đồng thời; ngoại lệ khi AI chạy: click link website dự án, mở xem chi tiết dự án",
+    "User và AI chỉ bị chặn đồng thời trên cùng một tab; các tab khác vẫn thao tác bình thường khi AI chạy",
     "AI chỉ chạy khi có lệnh rõ ràng của User; không có timer/scheduler tự khởi chạy AI",
     "Mọi thay đổi dữ liệu do AI đề xuất qua Chat Box phải có OK của User; không OK thì không thực thi",
     "Không tự thêm, không tự suy đoán dữ liệu chưa xác minh; ghi rõ 'Chưa xác minh'",
     "Không Auto Swap Model, không tự chuyển sang Model trả phí",
-    "Cấu hình AI chỉ ở Settings; Chat Box chỉ chọn Provider/Model",
+    "Cấu hình AI chỉ ở Settings; Chat Box dùng AI chính từ Settings và không chọn model trong khung chat",
     "Deadline không tự động xóa kể cả khi qua hạn",
     "Không tạo thư mục exports/ mặc định; Export mặc định vào Downloads",
     "Logo đã lưu phải hiển thị khi offline",
@@ -202,18 +205,18 @@
       "ai_agent: chỉ gồm Scan, Check News, Chat quản lý dự án qua tool whitelist; không có quyền Settings, không có quyền xóa/sửa khi chưa có OK"
     ],
     "data_entities": [
-      "Project (category event_mmo|airdrop, tên, website, socials, nội dung nhiệm vụ, cách tham gia, start/end date, cost_type + amount, status, verification + sources, logo_path, notes, origin)",
-      "RevenueEntry (project_id nullable + tên snapshot, reward_kind cash|token|points, symbol, ước tính, thực nhận, USD do User nhập, claim_status, chi phí, phí giao dịch, tx_hash, bằng chứng)",
-      "NewsItem (project_id, kind important|todo, summary, verification, source_url, published_at, dedupe_hash, todo_deadline, is_done)",
-      "ScanLatest (kết quả scan gần nhất, 1 dòng)",
-      "Settings JSON ngoài DB (dataPath, appearance, provider/model, lựa chọn gần nhất)",
+      "Project (category event_mmo|airdrop|ai_work, tên, website, socials, thông tin nền tảng, doanh thu USD, ghi chú, nội dung nhiệm vụ, cách tham gia, start/end date, cost_type + amount, status, verification + sources, logo_path, origin, row_version)",
+      "ProjectStep (bước của hạng mục: project_id, tiêu đề, nội dung, ngày tạo/cập nhật)",
+      "RevenueWeek + RevenueWeekRow (tuần đã chốt: week_start Thứ Hai GMT+7, week_end, tổng; ảnh chụp từng hạng mục gồm tên + category tại thời điểm chốt)",
+      "DashboardTarget (mục tiêu Dashboard: tên, giá trị đích/hiện tại tuỳ chọn, đơn vị, đã xong, thứ tự ưu tiên)",
+      "Settings JSON ngoài DB (dataPath, appearance, provider/model, chuỗi Chat, Web Search) + các bảng cũ giữ nguyên (revenue_entries, news_items, scan_latest) không còn hiển thị từ v0.2.0",
       "Secret (API Key, headers) mã hóa riêng",
       "ChatSession và PendingAction chỉ trong bộ nhớ"
     ],
     "database": "SQLite một file, truy cập đồng bộ trong main process, migration theo PRAGMA user_version, foreign_keys ON.",
-    "api_integration": "LLM API của OpenAI, Anthropic, OpenCode, Google và Custom (adapter gọi trực tiếp bằng fetch ở main process); Web Search (chức năng search của Provider nếu có); Web Fetch tự cài đặt với bảo vệ SSRF; lấy logo từ website dự án.",
+    "api_integration": "LLM API của OpenAI, Anthropic, OpenCode, Google và Custom (adapter gọi trực tiếp bằng fetch ở main process); Web Search của app: Tavily, Brave, Serper, Exa, Firecrawl, SearXNG.",
     "authentication": "Không có đăng nhập (app cục bộ một người dùng). API Key Provider bảo vệ bằng safeStorage của hệ điều hành.",
-    "deployment": "Đóng gói installer Windows bằng electron-builder (đề xuất). Không có server. Không auto-update trong v1."
+    "deployment": "Đóng gói portable + installer NSIS Windows bằng electron-builder qua GitHub Actions khi gắn tag vX.Y.Z (kèm latest.yml cho electron-updater); không có server."
   },
   "open_questions": [
     {
@@ -343,5 +346,5 @@
     }
   ],
   "confirmed_by_user": false,
-  "confirmation_note": "Bản nháp Design Pack tổng hợp từ bản thảo luận A-E và bộ rule. User chưa duyệt: các mục status=proposed và open_questions cần chốt trước khi chuyển sang Phase 2 BUILD."
+  "confirmation_note": "Bản nháp Design Pack tổng hợp từ bản thảo luận A-E và bộ rule. User chưa duyệt: các mục status=proposed và open_questions cần chốt trước khi chuyển sang Phase 2 BUILD. Cập nhật v0.2.0 (12/12/2026): đã gỡ News/Scan/No-AI và thêm Dashboard/doanh thu tuần/bước theo plan người dùng duyệt."
 }

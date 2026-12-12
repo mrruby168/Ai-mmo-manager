@@ -25,17 +25,17 @@
     "shell": {
       "sidebar_width_px": 240,
       "sidebar_collapsed_width_px": 72,
-      "lock_banner_height_px": 48
+      "tab_lock_bar_height_px": 36
     },
     "screens": [
       {
         "id": "shell",
         "name": "Khung ứng dụng",
         "regions": [
-          "sidebar (5 tab + Settings cuối)",
-          "lock_banner (chỉ hiện khi AI chạy)",
+          "sidebar (Dashboard, Sales, MMO, AI Work, Doanh thu + Settings cuối)",
+          "tab-host (làm mờ riêng tab bị AI khóa, kèm thanh thông báo + nút Hủy)",
           "content",
-          "chat_fab (góc dưới phải, ẩn ở Settings)",
+          "chat_fab (góc dưới phải, ở mọi tab kể cả Settings)",
           "toast_stack (góc dưới trái)"
         ],
         "features": [
@@ -44,113 +44,66 @@
         ]
       },
       {
-        "id": "event_mmo_list",
-        "name": "Event MMO — danh sách",
+        "id": "dashboard",
+        "name": "Dashboard",
         "regions": [
-          "page_header (tiêu đề + nút Thêm dự án + menu Import/Export)",
-          "toolbar (tìm kiếm + lọc trạng thái + lọc FREE/Cost + lọc deadline)",
-          "project_rows",
-          "empty_state"
+          "page_header",
+          "chart_card (biểu đồ doanh thu theo tuần)",
+          "targets_card (Target quan trọng)"
         ],
         "features": [
-          "F-02",
-          "F-04",
-          "F-05"
+          "F-21"
         ]
       },
       {
-        "id": "airdrop_list",
-        "name": "Airdrop — danh sách (cùng giao diện Event MMO, dữ liệu riêng)",
+        "id": "projects",
+        "name": "Danh sách hạng mục (Sales/MMO/AI Work)",
         "regions": [
-          "page_header",
-          "toolbar",
-          "project_rows",
-          "empty_state"
+          "page_header (tiêu đề theo hạng mục + Nhập JSON/Xuất/Thêm hạng mục)",
+          "toolbar (tìm kiếm)",
+          "project_cards (lưới card)",
+          "pagination"
         ],
         "features": [
-          "F-02",
-          "F-04",
-          "F-05"
+          "F-02"
         ]
       },
       {
         "id": "project_detail",
-        "name": "Chi tiết dự án",
+        "name": "Chi tiết hạng mục",
         "regions": [
-          "header (quay lại, logo, tên, nhãn Cost, Sửa, Xóa, Thêm khoản thưởng)",
-          "zone_info (Thông tin dự án)",
-          "zone_task (Thông tin nhiệm vụ)",
-          "zone_deadline (Deadline)",
-          "zone_status (Trạng thái)",
-          "zone_notes (Ghi chú)"
+          "header (quay lại, logo, tên, link web, Sửa, Xóa)",
+          "platform_card (Thông tin nền tảng)",
+          "notes_card (Ghi chú)",
+          "revenue_card (Doanh thu)",
+          "steps_card (Các bước)",
+          "other_info (details Thông tin khác)"
         ],
         "features": [
           "F-03",
-          "F-06",
-          "F-04"
+          "F-22"
         ]
       },
       {
-        "id": "scan",
-        "name": "Scan Project",
+        "id": "revenue",
+        "name": "Doanh thu theo tuần",
         "regions": [
-          "input_card (khung dán + đính kèm TXT/MD/JSON + nút Scan)",
-          "progress_card (các bước, tiến độ, Hủy)",
-          "results_event_mmo",
-          "results_airdrop",
-          "results_insufficient (Không đủ bằng chứng)",
-          "submit_bar (dính đáy: Chọn tất cả, đã chọn N, Gửi)"
+          "page_header (chuyển tuần ‹ ›, chip Tuần này)",
+          "controls (Hiện cả hạng mục bằng 0)",
+          "week_table (2 cột: Tên hạng mục | Doanh thu; chân bảng Tổng tuần)"
         ],
         "features": [
-          "F-07"
-        ]
-      },
-      {
-        "id": "news",
-        "name": "News",
-        "regions": [
-          "page_header (tiêu đề + thời điểm kiểm tra gần nhất + nút Check News)",
-          "panel_important (Tin quan trọng mới — cột trái rộng)",
-          "panel_deadline (Deadline sắp hết — cột phải trên)",
-          "panel_todo (Việc cần làm ngay — cột phải dưới)"
-        ],
-        "features": [
-          "F-08"
-        ]
-      },
-      {
-        "id": "revenue_list",
-        "name": "Doanh thu — tổng quan và danh sách",
-        "regions": [
-          "summary_cards (4 thẻ)",
-          "unconverted_note (Chưa quy đổi)",
-          "toolbar (tìm kiếm + lọc dự án + lọc trạng thái nhận + lọc thời gian + nút Thêm khoản thưởng)",
-          "revenue_rows"
-        ],
-        "features": [
-          "F-10"
-        ]
-      },
-      {
-        "id": "revenue_detail",
-        "name": "Doanh thu — chi tiết khoản",
-        "regions": [
-          "header",
-          "section_reward (ước tính, thực nhận, ngày nhận, Claim)",
-          "section_cost (chi phí tham gia, phí giao dịch)",
-          "section_result (lãi/lỗ thực tế)",
-          "section_evidence (Tx Hash, ghi chú, tệp bằng chứng)"
-        ],
-        "features": [
-          "F-10"
+          "F-20"
         ]
       },
       {
         "id": "settings",
         "name": "Settings",
         "regions": [
-          "segmented_tabs (AI Settings | Data Path | Appearance)",
-          "ai_settings (5 Provider, API, Model, Test, Upload JSON + Help, Export cấu hình)",
+          "segmented_tabs (AI Settings | Model Configuration | Web Search | Data Path | Appearance)",
+          "ai_settings (Provider, API, Model, Test, Upload JSON + Help, Export cấu hình)",
+          "model_configuration (3 dòng: AI chính, AI dự phòng 1, AI dự phòng 2)",
+          "web_search (7 lựa chọn + dòng công dụng, card rộng)",
           "data_path",
           "appearance"
         ],
@@ -165,15 +118,14 @@
         "id": "chat_panel",
         "name": "AI Chat Box",
         "regions": [
-          "panel_header (tiêu đề + Provider/Model + Cuộc trò chuyện mới + đóng)",
-          "quick_actions (Thêm dự án | Sửa dự án | Xóa dự án)",
-          "message_list (tin nhắn, thẻ xác nhận OK/Cancel, nút Options, kết quả)",
-          "composer (ô nhập + đính kèm JSON + Gửi)"
+          "panel_header (tiêu đề + AI chính chỉ-đọc + cuộc trò chuyện mới + đóng)",
+          "quick_actions (Check deadline | Tra cứu tổng hợp)",
+          "message_list",
+          "composer (đính kèm + nhập + gửi/dừng)"
         ],
         "features": [
           "F-09",
-          "F-14",
-          "F-18"
+          "F-23"
         ]
       },
       {
@@ -182,17 +134,14 @@
         "regions": [
           "project_form",
           "project_import",
-          "revenue_form",
+          "step_form",
+          "target_form",
           "confirm_dialog",
           "json_help",
-          "data_path_change",
-          "lock_notice"
+          "data_path_change"
         ],
         "features": [
-          "F-04",
-          "F-10",
-          "F-11",
-          "F-12"
+          "F-04"
         ]
       }
     ]
@@ -315,7 +264,7 @@
         "disabled",
         "selected"
       ],
-      "interaction": "5 tab dọc theo thứ tự: Event MMO, Airdrop, Scan Project, News, Doanh thu; Settings ghim ở cuối. Tab đang chọn: nền surface_raised + vạch xanh royal 3px bên trái + chữ text. Khi khóa AI: toàn bộ mục disabled (A.3). Dưới 1024px thu gọn thành icon + tooltip."
+      "interaction": "6 tab dọc theo thứ tự: Dashboard, Sales, MMO, AI Work, Doanh thu; Settings ghim ở cuối. Tab đang chọn: nền surface_raised + vạch xanh royal 3px bên trái + chữ text. Dưới 1024px thu gọn thành icon + tooltip."
     },
     {
       "name": "LockBanner",
@@ -1000,14 +949,14 @@
   "interaction_rules": {
     "lock_while_ai_busy": {
       "allowed": [
-        "open_external_link",
-        "open_project_detail",
-        "cancel_ai"
+        "cancel_ai",
+        "open sab tab khác",
+        "sửa dữ liệu ở tab không bị khóa"
       ],
-      "everything_else": "disabled + tooltip 'AI đang thực thi'",
-      "note": "cancel_ai là bổ sung cần thiết để User không bị kẹt (OQ-2)."
+      "everything_else": "Chỉ tab có scope bị khóa mới bị làm mờ/chặn ghi; tab khác và Settings dùng bình thường",
+      "note": "Tác vụ Chat mang scopes theo tab đang mở (xác nhận suy từ payload). Nút Hủy trong thanh của tab bị khóa dừng tác vụ Chat."
     },
-    "user_editing_blocks_ai": "Khi form thêm/sửa/ghi chú/Settings đang mở, các nút khởi chạy AI (Scan, Gửi, Check News, Gửi tin Chat, OK) hiện disabled kèm dòng giải thích 'Hoàn tất chỉnh sửa trước khi chạy AI'.",
+    "user_editing_blocks_ai": "Khi form thêm/sửa/ghi chú đang mở, nút khởi chạy AI (Gửi tin Chat, OK) hiện disable (khóa toàn cục phía main).",
     "confirm_everything_ai_writes_in_chat": "Thêm/sửa/xóa qua Chat Box luôn có OK/Cancel, kể cả đổi tên đơn giản.",
     "no_silent_success": "Mọi kết quả thành công của AI chỉ hiện sau khi app đọc lại dữ liệu; thất bại hiện lỗi cụ thể."
   },
@@ -1029,7 +978,7 @@
     },
     "note": "App desktop, cửa sổ tối thiểu 960×640. Breakpoint mobile/tablet của RULE_DEFAULT không áp dụng vì không có bản mobile.",
     "rules": [
-      "≥ 1024: Sidebar 240px, News 2 cột (7fr / 5fr), Revenue 4 thẻ một hàng.",
+      "≥ 1024: Sidebar 240px, Dashboard biểu đồ cột, lưới card hạng mục auto-fill; < 900px biểu đồ/bảng vẫn đọc được, sidebar thu gọn icon.",
       "< 1024: Sidebar thu gọn 72px (icon + tooltip), News xếp 1 cột, Revenue thẻ 2×2, cột 'Loại/Nhiệm vụ' của ProjectRow ẩn bớt.",
       "Bảng/Scan rộng cuộn ngang trong khung riêng, không làm trang cuộn ngang."
     ]
@@ -1039,35 +988,57 @@
     "touch_target_min_px": 44,
     "focus": "Mọi phần tử tương tác có focus ring 2px màu focus_ring, thứ tự Tab hợp lý; panel/Modal có focus trap và trả focus.",
     "no_color_only": "Trạng thái, chi phí, rủi ro, xác minh luôn có chữ.",
-    "screen_reader": "Banner khóa AI, tiến độ Scan/Check News và Toast dùng aria-live; nút icon có aria-label; bảng có tiêu đề cột.",
+    "screen_reader": "Thanh thông báo khóa theo tab, tiến độ Chat và Toast dùng aria-live; nút icon có aria-label; bảng có tiêu đề cột; biểu đồ có bảng dữ liệu ẩn.",
     "motion": "Tôn trọng prefers-reduced-motion; không có hiệu ứng tự chạy ngoài spinner tiến độ.",
     "keyboard": "Enter mở dòng dự án; Esc đóng Modal/Chat; phím tắt không bắt buộc."
   },
-  "v3_additions": {
-    "status": "code xong, GUI chưa kiểm chứng",
+  "v0_2_0_additions": {
+    "status": "code xong ở Gói A/B/C, GUI chưa kiểm chứng",
     "settings_model_configuration": {
       "position": "tab ngay sau AI Settings",
-      "columns": ["Tác vụ", "A1 (chính)", "A2 (dự phòng)", "A3 (dự phòng 2)", "Cache TTL"],
-      "rows": ["News (Check News)", "Scan Project", "AI Chat Box (A1 là model đang chọn ở Chat Box)"],
-      "ttl_options": ["1 phút", "3 giờ", "8 giờ"],
+      "rows": [
+        "AI chính",
+        "AI dự phòng 1",
+        "AI dự phòng 2"
+      ],
       "rules": [
         "Trùng model trong cùng chuỗi bị chặn.",
-        "Cảnh báo khi model thiếu tool calling hoặc thiếu Web Search và app chưa có Web Search.",
-        "Lưu ngay khi đổi qua IPC settings:setModelConfig; TTL giữ sau khi mở lại app."
+        "Lưu ngay khi đổi qua settings:setModelConfig { chain }.",
+        "AI chính lỗi thì tự chuyển sang dự phòng 1, rồi dự phòng 2."
       ]
     },
     "activity_log": {
-      "channels": ["news", "scan", "chat"],
+      "channels": [
+        "chat"
+      ],
       "ipc": "ai:getLog",
       "event": "ai:log",
-      "ui": "log theo thời gian thực, thanh tiến trình n/N, pill Live; đổi tab quay lại vẫn còn log."
+      "ui": "log theo thời gian thực trong Chat Box; tiến trình theo phần trăm."
     },
-    "news": {
-      "cards": "giữ nội dung 3 thẻ v1, cuộn trong thẻ, <1100px xếp 1 cột",
-      "badges": "deadline tiếng Việt; bài X luôn chưa xác minh"
+    "chat": {
+      "quick_actions": [
+        "Check deadline",
+        "Tra cứu tổng hợp"
+      ],
+      "context": "tab và dự án đang mở gửi kèm mỗi tin nhắn; Tra cứu tổng hợp chỉ tổng hợp đúng tab đang mở."
+    },
+    "dashboard": {
+      "chart": "cột SVG thuần: 12 tuần đã chốt + cột tuần hiện tại nhạt màu (đang diễn ra).",
+      "targets": "danh sách mục tiêu điền tay, thanh tiến độ khi có giá trị đích, checkbox đã xong."
+    },
+    "revenue_week": {
+      "table_columns": [
+        "Tên hạng mục",
+        "Doanh thu"
+      ],
+      "close": "tự chốt hết Chủ nhật (GMT+7) bởi scheduler trong main; broadcast data:changed entity revenue khi chốt được."
     },
     "chat_attachment": {
-      "types": [".json", ".txt", ".md"],
+      "types": [
+        ".json",
+        ".txt",
+        ".md"
+      ],
       "max_size": "1 MB",
       "context_max_chars": 40000,
       "untrusted_wrapper": "<untrusted_attachment>",
