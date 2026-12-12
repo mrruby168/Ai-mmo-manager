@@ -2,7 +2,8 @@ import { targetInputSchema } from '@shared/schemas'
 import type { DashboardData, DashboardTarget } from '@shared/types'
 import { weekStartOf } from '@shared/week'
 import { withTransaction } from '../db/connection'
-import { listClosedWeeks, sumCurrentRevenue } from '../db/revenueWeekRepo'
+import { sumWeekTotal } from '../db/revenueDayRepo'
+import { listClosedWeeks } from '../db/revenueWeekRepo'
 import { deleteTarget, getTarget, insertTarget, listTargets, updateTarget } from '../db/targetsRepo'
 import type { TargetFields } from '../db/targetsRepo'
 
@@ -27,7 +28,7 @@ export function getDashboard(): DashboardData {
     weeks,
     currentWeek: {
       weekStart: weekStartOf(new Date()),
-      totalUsd: sumCurrentRevenue()
+      totalUsd: sumWeekTotal(weekStartOf(new Date()))
     },
     targets: listTargets()
   }

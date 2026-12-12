@@ -5,18 +5,33 @@ import {
   getDashboard,
   updateTargetById
 } from '../services/dashboardService'
-import { getWeekView, listWeeks } from '../services/revenueWeekService'
+import {
+  clearWeekTarget,
+  getProjectWeekDetail,
+  getWeekView,
+  listWeeks,
+  saveProjectDays,
+  setWeekTarget
+} from '../services/revenueWeekService'
 import { broadcastToRenderers, registerHandler } from './guard'
 import {
   dashboardCreateTargetPayload,
   dashboardDeleteTargetPayload,
   dashboardUpdateTargetPayload,
+  revenueClearWeekTargetPayload,
+  revenueGetProjectDaysPayload,
+  revenueSaveProjectDaysPayload,
+  revenueSetWeekTargetPayload,
   revenueWeeksGetPayload,
   revenueWeeksListPayload
 } from './payloadSchemas'
 
 function notifyDashboardChanged(): void {
   broadcastToRenderers(EVENTS.dataChanged, { entity: 'dashboard' })
+}
+
+function notifyRevenueChanged(): void {
+  broadcastToRenderers(EVENTS.dataChanged, { entity: 'revenue' })
 }
 
 export function registerDashboardIpc(): void {
@@ -30,6 +45,49 @@ export function registerDashboardIpc(): void {
     channel: IPC.revenueWeeksGet,
     parse: (raw) => revenueWeeksGetPayload.parse(raw ?? undefined),
     handler: (input) => getWeekView(input?.weekStart, input?.includeZero ?? false)
+  })
+
+  registerHandler({
+    channel: IPC.revenueWeeksGetProjectDays,
+    parse: (raw) => revenueGetProjectDaysPayload.parse(raw),
+    handler: (input) => getProjectWeekDetail(input.projectId, input.weekStart)
+  })
+
+  registerHandler({
+    channel: IPC.revenueWeeksSaveProjectDays,
+    mutating: ['revenue'],
+    parse: (raw) => revenueSaveProjectDaysPayload.parse(raw),
+    handler: (input) => {
+      const detail = saveProjectDays(
+        input.projectId,
+        input.weekStart,
+        input.days.map((day) => ({ day: day.day, amountUsd: day.amountUsd, note: day.note ?? '' }))
+      )
+      notifyRevenueChanged()
+      return detail
+    }
+  })
+
+  registerHandler({
+    channel: IPC.revenueWeeksSetTarget,
+    mutating: ['revenue'],
+    parse: (raw) => revenueSetWeekTargetPayload.parse(raw),
+    handler: (input) => {
+      const result = setWeekTarget(input.weekStart, input.targetUsd)
+      notifyRevenueChanged()
+      return result
+    }
+  })
+
+  registerHandler({
+    channel: IPC.revenueWeeksClearTarget,
+    mutating: ['revenue'],
+    parse: (raw) => revenueClearWeekTargetPayload.parse(raw),
+    handler: (input) => {
+      const result = clearWeekTarget(input.weekStart)
+      notifyRevenueChanged()
+      return result
+    }
   })
 
   registerHandler({

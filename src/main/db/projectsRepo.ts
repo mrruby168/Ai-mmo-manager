@@ -3,7 +3,9 @@ import type { Project, SocialLinks } from '@shared/types'
 import type { SQLOutputValue } from 'node:sqlite'
 import { normalizeNameKey } from '@shared/normalize'
 import type { ProjectListQuery, ProjectListResult, ProjectListItem } from '@shared/projectList'
+import { weekStartOf } from '@shared/week'
 import { getDatabase } from './connection'
+import { getProjectWeekTotal, weekProjectTotals } from './revenueDayRepo'
 
 const COLUMNS = `id, category, name, name_key, domain_key, website, socials_json, task_summary, how_to_join,
   start_date, end_date, cost_type, cost_amount_usd, status, verification, sources_json, logo_path, notes,
@@ -92,7 +94,11 @@ export interface ProjectIndexEntry {
   website: string | null
 }
 
-function mapRow(row: ProjectRow): Project {
+function currentWeekStart(): string {
+  return weekStartOf(new Date())
+}
+
+function mapRow(row: ProjectRow, revenueTotal?: number): Project {
   return {
     id: row.id,
     category: row.category as ProjectCategory,
@@ -113,7 +119,9 @@ function mapRow(row: ProjectRow): Project {
     logoPath: row.logo_path,
     notes: row.notes,
     platformInfo: row.platform_info,
-    revenueUsd: Number(row.revenue_usd),
+    // Đợt D: doanh thu là tổng ngày của tuần hiện tại trong `revenue_days`;
+    // cột `revenue_usd` cũ không còn là nguồn sự thật (chỉ là fallback khi thiếu overlay).
+    revenueUsd: revenueTotal ?? Number(row.revenue_usd),
     origin: row.origin as ProjectOrigin,
     rowVersion: row.row_version,
     createdAt: row.created_at,
@@ -123,20 +131,25 @@ function mapRow(row: ProjectRow): Project {
 
 export function listProjects(category?: ProjectCategory): Project[] {
   const database = getDatabase()
+  const totals = weekProjectTotals(currentWeekStart())
   if (category) {
     const rows = database
       .prepare(`SELECT ${COLUMNS} FROM projects WHERE category = ? ORDER BY end_date IS NULL, end_date, name COLLATE NOCASE`)
       .all(category)
-    return (rows as unknown as ProjectRow[]).map(mapRow)
+    return (rows as unknown as ProjectRow[]).map((row) => mapRow(row, totals.get(row.id) ?? 0))
   }
 
   const rows = database.prepare(`SELECT ${COLUMNS} FROM projects ORDER BY category, name COLLATE NOCASE`).all()
-  return (rows as unknown as ProjectRow[]).map(mapRow)
+  return (rows as unknown as ProjectRow[]).map((row) => mapRow(row, totals.get(row.id) ?? 0))
 }
 
 export function getProject(id: string): Project | null {
   const row = getDatabase().prepare(`SELECT ${COLUMNS} FROM projects WHERE id = ?`).get(id)
-  return row ? mapRow(row as unknown as ProjectRow) : null
+  if (!row) {
+    return null
+  }
+  const parsed = row as unknown as ProjectRow
+  return mapRow(parsed, getProjectWeekTotal(parsed.id, currentWeekStart()))
 }
 
 export function getProjectLogoPath(id: string): string | null {
@@ -146,12 +159,20 @@ export function getProjectLogoPath(id: string): string | null {
 
 export function findProjectByNameKey(category: ProjectCategory, nameKey: string): Project | null {
   const row = getDatabase().prepare(`SELECT ${COLUMNS} FROM projects WHERE category = ? AND name_key = ?`).get(category, nameKey)
-  return row ? mapRow(row as unknown as ProjectRow) : null
+  if (!row) {
+    return null
+  }
+  const parsed = row as unknown as ProjectRow
+  return mapRow(parsed, getProjectWeekTotal(parsed.id, currentWeekStart()))
 }
 
 export function findProjectByDomainKey(domainKey: string): Project | null {
   const row = getDatabase().prepare(`SELECT ${COLUMNS} FROM projects WHERE domain_key = ? LIMIT 1`).get(domainKey)
-  return row ? mapRow(row as unknown as ProjectRow) : null
+  if (!row) {
+    return null
+  }
+  const parsed = row as unknown as ProjectRow
+  return mapRow(parsed, getProjectWeekTotal(parsed.id, currentWeekStart()))
 }
 
 export function listProjectIndex(): ProjectIndexEntry[] {
@@ -345,6 +366,7 @@ export function listProjectsPage(query: ProjectListQuery): ProjectListResult {
     )
     .all(...where.params, query.pageSize, (page - 1) * query.pageSize) as ListRow[]
 
+  const weekTotals = weekProjectTotals(currentWeekStart())
   const items: ProjectListItem[] = rows.map((row) => ({
     id: String(row.id),
     category: row.category as ProjectListItem['category'],
@@ -358,7 +380,7 @@ export function listProjectsPage(query: ProjectListQuery): ProjectListResult {
     logoPath: row.logo_path === null ? null : String(row.logo_path),
     website: row.website === null ? null : String(row.website),
     latestStep: row.latest_step === null ? null : String(row.latest_step),
-    revenueUsd: row.revenue_usd === null ? 0 : Number(row.revenue_usd),
+    revenueUsd: weekTotals.get(String(row.id)) ?? 0,
     rowVersion: Number(row.row_version)
   }))
 

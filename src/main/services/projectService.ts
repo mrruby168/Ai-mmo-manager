@@ -24,6 +24,8 @@ import {
 } from '../db/projectsRepo'
 import type { ProjectIndexEntry } from '../db/projectsRepo'
 import { insertStep } from '../db/stepsRepo'
+import { setProjectWeekTotalFromLegacy, upsertDay } from '../db/revenueDayRepo'
+import { weekStartOf } from '@shared/week'
 import { deleteLogoFile } from './logoService'
 import { logError } from './logger'
 
@@ -96,7 +98,8 @@ function toFields(input: ProjectImportItem, updatedAt: string): ProjectMutableFi
     sources: input.sources ?? [],
     notes: input.notes ?? '',
     platformInfo: input.platformInfo ?? '',
-    revenueUsd: input.revenueUsd ?? 0,
+    // Đợt D: doanh thu tuần hiện tại nằm ở `revenue_days`; giá trị này chỉ để đối chiếu khi đọc lại.
+    revenueUsd: Math.round((input.revenueUsd ?? 0) * 100) / 100,
     updatedAt
   }
 }
@@ -257,6 +260,10 @@ export function addProject(rawInput: unknown, origin: ProjectOrigin): AddResult 
     for (const step of input.steps ?? []) {
       insertStep(allocated, step.title, step.content ?? '', step.createdAt ?? now, now)
     }
+    // Doanh thu tuần đi kèm nhập vào dòng Thứ Hai của tuần hiện tại (nguồn sự thật từ đợt D).
+    if (fields.revenueUsd > 0) {
+      upsertDay(allocated, weekStartOf(new Date()), fields.revenueUsd, '', now)
+    }
     return allocated
   })
 
@@ -316,11 +323,18 @@ export function updateProjectById(id: string, rawInput: unknown, expectedRowVers
     logError(`Cảnh báo: dự án ${id} trùng domain với ${domainDuplicate.id}, vẫn ghi theo yêu cầu`)
   }
 
-  const applied = repoUpdateProject(id, fields, existing.rowVersion)
-  if (!applied) {
-    throw new ProjectError('VERSION_CONFLICT', 'Dự án đã thay đổi ở nơi khác, hãy tải lại rồi thử lại')
-  }
-  return verifyWritten(id, fields)
+  return withTransaction(() => {
+    const applied = repoUpdateProject(id, fields, existing.rowVersion)
+    if (!applied) {
+      throw new ProjectError('VERSION_CONFLICT', 'Dự án đã thay đổi ở nơi khác, hãy tải lại rồi thử lại')
+    }
+    // Chỉ khi tổng tuần thực sự thay đổi mới chạm vào `revenue_days` (form chi tiết gửi kèm
+    // revenueUsd hiện tại trong mọi lần lưu ghi chú/nền tảng — không được cộng lại).
+    if (fields.revenueUsd !== existing.revenueUsd) {
+      setProjectWeekTotalFromLegacy(id, weekStartOf(new Date()), fields.revenueUsd, fields.updatedAt)
+    }
+    return verifyWritten(id, fields)
+  })
 }
 
 export function deleteProjectById(id: string): void {

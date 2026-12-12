@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, dueWeekToClose, gmt7DateOnly, weekEndOf, weekStartOf } from '../src/shared/week'
+import {
+  addDays,
+  dueWeekToClose,
+  gmt7DateOnly,
+  isFutureDay,
+  isWeekStart,
+  todayGmt7,
+  weekDays,
+  weekEndOf,
+  weekStartOf
+} from '../src/shared/week'
 
 describe('week (GMT+7 cố định)', () => {
   it('gmt7DateOnly chuyển mốc UTC sang ngày GMT+7', () => {
@@ -44,5 +54,31 @@ describe('week (GMT+7 cố định)', () => {
     const wednesday = new Date('2026-11-18T10:00:00.000Z') // 17:00 GMT+7 cùng ngày
     expect(weekStartOf(wednesday)).toBe('2026-11-16')
     expect(dueWeekToClose(wednesday)).toBe('2026-11-09')
+  })
+
+  it('todayGmt7 theo mốc biên Chủ nhật 23:59 và Thứ Hai 00:00 GMT+7', () => {
+    // Chủ nhật 13/12/2026 23:59 GMT+7 = 16:59 UTC cùng ngày.
+    expect(todayGmt7(new Date('2026-12-13T16:59:00.000Z'))).toBe('2026-12-13')
+    // Thứ Hai 14/12/2026 00:00 GMT+7 = 17:00 UTC ngày 13/12.
+    expect(todayGmt7(new Date('2026-12-13T17:00:00.000Z'))).toBe('2026-12-14')
+    expect(isFutureDay('2026-12-14', '2026-12-13')).toBe(true)
+    expect(isFutureDay('2026-12-13', '2026-12-13')).toBe(false)
+    expect(isFutureDay('2026-12-12', '2026-12-13')).toBe(false)
+  })
+
+  it('weekDays trả 7 ngày Thứ Hai → Chủ nhật và chuẩn hoá từ ngày giữa tuần', () => {
+    expect(weekDays('2026-12-07')).toEqual([
+      '2026-12-07',
+      '2026-12-08',
+      '2026-12-09',
+      '2026-12-10',
+      '2026-12-11',
+      '2026-12-12',
+      '2026-12-13'
+    ])
+    expect(weekDays('2026-12-10')).toEqual(weekDays('2026-12-07'))
+    expect(isWeekStart('2026-12-07')).toBe(true)
+    expect(isWeekStart('2026-12-08')).toBe(false)
+    expect(isWeekStart('07/12/2026')).toBe(false)
   })
 })

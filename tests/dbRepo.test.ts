@@ -2,6 +2,8 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { closeDatabase, getDatabase, openDatabase, withTransaction } from '../src/main/db/connection'
 import { allocateProjectId, getProject, insertProject, listProjects, updateProject } from '../src/main/db/projectsRepo'
 import type { ProjectRecord } from '../src/main/db/projectsRepo'
+import { upsertDay } from '../src/main/db/revenueDayRepo'
+import { weekStartOf } from '../src/shared/week'
 openDatabase(':memory:')
 
 afterAll(() => {
@@ -82,6 +84,10 @@ describe('projects repo', () => {
     expect(updated).toBe(true)
     expect(getProject('PRJ-101')?.rowVersion).toBe(2)
     expect(getProject('PRJ-101')?.platformInfo).toBe('Nền tảng demo')
+    // Đợt D: `revenueUsd` trên Project là tổng ngày của tuần hiện tại (overlay ở repo),
+    // không còn đọc từ cột `revenue_usd` mà updateProject vừa ghi.
+    expect(getProject('PRJ-101')?.revenueUsd).toBe(0)
+    upsertDay('PRJ-101', weekStartOf(new Date()), 12.5, '', '2026-11-05T01:00:00.000Z')
     expect(getProject('PRJ-101')?.revenueUsd).toBe(12.5)
     expect(
       updateProject(

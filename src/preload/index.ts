@@ -38,7 +38,13 @@ const api: RendererApi = {
   revenueWeeks: {
     list: (limit) => invoke(IPC.revenueWeeksList, limit === undefined ? {} : { limit }),
     get: (weekStart, includeZero) =>
-      invoke(IPC.revenueWeeksGet, weekStart === undefined && includeZero === undefined ? {} : { weekStart, includeZero })
+      invoke(IPC.revenueWeeksGet, weekStart === undefined && includeZero === undefined ? {} : { weekStart, includeZero }),
+    getProjectDays: (projectId, weekStart) =>
+      invoke(IPC.revenueWeeksGetProjectDays, { projectId, weekStart }),
+    saveProjectDays: (projectId, weekStart, days) =>
+      invoke(IPC.revenueWeeksSaveProjectDays, { projectId, weekStart, days }),
+    setWeekTarget: (weekStart, targetUsd) => invoke(IPC.revenueWeeksSetTarget, { weekStart, targetUsd }),
+    clearWeekTarget: (weekStart) => invoke(IPC.revenueWeeksClearTarget, { weekStart })
   },
   dashboard: {
     get: () => invoke(IPC.dashboardGet),

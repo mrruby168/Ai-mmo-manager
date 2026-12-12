@@ -134,6 +134,36 @@ export const revenueWeeksGetPayload = z
   })
   .optional()
 
+const revenueWeekStartPayload = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+
+export const revenueGetProjectDaysPayload = z.object({
+  projectId: z.string().trim().min(1).max(64),
+  weekStart: revenueWeekStartPayload
+})
+
+export const revenueSaveProjectDaysPayload = z.object({
+  projectId: z.string().trim().min(1).max(64),
+  weekStart: revenueWeekStartPayload,
+  days: z
+    .array(
+      z.object({
+        day: revenueWeekStartPayload,
+        amountUsd: z.number().min(0).max(1_000_000),
+        note: z.string().max(100).optional()
+      })
+    )
+    .max(7)
+})
+
+export const revenueSetWeekTargetPayload = z.object({
+  weekStart: revenueWeekStartPayload,
+  targetUsd: z.number().min(0).max(1_000_000)
+})
+
+export const revenueClearWeekTargetPayload = z.object({
+  weekStart: revenueWeekStartPayload
+})
+
 export const dashboardCreateTargetPayload = z.object({ input: targetInputSchema })
 
 export const dashboardUpdateTargetPayload = z.object({

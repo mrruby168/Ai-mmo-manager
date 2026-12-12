@@ -88,6 +88,10 @@ export interface RevenueWeekView {
   weekStart: string
   weekEnd: string
   isCurrent: boolean
+  /** Tuần đã có bản ghi chốt trong `revenue_weeks` (bất biến, đọc từ snapshot). */
+  closed: boolean
+  /** Mục tiêu của tuần đang xem: ảnh chụp lúc chốt, hoặc kế thừa từ tuần đặt gần nhất (chưa chốt). */
+  targetUsd: number | null
   rows: RevenueWeekRow[]
   /** Tổng doanh thu của tuần đang xem. */
   totalUsd: number
@@ -101,6 +105,24 @@ export interface RevenueWeekSummary {
   weekEnd: string
   totalUsd: number
   closedAt: string
+  /** Ảnh chụp mục tiêu lúc chốt; NULL với tuần chốt trước migration v4. */
+  targetUsd: number | null
+}
+
+/** Một ngày doanh thu của một hạng mục (bảng `revenue_days`). */
+export interface RevenueDayEntry {
+  day: string
+  amountUsd: number
+  note: string
+}
+
+/** Chi tiết doanh thu theo ngày của một hạng mục trong một tuần (đợt D). */
+export interface RevenueProjectWeekDays {
+  weekStart: string
+  closed: boolean
+  /** Chỉ tuần hiện tại chưa chốt mới sửa được. */
+  editable: boolean
+  days: RevenueDayEntry[]
 }
 
 /** Mục tiêu hiển thị ở Dashboard (bảng `dashboard_targets`), người dùng điền tay. */
@@ -370,6 +392,17 @@ export interface RendererApi {
   revenueWeeks: {
     list(limit?: number): Promise<IpcResult<RevenueWeekSummary[]>>
     get(weekStart?: string, includeZero?: boolean): Promise<IpcResult<RevenueWeekView>>
+    getProjectDays(projectId: string, weekStart: string): Promise<IpcResult<RevenueProjectWeekDays>>
+    saveProjectDays(
+      projectId: string,
+      weekStart: string,
+      days: RevenueDayEntry[]
+    ): Promise<IpcResult<RevenueProjectWeekDays>>
+    setWeekTarget(
+      weekStart: string,
+      targetUsd: number
+    ): Promise<IpcResult<{ weekStart: string; targetUsd: number | null }>>
+    clearWeekTarget(weekStart: string): Promise<IpcResult<{ weekStart: string; targetUsd: number | null }>>
   }
   dashboard: {
     get(): Promise<IpcResult<DashboardData>>

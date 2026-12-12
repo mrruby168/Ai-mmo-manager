@@ -1,14 +1,9 @@
 import { afterAll, describe, expect, it } from 'vitest'
-import { closeDatabase, getDatabase } from '../src/main/db/connection'
-import { openDatabase } from '../src/main/db/connection'
+import { closeDatabase, getDatabase, openDatabase } from '../src/main/db/connection'
 import { getProject } from '../src/main/db/projectsRepo'
-import {
-  createProject,
-  deleteProjectById,
-  projectToInput,
-  updateProjectById
-} from '../src/main/services/projectService'
-import { closeDueWeeks, getWeekView, listWeeks } from '../src/main/services/revenueWeekService'
+import { sumWeekTotal, upsertDay } from '../src/main/db/revenueDayRepo'
+import { createProject, deleteProjectById } from '../src/main/services/projectService'
+import { closeDueWeeks, getWeekView, listWeeks, saveProjectDays } from '../src/main/services/revenueWeekService'
 import { addDays, dueWeekToClose, weekStartOf } from '../src/shared/week'
 
 openDatabase(':memory:')
@@ -22,17 +17,12 @@ const NOW0 = new Date('2026-11-22T17:30:00.000Z')
 const plusWeeks = (date: Date, weeks: number): Date =>
   new Date(date.getTime() + weeks * 7 * 86_400_000)
 
-function createWithRevenue(name: string, revenueUsd: number): string {
-  const project = createProject({ category: 'airdrop', name, revenueUsd })
-  return project.id
+function createPlain(name: string): string {
+  return createProject({ category: 'airdrop', name }).id
 }
 
-function setRevenue(id: string, revenueUsd: number): void {
-  const project = getProject(id)
-  if (!project) {
-    throw new Error(`thiếu dự án ${id}`)
-  }
-  updateProjectById(id, { ...projectToInput(project), revenueUsd }, project.rowVersion)
+function seedDay(projectId: string, day: string, amountUsd: number): void {
+  upsertDay(projectId, day, amountUsd, '', '2026-11-06T00:00:00.000Z')
 }
 
 function metaLastClosed(): string | null {
@@ -42,21 +32,26 @@ function metaLastClosed(): string | null {
   return row ? String(row.value) : null
 }
 
-describe('revenueWeekService.closeDueWeeks', () => {
-  it('lần chạy đầu chỉ ghi mốc, không chốt và không reset', () => {
-    const alpha = createWithRevenue('Alpha Week', 100)
-    createWithRevenue('Beta Week', 50)
-    createWithRevenue('Gamma Week', 0)
+describe('revenueWeekService.closeDueWeeks (đợt D: snapshot từ revenue_days)', () => {
+  it('lần chạy đầu chỉ ghi mốc, không chốt', () => {
+    createPlain('Alpha Week')
+    createPlain('Beta Week')
+    createPlain('Gamma Week')
 
     const result = closeDueWeeks(NOW0)
 
     expect(result).toEqual({ closed: null })
     expect(metaLastClosed()).toBe(dueWeekToClose(NOW0))
-    expect(getProject(alpha)?.revenueUsd).toBe(100)
     expect(listWeeks()).toEqual([])
   })
 
-  it('chốt tuần: snapshot + reset nguyên tử, chạy lại không chốt hai lần', () => {
+  it('chốt tuần: snapshot tổng ngày, không reset ngày, chạy lại không chốt hai lần', () => {
+    const alpha = getProjectByName('Alpha Week')
+    const beta = getProjectByName('Beta Week')
+    seedDay(alpha, '2026-11-23', 60)
+    seedDay(alpha, '2026-11-25', 40)
+    seedDay(beta, '2026-11-24', 50)
+
     const nextMonday = plusWeeks(NOW0, 1) // tuần 23/11 đến hạn
     const due = dueWeekToClose(nextMonday)
     expect(due).toBe('2026-11-23')
@@ -67,6 +62,7 @@ describe('revenueWeekService.closeDueWeeks', () => {
 
     const view = getWeekView(due)
     expect(view.isCurrent).toBe(false)
+    expect(view.closed).toBe(true)
     expect(view.weekStart).toBe(due)
     expect(view.weekEnd).toBe('2026-11-29')
     expect(view.totalUsd).toBe(150)
@@ -77,7 +73,9 @@ describe('revenueWeekService.closeDueWeeks', () => {
     ])
     expect(view.rows[0]?.cumulativeUsd).toBe(100)
 
-    // Doanh thu đã reset về 0 sau khi chốt.
+    // Không còn reset: các dòng ngày vẫn còn nguyên sau khi chốt.
+    expect(sumWeekTotal('2026-11-23')).toBe(150)
+
     const remaining = listWeeks()
     expect(remaining).toHaveLength(1)
     expect(remaining[0]?.weekStart).toBe(due)
@@ -88,13 +86,18 @@ describe('revenueWeekService.closeDueWeeks', () => {
     expect(getWeekView(due).totalUsd).toBe(150)
   })
 
-  it('tuần hiện tại đọc trực tiếp projects.revenue_usd và cộng dồn đúng', () => {
+  it('tuần hiện tại cộng từ revenue_days và cộng dồn đúng', () => {
     const alpha = getProjectByName('Alpha Week')
-    setRevenue(alpha, 20)
+    const currentWeek = weekStartOf(new Date())
+    const saved = saveProjectDays(alpha, currentWeek, [
+      { day: addDays(currentWeek, 2), amountUsd: 20, note: '' }
+    ])
+    expect(saved.days[2]?.amountUsd).toBe(20)
 
     const view = getWeekView()
     expect(view.isCurrent).toBe(true)
-    expect(view.weekStart).toBe(weekStartOf(new Date()))
+    expect(view.closed).toBe(false)
+    expect(view.weekStart).toBe(currentWeek)
     expect(view.totalUsd).toBe(20)
     expect(view.cumulativeUsd).toBe(170)
     expect(view.rows).toHaveLength(1)
@@ -109,22 +112,22 @@ describe('revenueWeekService.closeDueWeeks', () => {
   })
 
   it('bỏ lỡ nhiều tuần: chỉ chốt một bản ghi mang nhãn tuần đến hạn gần nhất', () => {
+    const alpha = getProjectByName('Alpha Week')
+    seedDay(alpha, '2026-12-14', 20)
+
     const later = plusWeeks(NOW0, 4)
     const due = dueWeekToClose(later)
 
     const result = closeDueWeeks(later)
-
     expect(result).toEqual({ closed: due })
     const weeks = listWeeks()
     expect(weeks.map((w) => w.weekStart)).toEqual([due, '2026-11-23'])
-    // Số liệu gom từ lần mở trước (Alpha đang có 20).
     expect(getWeekView(due).totalUsd).toBe(20)
-    expect(getProject(getProjectByName('Alpha Week'))?.revenueUsd).toBe(0)
   })
 
-  it('lỗi giữa transaction: doanh thu KHÔNG bị reset và mốc không đổi', () => {
+  it('lỗi giữa transaction: các dòng ngày giữ nguyên và mốc không đổi', () => {
     const alpha = getProjectByName('Alpha Week')
-    setRevenue(alpha, 77)
+    seedDay(alpha, '2026-12-21', 77)
 
     const later = plusWeeks(NOW0, 5)
     const due = dueWeekToClose(later)
@@ -136,7 +139,7 @@ describe('revenueWeekService.closeDueWeeks', () => {
       .run(due, '2099-01-01', 999, '2099-01-01T00:00:00.000Z')
 
     expect(() => closeDueWeeks(later)).toThrow()
-    expect(getProject(alpha)?.revenueUsd).toBe(77)
+    expect(sumWeekTotal(due)).toBe(77)
     expect(metaLastClosed()).toBe(metaBefore)
     expect(getWeekView(due).totalUsd).toBe(999)
   })
@@ -145,8 +148,10 @@ describe('revenueWeekService.closeDueWeeks', () => {
     expect(addDays('2026-11-23', 7)).toBe('2026-11-30')
   })
 
-  it('xoá dự án không làm mất dòng đã chốt trong revenue_week_rows (Việc 0 đợt D)', () => {
-    const delta = createWithRevenue('Delta Week', 33)
+  it('xoá dự án không làm mất dòng đã chốt trong revenue_week_rows', () => {
+    const delta = createPlain('Delta Week')
+    seedDay(delta, '2026-12-28', 33)
+
     const later = plusWeeks(NOW0, 6)
     const due = dueWeekToClose(later) // 2026-12-28
 
@@ -156,12 +161,17 @@ describe('revenueWeekService.closeDueWeeks', () => {
     deleteProjectById(delta)
     expect(getProject(delta)).toBeNull()
 
-    // Snapshot đã chốt vẫn còn nguyên tên + số tiền dù dự án đã bị xoá.
+    // Snapshot đã chốt vẫn còn nguyên tên + số tiền dù dự án đã bị xoá;
+    // còn các dòng ngày của dự án thì bị cascade xoá theo dự án.
     expect(getWeekView(due).rows.find((r) => r.projectName === 'Delta Week')?.amountUsd).toBe(33)
-    const count = getDatabase()
+    const weekRows = getDatabase()
       .prepare('SELECT COUNT(*) AS c FROM revenue_week_rows WHERE week_start = ? AND project_id = ?')
       .get(due, delta) as { c: number } | undefined
-    expect(Number(count?.c)).toBe(1)
+    expect(Number(weekRows?.c)).toBe(1)
+    const dayRows = getDatabase()
+      .prepare('SELECT COUNT(*) AS c FROM revenue_days WHERE project_id = ?')
+      .get(delta) as { c: number } | undefined
+    expect(Number(dayRows?.c)).toBe(0)
   })
 })
 

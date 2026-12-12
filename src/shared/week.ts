@@ -48,6 +48,27 @@ export function weekEndOf(weekStart: string): string {
   return addDays(weekStart, 6)
 }
 
+/** Ngày hôm nay theo GMT+7 ('YYYY-MM-DD'). */
+export function todayGmt7(now: Date = new Date()): string {
+  return gmt7DateOnly(now)
+}
+
+/** 7 ngày Thứ Hai → Chủ nhật của tuần bắt đầu `weekStart` (đã chuẩn hoá về Thứ Hai). */
+export function weekDays(weekStart: string): string[] {
+  const monday = weekStartOf(weekStart)
+  return Array.from({ length: 7 }, (_, index) => addDays(monday, index))
+}
+
+/** `day` có nằm sau `today` (cùng định dạng 'YYYY-MM-DD' nên so sánh chuỗi là đủ). */
+export function isFutureDay(day: string, today: string): boolean {
+  return day > today
+}
+
+/** `day` có đúng là Thứ Hai (điểm bắt đầu tuần) không. */
+export function isWeekStart(day: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) && weekStartOf(day) === day
+}
+
 /**
  * Tuần đến hạn phải chốt tại thời điểm `now`:
  * tuần trước tuần hiện tại (đã kết thúc khi sang Thứ Hai 00:00 GMT+7).

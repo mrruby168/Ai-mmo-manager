@@ -23,20 +23,21 @@ export interface ClosedWeekRowInput {
 }
 
 /**
- * Ghi một tuần đã chốt + ảnh chụp các hạng mục. Gọi bên trong transaction của
- * `closeDueWeeks` cùng với lệnh reset doanh thu để đảm bảo nguyên tử.
+ * Ghi một tuần đã chốt + ảnh chụp các hạng mục + ảnh chụp mục tiêu của tuần.
+ * Gọi bên trong transaction của `closeDueWeeks` để đảm bảo nguyên tử.
  */
 export function insertClosedWeek(
   weekStart: string,
   weekEnd: string,
   totalUsd: number,
   closedAt: string,
-  rows: ClosedWeekRowInput[]
+  rows: ClosedWeekRowInput[],
+  targetUsd: number | null
 ): void {
   const database = getDatabase()
   database
-    .prepare('INSERT INTO revenue_weeks (week_start, week_end, total_usd, closed_at) VALUES (?, ?, ?, ?)')
-    .run(weekStart, weekEnd, totalUsd, closedAt)
+    .prepare('INSERT INTO revenue_weeks (week_start, week_end, total_usd, closed_at, target_usd) VALUES (?, ?, ?, ?, ?)')
+    .run(weekStart, weekEnd, totalUsd, closedAt, targetUsd)
   const insertRow = database.prepare(
     'INSERT INTO revenue_week_rows (week_start, project_id, project_name, category, amount_usd) VALUES (?, ?, ?, ?, ?)'
   )
@@ -50,6 +51,7 @@ interface WeekSummaryRow {
   week_end: string
   total_usd: number
   closed_at: string
+  target_usd: number | null
 }
 
 function mapWeekRow(row: WeekSummaryRow): RevenueWeekSummary {
@@ -57,21 +59,24 @@ function mapWeekRow(row: WeekSummaryRow): RevenueWeekSummary {
     weekStart: row.week_start,
     weekEnd: row.week_end,
     totalUsd: Number(row.total_usd),
-    closedAt: row.closed_at
+    closedAt: row.closed_at,
+    targetUsd: row.target_usd === null || row.target_usd === undefined ? null : Number(row.target_usd)
   }
 }
 
 /** Tuần đã chốt, mới nhất trước. */
 export function listClosedWeeks(limit: number): RevenueWeekSummary[] {
   const rows = getDatabase()
-    .prepare('SELECT week_start, week_end, total_usd, closed_at FROM revenue_weeks ORDER BY week_start DESC LIMIT ?')
+    .prepare(
+      'SELECT week_start, week_end, total_usd, closed_at, target_usd FROM revenue_weeks ORDER BY week_start DESC LIMIT ?'
+    )
     .all(limit)
   return (rows as unknown as WeekSummaryRow[]).map(mapWeekRow)
 }
 
 export function getClosedWeek(weekStart: string): RevenueWeekSummary | null {
   const row = getDatabase()
-    .prepare('SELECT week_start, week_end, total_usd, closed_at FROM revenue_weeks WHERE week_start = ?')
+    .prepare('SELECT week_start, week_end, total_usd, closed_at, target_usd FROM revenue_weeks WHERE week_start = ?')
     .get(weekStart)
   return row ? mapWeekRow(row as unknown as WeekSummaryRow) : null
 }
@@ -119,37 +124,7 @@ export function sumClosedTotals(upToWeekStart?: string): number {
   return Number(row?.total ?? 0)
 }
 
-export interface CurrentRevenueProject {
-  id: string
-  name: string
-  category: ProjectCategory
-  revenueUsd: number
-}
-
-/** Hạng mục có doanh thu của tuần hiện tại (đọc trực tiếp từ `projects`). */
-export function listCurrentRevenueProjects(): CurrentRevenueProject[] {
-  const rows = getDatabase()
-    .prepare('SELECT id, name, category, revenue_usd FROM projects WHERE revenue_usd > 0 ORDER BY name COLLATE NOCASE')
-    .all() as Array<Record<string, unknown>>
-  return rows.map((row) => ({
-    id: String(row.id),
-    name: String(row.name),
-    category: row.category as ProjectCategory,
-    revenueUsd: Number(row.revenue_usd)
-  }))
-}
-
 export function countProjects(): number {
   const row = getDatabase().prepare('SELECT COUNT(*) AS total FROM projects').get()
   return Number(row?.total ?? 0)
-}
-
-export function sumCurrentRevenue(): number {
-  const row = getDatabase().prepare('SELECT COALESCE(SUM(revenue_usd), 0) AS total FROM projects').get()
-  return Number(row?.total ?? 0)
-}
-
-/** Reset doanh thu tuần hiện tại về 0 sau khi chốt. Không đụng `updated_at`/`row_version`. */
-export function resetAllRevenue(): void {
-  getDatabase().prepare('UPDATE projects SET revenue_usd = 0 WHERE revenue_usd <> 0').run()
 }

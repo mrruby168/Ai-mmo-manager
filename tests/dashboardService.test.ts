@@ -56,8 +56,8 @@ describe('dashboard targets + getDashboard', () => {
 
   it('getDashboard trả tuần đã chốt cũ → mới và tổng tuần hiện tại', () => {
     withTransaction(() => {
-      insertClosedWeek('2026-11-02', '2026-11-08', 10, '2026-11-09T00:00:00.000Z', [])
-      insertClosedWeek('2026-11-09', '2026-11-15', 30, '2026-11-16T00:00:00.000Z', [])
+      insertClosedWeek('2026-11-02', '2026-11-08', 10, '2026-11-09T00:00:00.000Z', [], null)
+      insertClosedWeek('2026-11-09', '2026-11-15', 30, '2026-11-16T00:00:00.000Z', [], null)
     })
     createProject({ category: 'event_mmo', name: 'Dự án Dashboard', revenueUsd: 5 })
 
