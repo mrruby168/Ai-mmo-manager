@@ -84,13 +84,25 @@ describe('U5 (v0.2.0): trang Doanh thu tuần và Dashboard', () => {
   const page = readSource(REVENUE_PAGE)
   const dashboard = readSource(DASHBOARD_PAGE)
 
-  it('bảng doanh thu chỉ còn 2 cột Tên hạng mục | Doanh thu', () => {
-    expect(page).toContain('<th>Tên hạng mục</th>')
-    expect(page).toContain('<th>Doanh thu</th>')
+  it('bảng doanh thu chỉ còn 2 cột Tên | Doanh thu tuần (đợt D)', () => {
+    expect(page).toContain('<th>Tên</th>')
+    expect(page).toContain('<th>Doanh thu tuần</th>')
     expect(page).not.toContain('<th>Tổng</th>')
     expect(page.match(/<th>/g)?.length).toBe(2)
     expect(page).not.toContain('cumulativeUsd')
     expect(page).toContain('window.api.revenueWeeks.get')
+  })
+
+  it('đợt D: mặc định hiện cả hạng mục 0, cắt tên 18 ký tự, mở chi tiết ngày, panel mục tiêu tuần', () => {
+    expect(page).toContain('const [includeZero, setIncludeZero] = useState(true)')
+    expect(page).toContain('Array.from(name)')
+    expect(page).toContain('slice(0, 17)')
+    expect(page).toContain('openRevenueProject(row.projectId, view.weekStart)')
+    expect(page).toContain('revenue-week-row__amount--positive')
+    expect(page).toContain('Mục tiêu doanh thu tuần')
+    expect(page).toContain('window.api.revenueWeeks.setWeekTarget')
+    expect(baseCss).toContain('--money-positive')
+    expect(baseCss).toMatch(/\.revenue-layout\s*\{[^}]*grid-template-columns/)
   })
 
   it('có chuyển tuần, chip Tuần này, công tắc hạng mục bằng 0 và trạng thái trống', () => {
