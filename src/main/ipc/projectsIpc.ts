@@ -2,7 +2,10 @@ import { readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { BrowserWindow, dialog } from 'electron'
 import type { OpenDialogOptions, SaveDialogOptions } from 'electron'
-import { LIMITS } from '@shared/constants'
+import { LIMITS, PROJECT_CATEGORIES } from '@shared/constants'
+import type { ProjectCategory } from '@shared/constants'
+import { categoryTab } from '@shared/tabs'
+import type { LockScope } from '@shared/types'
 import { EVENTS, IPC } from '@shared/ipc-channels'
 import { parseJsonText } from '@shared/coerce'
 import { createProject, deleteProjectById, getProject, importProjects, listProjects, listProjectsPage, ProjectError, setProjectLogo, updateProjectById } from '../services/projectService'
@@ -28,6 +31,19 @@ function notifyProjectsChanged(): void {
   broadcastToRenderers(EVENTS.dataChanged, { entity: 'projects' })
 }
 
+/** P6: scope theo tab của hạng mục; không xác định được thì khóa toàn cục ('all'). */
+function scopesForProjectId(id: string): LockScope[] | 'all' {
+  const project = getProject(id)
+  return project ? [categoryTab(project.category)] : 'all'
+}
+
+function scopesForCreateInput(input: { input: unknown }): LockScope[] | 'all' {
+  const category = (input.input as { category?: unknown })?.category
+  return typeof category === 'string' && (PROJECT_CATEGORIES as readonly string[]).includes(category)
+    ? [categoryTab(category as ProjectCategory)]
+    : 'all'
+}
+
 export function registerProjectsIpc(): void {
   registerHandler({
     channel: IPC.projectsList,
@@ -49,7 +65,7 @@ export function registerProjectsIpc(): void {
 
   registerHandler({
     channel: IPC.projectsCreate,
-    mutating: true,
+    mutating: (input: { input: unknown }) => scopesForCreateInput(input),
     parse: (raw) => projectsCreatePayload.parse(raw),
     handler: (input) => {
       const project = createProject(input.input)
@@ -60,7 +76,7 @@ export function registerProjectsIpc(): void {
 
   registerHandler({
     channel: IPC.projectsUpdate,
-    mutating: true,
+    mutating: (input: { id: string }) => scopesForProjectId(input.id),
     parse: (raw) => projectsUpdatePayload.parse(raw),
     handler: (input) => {
       const project = updateProjectById(input.id, input.input, input.expectedRowVersion)
@@ -71,7 +87,7 @@ export function registerProjectsIpc(): void {
 
   registerHandler({
     channel: IPC.projectsDelete,
-    mutating: true,
+    mutating: (input: { id: string }) => scopesForProjectId(input.id),
     parse: (raw) => projectsIdPayload.parse(raw),
     handler: (input) => {
       deleteProjectById(input.id)
@@ -82,7 +98,7 @@ export function registerProjectsIpc(): void {
 
   registerHandler({
     channel: IPC.projectsSetLogo,
-    mutating: true,
+    mutating: (input: { id: string }) => scopesForProjectId(input.id),
     parse: (raw) => projectsSetLogoPayload.parse(raw),
     handler: async (input) => {
       const project = getProject(input.id)
@@ -132,7 +148,8 @@ export function registerProjectsIpc(): void {
 
   registerHandler({
     channel: IPC.projectsImport,
-    mutating: true,
+    // File nhập có thể chứa mọi loại hạng mục → khóa cả ba tab dự án.
+    mutating: ['sales', 'mmo', 'ai_work'],
     parse: (raw) => projectsImportPayload.parse(raw),
     handler: async (input) => {
       let filePath = input.filePath
@@ -170,7 +187,7 @@ export function registerProjectsIpc(): void {
 
   registerHandler({
     channel: IPC.projectsExport,
-    mutating: true,
+    // Chỉ đọc dữ liệu để xuất file, không ghi DB → không khóa theo tab.
     parse: (raw) => projectsExportPayload.parse(raw),
     handler: async (input) => {
       let targetPath: string | undefined

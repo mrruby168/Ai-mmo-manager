@@ -5,6 +5,7 @@ vi.mock('../src/main/services/logger', () => ({ logInfo: vi.fn(), logError: vi.f
 
 import {
   acquireAiLock,
+  assertUserCanMutate,
   beginUserEditing,
   canStartAiTask,
   endUserEditing,
@@ -18,6 +19,7 @@ import {
 import { cancelAiChannel, cancelAiTask, runAiTask } from '../src/main/ai/aiTaskRunner'
 import { aiCancelPayload } from '../src/main/ipc/payloadSchemas'
 import { deriveRunningTasks, isChannelBusy } from '../src/shared/lockView'
+import type { LockTask } from '../src/shared/types'
 
 beforeEach(() => {
   resetLockForTests()
@@ -117,6 +119,24 @@ describe('AI channel (chat): cancel', () => {
     expect(cancelAiChannel('chat')).toBe(false)
   })
 
+  it('truyền scopes vào tác vụ đang chạy để khóa đúng tab', async () => {
+    const task = runAiTask(
+      'Chat Box',
+      'chat',
+      (signal) =>
+        new Promise<void>((resolve) => {
+          signal.addEventListener('abort', () => resolve())
+        }),
+      { scopes: ['sales'] }
+    )
+
+    expect(getRunningAiTasks()[0]?.scopes).toEqual(['sales'])
+    expect(() => assertUserCanMutate(['mmo'])).not.toThrow()
+    expect(() => assertUserCanMutate(['sales'])).toThrow(/AI đang xử lý tab này/)
+    expect(cancelAiTask()).toBe(true)
+    await task
+  })
+
   it('rejects a second chat task through runAiTask', async () => {
     const first = runAiTask(
       'Chat Box',
@@ -155,10 +175,10 @@ describe('AI channel (chat): lock view helpers', () => {
   }
 
   it('prefers the tasks array and falls back to the legacy single task', () => {
-    const tasks = [{ taskId: 'chat-1', channel: 'chat' as const, label: 'Chat Box', startedAt: 'x' }]
+    const tasks: LockTask[] = [{ taskId: 'chat-1', channel: 'chat', scopes: ['sales'], label: 'Chat Box', startedAt: 'x' }]
     expect(deriveRunningTasks({ ...legacyLock, tasks })).toBe(tasks)
     expect(deriveRunningTasks(legacyLock)).toEqual([
-      { taskId: 'chat-1', channel: null, label: 'Chat Box', startedAt: '2026-11-11T00:00:00.000Z' }
+      { taskId: 'chat-1', channel: null, scopes: [], label: 'Chat Box', startedAt: '2026-11-11T00:00:00.000Z' }
     ])
     expect(
       deriveRunningTasks({ owner: 'none', taskId: null, label: null, startedAt: null, userEditing: false })
@@ -166,11 +186,11 @@ describe('AI channel (chat): lock view helpers', () => {
   })
 
   it('marks chat busy for its own tasks and for channel-less tasks', () => {
-    const tasks = [{ taskId: 'chat-1', channel: 'chat' as const, label: 'Chat Box', startedAt: 'y' }]
+    const tasks: LockTask[] = [{ taskId: 'chat-1', channel: 'chat', scopes: ['sales'], label: 'Chat Box', startedAt: 'y' }]
     expect(isChannelBusy(tasks, 'chat')).toBe(true)
     expect(isChannelBusy([], 'chat')).toBe(false)
 
-    const legacyTasks = [{ taskId: 'legacy', channel: null, label: 'Tác vụ cũ', startedAt: 'z' }]
+    const legacyTasks: LockTask[] = [{ taskId: 'legacy', channel: null, scopes: [], label: 'Tác vụ cũ', startedAt: 'z' }]
     expect(isChannelBusy(legacyTasks, 'chat')).toBe(true)
   })
 })

@@ -5,7 +5,6 @@ import type { ProviderConfig, ProviderView } from '@shared/types'
 import { Badge } from '../../common/Badge'
 import { Button } from '../../common/Button'
 import { Modal } from '../../common/Modal'
-import { useLock } from '../../state/LockContext'
 import { useToast } from '../../state/ToastContext'
 import { JsonHelpDialog } from './JsonHelpDialog'
 import { ProviderEditor } from './ProviderEditor'
@@ -28,7 +27,6 @@ interface JsonPreview {
 const BUILT_IN_TYPES: ProviderType[] = ['openai', 'anthropic', 'opencode', 'google']
 
 export function AiSettingsPanel({ providers, onChanged }: AiSettingsPanelProps): React.JSX.Element {
-  const { isAiBusy } = useLock()
   const { pushToast } = useToast()
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -118,7 +116,7 @@ export function AiSettingsPanel({ providers, onChanged }: AiSettingsPanelProps):
           <Button
             size="sm"
             variant={provider ? 'secondary' : 'primary'}
-            disabled={isAiBusy}
+            
             onClick={() => setEditing({ type, provider })}
           >
             {provider ? 'Chỉnh sửa' : 'Thêm'}
@@ -133,13 +131,13 @@ export function AiSettingsPanel({ providers, onChanged }: AiSettingsPanelProps):
   return (
     <div className="stack">
       <div className="settings-toolbar">
-        <Button variant="primary" disabled={isAiBusy} onClick={() => fileInputRef.current?.click()}>
+        <Button variant="primary"  onClick={() => fileInputRef.current?.click()}>
           Upload JSON
         </Button>
         <Button iconOnly aria-label="Help JSON" title="Hướng dẫn JSON" onClick={() => setHelpOpen(true)}>
           ?
         </Button>
-        <Button variant="secondary" disabled={isAiBusy || providers.length === 0} onClick={() => void handleExport()}>
+        <Button variant="secondary" disabled={providers.length === 0} onClick={() => void handleExport()}>
           Export cấu hình
         </Button>
         <input
@@ -182,7 +180,7 @@ export function AiSettingsPanel({ providers, onChanged }: AiSettingsPanelProps):
       <section className="card stack">
         <div className="section-title">
           <h2>Custom</h2>
-          <Button size="sm" disabled={isAiBusy} onClick={() => setEditing({ type: 'custom', provider: null })}>
+          <Button size="sm"  onClick={() => setEditing({ type: 'custom', provider: null })}>
             + Thêm Custom
           </Button>
         </div>

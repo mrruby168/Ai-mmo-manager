@@ -388,7 +388,7 @@ export function ChatPanel({ hidden = false }: ChatPanelProps = {}): React.JSX.El
             : null
 
   return (
-    <div className="chat-host" style={{ display: hidden ? 'none' : 'contents' }} data-lock-allow="true">
+    <div className="chat-host" style={{ display: hidden ? 'none' : 'contents' }}>
       <>
         {open ? (
         <div className="chat-panel" role="dialog" aria-modal="false" aria-label="AI Chat Box">

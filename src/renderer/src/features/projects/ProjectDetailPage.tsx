@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { ProjectStatus } from '@shared/constants'
 import { formatUsd } from '@shared/format'
-import { CATEGORY_LABEL } from '@shared/tabs'
+import { CATEGORY_LABEL, categoryTab } from '@shared/tabs'
 import type { Project } from '@shared/types'
 import { getDeadlineInfo, todayDateOnly } from '@shared/date-utils'
 import { Badge, CostBadge } from '../../common/Badge'
@@ -55,7 +55,7 @@ function parseRevenueDraft(text: string): number | null {
 
 export function ProjectDetailPage({ projectId }: { projectId: string }): React.JSX.Element {
   const { closeProject, refreshData, dataVersion } = useApp()
-  const { canMutate, beginUserEditing, endUserEditing } = useLock()
+  const { isTabLocked, beginUserEditing, endUserEditing } = useLock()
   const { pushToast } = useToast()
 
   const [project, setProject] = useState<Project | null>(null)
@@ -197,6 +197,8 @@ export function ProjectDetailPage({ projectId }: { projectId: string }): React.J
       />
     )
   }
+
+  const canMutate = !isTabLocked(categoryTab(project.category))
 
   const deadline = getDeadlineInfo(project.endDate, todayDateOnly())
   const socialEntries = Object.entries(project.socials).flatMap(([key, value]) =>

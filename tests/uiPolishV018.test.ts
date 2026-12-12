@@ -36,9 +36,13 @@ describe('v0.1.8: Settings cố định thanh tab, card AI Mode gọn', () => {
     expect(css).toMatch(/\.settings-page__body > \*\s*\{[^}]*flex:\s*0 0 auto/)
   })
 
-  it('CSS: AI đang chạy vẫn cuộn được vùng danh sách / Settings nhưng không bấm được', () => {
-    expect(css).toMatch(/\.app--locked \.project-page__list,\s*\.app--locked \.settings-page__body\s*\{[^}]*pointer-events:\s*auto/)
-    expect(css).toMatch(/\.app--locked \.project-page__list > \*,\s*\.app--locked \.settings-page__body > \*\s*\{[^}]*pointer-events:\s*none/)
+  it('CSS: tab bị khóa vẫn cuộn được vùng danh sách nhưng không bấm được', () => {
+    expect(css).toMatch(
+      /\.tab-host--locked \.project-page__list,\s*\.tab-host--locked \.settings-page__body,\s*\.tab-host--locked \.revenue-page__list,\s*\.tab-host--locked \.dashboard-page\s*\{[^}]*pointer-events:\s*auto/
+    )
+    expect(css).toMatch(/\.tab-host--locked \.project-page__list > \*,[\s\S]*?\.tab-host--locked \.dashboard-page > \*\s*\{[^}]*pointer-events:\s*none/)
+    expect(css).toMatch(/\.tab-host--locked\s*\{[^}]*opacity:\s*0\.55/)
+    expect(css).not.toContain('.app--locked')
   })
 })
 

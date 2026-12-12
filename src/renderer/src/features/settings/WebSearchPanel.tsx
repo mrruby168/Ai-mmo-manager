@@ -4,7 +4,6 @@ import type { WebSearchProvider } from '@shared/constants'
 import type { WebSearchSettings, WebSearchTestResult } from '@shared/types'
 import { Button } from '../../common/Button'
 import { Field, Select, TextInput } from '../../common/Field'
-import { useLock } from '../../state/LockContext'
 import { useToast } from '../../state/ToastContext'
 
 const PROVIDER_LABEL: Record<WebSearchProvider, string> = {
@@ -47,7 +46,6 @@ interface WebSearchPanelProps {
  * chưa bao giờ được trả ngược về renderer — nên UI chỉ biết `hasApiKey`.
  */
 export function WebSearchPanel({ webSearch, onChanged }: WebSearchPanelProps): React.JSX.Element {
-  const { isAiBusy } = useLock()
   const { pushToast } = useToast()
   const [provider, setProvider] = useState<WebSearchProvider>(webSearch.provider)
   const [baseUrl, setBaseUrl] = useState(webSearch.baseUrl ?? '')
@@ -76,7 +74,7 @@ export function WebSearchPanel({ webSearch, onChanged }: WebSearchPanelProps): R
     }
   }, [webSearch.provider])
 
-  const busy = isAiBusy || saving || testing
+  const busy = saving || testing
   const needsKey = NEEDS_KEY.has(provider)
   const keyAlreadySaved = needsKey && hasApiKey
 

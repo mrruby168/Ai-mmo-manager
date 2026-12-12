@@ -197,10 +197,15 @@ export type LockOwner = 'none' | 'ai'
 /** Kênh AI duy nhất còn lại: Chat. */
 export type AiChannel = 'chat'
 
+/** Tab nội dung có thể bị khóa/làm mờ theo tác vụ AI (Settings không nằm trong danh sách). */
+export type LockScope = 'dashboard' | 'sales' | 'mmo' | 'ai_work' | 'revenue'
+
 export interface LockTask {
   taskId: string
   /** null = tác vụ cũ không khai báo kênh (xung đột với mọi tác vụ). */
   channel: AiChannel | null
+  /** Tab bị tác vụ này khóa; rỗng = không khóa tab nào. */
+  scopes: LockScope[]
   label: string
   startedAt: string
 }

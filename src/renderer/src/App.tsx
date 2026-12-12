@@ -1,4 +1,5 @@
 import { TAB_CATEGORY } from '@shared/tabs'
+import { Button } from './common/Button'
 import { EmptyState } from './common/EmptyState'
 import { SettingsPage } from './features/settings/SettingsPage'
 import { ChatPanel } from './features/chat/ChatPanel'
@@ -9,42 +10,52 @@ import { ProjectListPage } from './features/projects/ProjectListPage'
 import { AppShell } from './layout/AppShell'
 import { AppProvider, useApp } from './state/AppContext'
 import { AppearanceProvider } from './state/AppearanceProvider'
-import { LockProvider } from './state/LockContext'
+import { LockProvider, useLock } from './state/LockContext'
 import { ToastProvider } from './state/ToastContext'
 import { UpdateProvider } from './state/UpdateContext'
 
 function Router(): React.JSX.Element {
   const { route } = useApp()
+  const { isTabLocked } = useLock()
 
-  if (route.projectId) {
-    return (
-      <>
-        <ProjectDetailPage projectId={route.projectId} />
-        <ChatPanel />
-      </>
-    )
-  }
+  const content = route.projectId ? (
+    <ProjectDetailPage projectId={route.projectId} />
+  ) : (
+    (() => {
+      switch (route.tab) {
+        case 'dashboard':
+          return <DashboardPage />
+        case 'sales':
+        case 'mmo':
+        case 'ai_work':
+          return <ProjectListPage key={route.tab} category={TAB_CATEGORY[route.tab]} />
+        case 'revenue':
+          return <RevenuePage />
+        case 'settings':
+          return <SettingsPage />
+        default:
+          return <EmptyState title="MMO Manager" message="Chọn một mục ở thanh bên để bắt đầu." />
+      }
+    })()
+  )
 
-  const page = ((): React.JSX.Element => {
-    switch (route.tab) {
-      case 'dashboard':
-        return <DashboardPage />
-      case 'sales':
-      case 'mmo':
-      case 'ai_work':
-        return <ProjectListPage key={route.tab} category={TAB_CATEGORY[route.tab]} />
-      case 'revenue':
-        return <RevenuePage />
-      case 'settings':
-        return <SettingsPage />
-      default:
-        return <EmptyState title="MMO Manager" message="Chọn một mục ở thanh bên để bắt đầu." />
-    }
-  })()
+  const locked = route.tab === 'settings' ? false : isTabLocked(route.tab)
 
   return (
     <>
-      {page}
+      <div className="tab-host">
+        <div className={locked ? 'tab-host--locked' : 'tab-host__page'} aria-busy={locked || undefined}>
+          {content}
+        </div>
+        {locked ? (
+          <div className="tab-host__bar" role="status">
+            <span>AI đang xử lý tab này…</span>
+            <Button size="sm" variant="secondary" onClick={() => void window.api.chat.cancelTask('chat')}>
+              Hủy
+            </Button>
+          </div>
+        ) : null}
+      </div>
       {route.tab !== 'settings' ? <ChatPanel /> : null}
     </>
   )

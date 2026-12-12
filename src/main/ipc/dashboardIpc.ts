@@ -39,7 +39,7 @@ export function registerDashboardIpc(): void {
 
   registerHandler({
     channel: IPC.dashboardCreateTarget,
-    mutating: true,
+    mutating: ['revenue', 'dashboard'],
     parse: (raw) => dashboardCreateTargetPayload.parse(raw),
     handler: (input) => {
       const target = createTarget(input.input)
@@ -50,7 +50,7 @@ export function registerDashboardIpc(): void {
 
   registerHandler({
     channel: IPC.dashboardUpdateTarget,
-    mutating: true,
+    mutating: ['revenue', 'dashboard'],
     parse: (raw) => dashboardUpdateTargetPayload.parse(raw),
     handler: (input) => {
       const target = updateTargetById(input.id, input.input)
@@ -61,7 +61,7 @@ export function registerDashboardIpc(): void {
 
   registerHandler({
     channel: IPC.dashboardDeleteTarget,
-    mutating: true,
+    mutating: ['revenue', 'dashboard'],
     parse: (raw) => dashboardDeleteTargetPayload.parse(raw),
     handler: (input) => {
       deleteTargetById(input.id)

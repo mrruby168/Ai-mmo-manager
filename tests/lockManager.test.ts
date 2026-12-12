@@ -6,7 +6,7 @@ import {
   canStartAiTask,
   endUserEditing,
   getLockState,
-  isAllowedWhileAiBusy,
+  getRunningAiTasks,
   LockError,
   onLockChanged,
   releaseAiLock,
@@ -71,9 +71,33 @@ describe('lock manager', () => {
     unsubscribe()
   })
 
-  it('allows only the documented actions while AI is busy', () => {
-    expect(isAllowedWhileAiBusy('open_external_link')).toBe(true)
-    expect(isAllowedWhileAiBusy('open_project_detail')).toBe(true)
-    expect(isAllowedWhileAiBusy('projects:create')).toBe(false)
+  it('chỉ chặn ghi ở tab có scope giao nhau với tác vụ đang chạy', () => {
+    acquireAiLock('chat-1', 'Chat Box', 'chat', ['sales'])
+
+    // Tab khác và mảng rỗng không bị chặn.
+    expect(() => assertUserCanMutate(['mmo'])).not.toThrow()
+    expect(() => assertUserCanMutate([])).not.toThrow()
+    // Tab trùng scope (kể cả khi khai báo kèm tab khác) bị chặn với thông điệp theo tab.
+    expect(() => assertUserCanMutate(['sales'])).toThrow(/AI đang xử lý tab này/)
+    expect(() => assertUserCanMutate(['dashboard', 'sales'])).toThrow(LockError)
+    // 'all' và không truyền scope (hành vi cũ) đều chặn khi có tác vụ.
+    expect(() => assertUserCanMutate('all')).toThrow(LockError)
+    expect(() => assertUserCanMutate()).toThrow(LockError)
+
+    releaseAiLock('chat-1')
+    expect(() => assertUserCanMutate(['sales'])).not.toThrow()
+  })
+
+  it('tác vụ không có scope không chặn tab nào', () => {
+    acquireAiLock('chat-1', 'Chat Box', 'chat')
+
+    expect(() => assertUserCanMutate(['sales'])).not.toThrow()
+    expect(() => assertUserCanMutate(['revenue'])).not.toThrow()
+    expect(() => assertUserCanMutate('all')).toThrow(LockError)
+  })
+
+  it('lưu scopes của tác vụ đang chạy', () => {
+    acquireAiLock('chat-1', 'Chat Box', 'chat', ['mmo', 'revenue'])
+    expect(getRunningAiTasks()[0]?.scopes).toEqual(['mmo', 'revenue'])
   })
 })

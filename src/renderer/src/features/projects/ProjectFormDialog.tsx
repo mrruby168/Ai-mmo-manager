@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { CostType, ProjectCategory, ProjectStatus } from '@shared/constants'
 import { normalizeNameKey } from '@shared/normalize'
-import { CATEGORY_LABEL } from '@shared/tabs'
+import { CATEGORY_LABEL, categoryTab } from '@shared/tabs'
 import type { Project } from '@shared/types'
 import { Button } from '../../common/Button'
 import { Field, Select, TextInput, Textarea } from '../../common/Field'
@@ -128,7 +128,7 @@ export function ProjectFormDialog({
   onClose: () => void
   onSaved: (project: Project) => void
 }): React.JSX.Element {
-  const { beginUserEditing, endUserEditing, isAiBusy } = useLock()
+  const { beginUserEditing, endUserEditing, isTabLocked } = useLock()
   const { pushToast } = useToast()
   const [form, setForm] = useState<FormState>(() => emptyForm(defaultCategory))
   const [otherProjects, setOtherProjects] = useState<Project[]>([])
@@ -233,7 +233,12 @@ export function ProjectFormDialog({
           <Button variant="ghost" onClick={onClose} disabled={saving}>
             Hủy
           </Button>
-          <Button variant="primary" onClick={() => void handleSave()} loading={saving} disabled={isAiBusy}>
+          <Button
+            variant="primary"
+            onClick={() => void handleSave()}
+            loading={saving}
+            disabled={isTabLocked(categoryTab(form.category))}
+          >
             {mode === 'edit' ? 'Lưu thay đổi' : 'Thêm hạng mục'}
           </Button>
         </>

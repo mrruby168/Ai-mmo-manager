@@ -20,10 +20,6 @@ export type WebSearchProvider = (typeof WEB_SEARCH_PROVIDERS)[number]
 export const PROVIDER_TYPES = ['openai', 'anthropic', 'opencode', 'google', 'custom'] as const
 export type ProviderType = (typeof PROVIDER_TYPES)[number]
 
-export const LOCK_POLICY = {
-  allowedWhileAiBusy: ['open_external_link', 'open_project_detail']
-} as const
-
 export const LIMITS = {
   importMaxBytes: 10 * 1024 * 1024,
   importMaxItems: 5000,

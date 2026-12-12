@@ -47,7 +47,6 @@ export function registerSettingsIpc(): void {
 
   registerHandler({
     channel: IPC.settingsSetLastSelection,
-    mutating: true,
     parse: (raw) => lastSelectionPayload.parse(raw),
     handler: (input) => {
       const settings = getSettings()
@@ -64,14 +63,12 @@ export function registerSettingsIpc(): void {
 
   registerHandler({
     channel: IPC.settingsSetAppearance,
-    mutating: true,
     parse: (raw) => appearancePayload.parse(raw),
     handler: (input) => saveAppearance(input.appearance)
   })
 
   registerHandler({
     channel: IPC.settingsSetModelConfig,
-    mutating: true,
     parse: (raw) => modelConfigPayload.parse(raw),
     handler: (input) => {
       const settings = getSettings()
@@ -90,7 +87,7 @@ export function registerSettingsIpc(): void {
 
   registerHandler({
     channel: IPC.settingsSetDataPath,
-    mutating: true,
+    mutating: 'all',
     parse: (raw) => dataPathPayload.parse(raw),
     handler: async (input): Promise<AppSettings | { canceled: boolean; path: string | null }> => {
       if ('choose' in input) {
@@ -139,7 +136,6 @@ export function registerSettingsIpc(): void {
 
   registerHandler({
     channel: IPC.settingsSaveWebSearch,
-    mutating: true,
     parse: (raw) => webSearchSavePayload.parse(raw),
     handler: (input) => {
       const view = saveWebSearch(input)
@@ -156,7 +152,6 @@ export function registerSettingsIpc(): void {
 
   registerHandler({
     channel: IPC.providersSave,
-    mutating: true,
     parse: (raw) => providerSavePayload.parse(raw),
     handler: (input) => {
       const providers = 'json' in input ? saveProvidersFromJson(input.json) : saveProvider(input)
@@ -167,7 +162,6 @@ export function registerSettingsIpc(): void {
 
   registerHandler({
     channel: IPC.providersDelete,
-    mutating: true,
     parse: (raw) => providerDeletePayload.parse(raw),
     handler: (input) => {
       const providers = deleteProvider(input.id)

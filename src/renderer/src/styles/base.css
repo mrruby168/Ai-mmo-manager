@@ -145,31 +145,6 @@ ol {
   width: 100%;
 }
 
-.app--locked .app-content {
-  position: relative;
-}
-
-.app--locked .app-content::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: rgba(5, 9, 18, 0.35);
-  pointer-events: none;
-}
-
-.app--locked [data-lock-allow='true'] {
-  position: relative;
-  z-index: 1;
-}
-
-.app--locked [data-lock-allow='true']::after {
-  content: none;
-}
-
-.app--locked .app-content__inner > *:not([data-lock-allow='true']) {
-  pointer-events: none;
-}
-
 .visually-hidden {
   position: absolute;
   width: 1px;

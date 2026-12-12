@@ -1,10 +1,23 @@
 import { stepInputSchema } from '@shared/schemas'
-import type { ProjectStep } from '@shared/types'
+import { categoryTab } from '@shared/tabs'
+import type { LockScope, ProjectStep } from '@shared/types'
 import { withTransaction } from '../db/connection'
 import { getProject } from '../db/projectsRepo'
 import { deleteStep, getStep, insertStep, listSteps, updateStep } from '../db/stepsRepo'
 import { touchProject } from '../db/projectsRepo'
 import { ProjectError } from './projectService'
+
+/** Scope (tab) của một hạng mục để IPC khóa theo tab; không tìm thấy thì khóa toàn cục. */
+export function scopeForProjectId(projectId: string): LockScope[] | 'all' {
+  const project = getProject(projectId)
+  return project ? [categoryTab(project.category)] : 'all'
+}
+
+/** Scope của bước qua hạng mục cha; không tìm thấy thì khóa toàn cục. */
+export function scopeForStepId(stepId: number): LockScope[] | 'all' {
+  const step = getStep(stepId)
+  return step ? scopeForProjectId(step.projectId) : 'all'
+}
 
 export function listStepsForProject(projectId: string): ProjectStep[] {
   return listSteps(projectId)

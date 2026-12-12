@@ -1,5 +1,5 @@
 import { EVENTS } from '@shared/ipc-channels'
-import type { AiChannel, AiProgress } from '@shared/types'
+import type { AiChannel, AiProgress, LockScope } from '@shared/types'
 import { acquireAiLock, releaseAiLock, canStartAiTask, LockError } from '../services/lockManager'
 import { broadcastToRenderers } from '../ipc/guard'
 import { logInfo } from '../services/logger'
@@ -77,7 +77,8 @@ export interface AiTaskReporter {
 export async function runAiTask<T>(
   label: string,
   taskIdPrefix: string,
-  fn: (signal: AbortSignal, reporter: AiTaskReporter) => Promise<T>
+  fn: (signal: AbortSignal, reporter: AiTaskReporter) => Promise<T>,
+  options?: { scopes?: LockScope[] }
 ): Promise<T> {
   const channel = channelForPrefix(taskIdPrefix)
   const feasibility = canStartAiTask(channel)
@@ -101,7 +102,7 @@ export async function runAiTask<T>(
     }
   }
 
-  acquireAiLock(taskId, label, channel)
+  acquireAiLock(taskId, label, channel, options?.scopes ?? [])
   activeTasks.set(taskId, { taskId, label, channel: channel ?? null, controller })
   if (channel) {
     // Tác vụ mới bắt đầu: xóa log cũ của kênh (không lưu qua lần chạy trước).

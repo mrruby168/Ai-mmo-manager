@@ -137,7 +137,6 @@ export function RevenuePage(): React.JSX.Element {
                   <tr
                     key={row.projectId}
                     className="revenue-week-row"
-                    data-lock-allow="true"
                     onClick={() => openProject(row.projectId)}
                   >
                     <td>

@@ -3826,15 +3826,19 @@ select.field__control {
   flex: 0 0 auto;
 }
 
-/* ===== FIX 1b: khi AI đang chạy (khoá mù) vẫn cuộn được danh sách / Settings.
+/* ===== FIX 1b (v0.2.0 P6): tab bị AI khóa vẫn cuộn được bằng wheel.
    Wrapper bị pointer-events:none làm vùng cuộn bên trong không nhận wheel.
    Vùng cuộn nhận lại pointer-events, con của nó vẫn bị khoá nên không bấm được. ===== */
-.app--locked .project-page__list,
-.app--locked .settings-page__body {
+.tab-host--locked .project-page__list,
+.tab-host--locked .settings-page__body,
+.tab-host--locked .revenue-page__list,
+.tab-host--locked .dashboard-page {
   pointer-events: auto;
 }
-.app--locked .project-page__list > *,
-.app--locked .settings-page__body > * {
+.tab-host--locked .project-page__list > *,
+.tab-host--locked .settings-page__body > *,
+.tab-host--locked .revenue-page__list > *,
+.tab-host--locked .dashboard-page > * {
   pointer-events: none;
 }
 
@@ -4047,6 +4051,31 @@ select.field__control {
   .websearch-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* ===== v0.2.0 P6: khóa/làm mờ theo từng tab ===== */
+.tab-host {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.tab-host__page,
+.tab-host--locked {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.tab-host--locked {
+  opacity: 0.55;
+  pointer-events: none;
+}
+.tab-host__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
 }
 
 /* ===== v0.2.0 P2: lưới card hạng mục (Sales/MMO/AI Work) ===== */

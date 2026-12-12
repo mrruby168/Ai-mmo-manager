@@ -3,7 +3,7 @@ import type { ProjectCategory } from '@shared/constants'
 import { todayDateOnly } from '@shared/date-utils'
 import { DEFAULT_PROJECT_PAGE_SIZE } from '@shared/projectList'
 import type { ProjectListQuery, ProjectListResult, ProjectPageSize } from '@shared/projectList'
-import { CATEGORY_LABEL } from '@shared/tabs'
+import { CATEGORY_LABEL, categoryTab } from '@shared/tabs'
 import { Button } from '../../common/Button'
 import { EmptyState, ErrorBlock, LoadingBlock } from '../../common/EmptyState'
 import { Field, Select } from '../../common/Field'
@@ -23,7 +23,8 @@ const SEARCH_DEBOUNCE_MS = 250
 
 export function ProjectListPage({ category }: { category: ProjectCategory }): React.JSX.Element {
   const { dataVersion, refreshData, openProject } = useApp()
-  const { isAiBusy } = useLock()
+  const { isTabLocked } = useLock()
+  const tabLocked = isTabLocked(categoryTab(category))
   const { pushToast } = useToast()
 
   const [data, setData] = useState<ProjectListResult | null>(null)
@@ -152,13 +153,13 @@ export function ProjectListPage({ category }: { category: ProjectCategory }): Re
               <span className="page-header__subtitle">{data === null ? 'Đang tải…' : `${totalAll} hạng mục`}</span>
             </div>
             <div className="row">
-              <Button variant="secondary" onClick={() => setImportOpen(true)} disabled={isAiBusy}>
+              <Button variant="secondary" onClick={() => setImportOpen(true)} disabled={tabLocked}>
                 Nhập JSON
               </Button>
-              <Button variant="secondary" onClick={() => setExportOpen(true)} disabled={isAiBusy || totalAll === 0}>
+              <Button variant="secondary" onClick={() => setExportOpen(true)} disabled={totalAll === 0}>
                 Xuất…
               </Button>
-              <Button variant="primary" onClick={() => setFormOpen(true)} disabled={isAiBusy}>
+              <Button variant="primary" onClick={() => setFormOpen(true)} disabled={tabLocked}>
                 Thêm hạng mục
               </Button>
             </div>
@@ -177,7 +178,7 @@ export function ProjectListPage({ category }: { category: ProjectCategory }): Re
               title="Chưa có hạng mục nào"
               message="Thêm hạng mục đầu tiên."
               action={
-                <Button variant="primary" onClick={() => setFormOpen(true)} disabled={isAiBusy}>
+                <Button variant="primary" onClick={() => setFormOpen(true)} disabled={tabLocked}>
                   Thêm hạng mục
                 </Button>
               }

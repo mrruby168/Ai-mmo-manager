@@ -20,7 +20,6 @@ export function ExternalLink({
     <a
       href={url}
       className={className}
-      data-lock-allow="true"
       rel="noreferrer noopener"
       title={url}
       aria-label={ariaLabel}

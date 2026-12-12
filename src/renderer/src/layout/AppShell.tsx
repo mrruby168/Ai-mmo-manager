@@ -1,19 +1,14 @@
 import type { ReactNode } from 'react'
 import { useApp } from '../state/AppContext'
-import { useLock } from '../state/LockContext'
 import { useToast } from '../state/ToastContext'
-import { LockBanner } from './LockBanner'
 import { Sidebar } from './Sidebar'
 import { UpdateDialog } from './UpdateDialog'
 
 export function AppShell({ children }: { children: ReactNode }): React.JSX.Element {
-  const { isAiBusy } = useLock()
   const { route } = useApp()
   const { toasts, dismissToast } = useToast()
 
   const inDetail = Boolean(route.projectId)
-  // Logic khóa theo từng tab sẽ làm ở P6; hiện tại vẫn khóa mù toàn app khi AI chạy.
-  const blindLock = isAiBusy
   const fitPage =
     !inDetail &&
     (route.tab === 'dashboard' ||
@@ -24,10 +19,9 @@ export function AppShell({ children }: { children: ReactNode }): React.JSX.Eleme
       route.tab === 'settings')
 
   return (
-    <div className={`app-shell${blindLock ? ' app--locked' : ''}`}>
+    <div className="app-shell">
       <Sidebar />
       <div className="app-main">
-        <LockBanner />
         <main className={`app-content${fitPage ? ' app-content--fit' : ''}`}>
           <div className="app-content__inner">{children}</div>
         </main>

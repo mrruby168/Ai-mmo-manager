@@ -26,7 +26,7 @@ export function registerChatIpc(): void {
 
   registerHandler({
     channel: IPC.chatConfirm,
-    mutating: true,
+    // Không khóa ở guard: confirmChatAction tự chạy trong tác vụ AI với scopes theo payload.
     parse: (raw) => actionIdPayload.parse(raw),
     handler: (input) => confirmChatAction(input.actionId)
   })

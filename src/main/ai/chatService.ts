@@ -1,6 +1,6 @@
 import type { AiMessage } from './types'
 import { AiError } from './types'
-import type { ChatChoice, ChatReply } from '@shared/types'
+import type { ChatChoice, ChatReply, LockScope } from '@shared/types'
 import type { ProjectImportItem } from '@shared/schemas'
 import { getSettings, saveLastSelection } from '../services/settingsStore'
 import { buildChatChain } from './providerService'
@@ -18,6 +18,7 @@ import { logError, logInfo } from '../services/logger'
 import { broadcastToRenderers } from '../ipc/guard'
 import { EVENTS } from '@shared/ipc-channels'
 import { enrichWithLinks, parseChatProjectJson } from './chatAdd'
+import { pendingActionScopes } from './pendingScopes'
 import { buildAttachmentUserContent } from '@shared/chatAttachment'
 import type { ChatAttachmentInput } from '@shared/chatAttachment'
 
@@ -272,69 +273,100 @@ export interface ChatConfirmResult {
   ok: boolean
 }
 
+function broadcastConfirmChanged(scopes: LockScope[]): void {
+  broadcastToRenderers(EVENTS.dataChanged, { entity: 'projects' })
+  if (scopes.includes('revenue')) {
+    broadcastToRenderers(EVENTS.dataChanged, { entity: 'revenue' })
+  }
+  if (scopes.includes('dashboard')) {
+    broadcastToRenderers(EVENTS.dataChanged, { entity: 'dashboard' })
+  }
+}
+
 export async function confirmChatAction(actionId: string): Promise<ChatConfirmResult> {
   const record = peekPendingAction(actionId)
   if (!record) {
     return { ok: false, message: 'Hành động không tồn tại hoặc đã hết hạn (30 phút)' }
   }
 
-  return runAiTask('Xác nhận thao tác', 'confirm', async () => {
-    const fresh = peekPendingAction(actionId)
-    if (!fresh) {
-      return { ok: false, message: 'Hành động không tồn tại hoặc đã hết hạn (30 phút)' }
-    }
+  const scopes = pendingActionScopes(record.payload, (projectId) => repoGetProject(projectId)?.category ?? null)
 
-    const expectedIds = Object.keys(fresh.expectedRowVersions)
-    const mismatches: string[] = []
-    for (const id of expectedIds) {
-      const project = repoGetProject(id)
-      if (!project || project.rowVersion !== fresh.expectedRowVersions[id]) {
-        mismatches.push(project ? `${project.name} (đã thay đổi)` : `${id} (không tìm thấy)`)
+  const outcome = await runAiTask(
+    'Xác nhận thao tác',
+    'confirm',
+    async (): Promise<{ result: ChatConfirmResult; addedIds: string[] }> => {
+      const fresh = peekPendingAction(actionId)
+      if (!fresh) {
+        return { result: { ok: false, message: 'Hành động không tồn tại hoặc đã hết hạn (30 phút)' }, addedIds: [] }
       }
-    }
 
-    if (mismatches.length > 0) {
-      consumePendingAction(actionId)
-      return {
-        ok: false,
-        message: `${mismatches.map((name) => name).join(', ')} — hãy tải lại danh sách rồi yêu cầu lại`
-      }
-    }
-
-    const consumed = consumePendingAction(actionId)
-    const payload = consumed.payload
-    let message = ''
-
-    if (payload.type === 'add') {
-      const addResults = addProjects(payload.items, 'chat')
-      const addedIds = addResults.flatMap((result) => (result.project ? [result.project.id] : []))
-      message = buildAddMessage(addResults)
-      await fetchLogosBestEffort(addedIds)
-    } else if (payload.type === 'update') {
-      try {
-        const project = updateProjectWithChanges(payload.projectId, payload.changes, fresh.expectedRowVersions[payload.projectId])
-        message = `Đã cập nhật dự án ${project.name}`
-      } catch (error) {
-        return { ok: false, message: error instanceof Error ? error.message : 'Không cập nhật được dự án' }
-      }
-    } else {
-      const removed: string[] = []
-      const failed: string[] = []
-      for (const id of payload.projectIds) {
-        try {
-          const project = repoGetProject(id)
-          deleteProjectById(id)
-          removed.push(project ? project.name : id)
-        } catch (error) {
-          failed.push(error instanceof Error ? error.message : `${id}: lỗi không xác định`)
+      const expectedIds = Object.keys(fresh.expectedRowVersions)
+      const mismatches: string[] = []
+      for (const id of expectedIds) {
+        const project = repoGetProject(id)
+        if (!project || project.rowVersion !== fresh.expectedRowVersions[id]) {
+          mismatches.push(project ? `${project.name} (đã thay đổi)` : `${id} (không tìm thấy)`)
         }
       }
-      message = failed.length > 0 ? `Đã xóa ${removed.length} dự án, ${failed.length} lỗi: ${failed.join('; ')}` : `Đã xóa ${removed.length} dự án (${removed.join(', ')})`
-    }
 
-    broadcastToRenderers(EVENTS.dataChanged, { entity: 'projects' })
-    return { ok: true, message }
-  })
+      if (mismatches.length > 0) {
+        consumePendingAction(actionId)
+        return {
+          result: {
+            ok: false,
+            message: `${mismatches.map((name) => name).join(', ')} — hãy tải lại danh sách rồi yêu cầu lại`
+          },
+          addedIds: []
+        }
+      }
+
+      const consumed = consumePendingAction(actionId)
+      const payload = consumed.payload
+      let message = ''
+      let addedIds: string[] = []
+
+      if (payload.type === 'add') {
+        const addResults = addProjects(payload.items, 'chat')
+        addedIds = addResults.flatMap((result) => (result.project ? [result.project.id] : []))
+        message = buildAddMessage(addResults)
+      } else if (payload.type === 'update') {
+        try {
+          const project = updateProjectWithChanges(payload.projectId, payload.changes, fresh.expectedRowVersions[payload.projectId])
+          message = `Đã cập nhật dự án ${project.name}`
+        } catch (error) {
+          return {
+            result: { ok: false, message: error instanceof Error ? error.message : 'Không cập nhật được dự án' },
+            addedIds: []
+          }
+        }
+      } else {
+        const removed: string[] = []
+        const failed: string[] = []
+        for (const id of payload.projectIds) {
+          try {
+            const project = repoGetProject(id)
+            deleteProjectById(id)
+            removed.push(project ? project.name : id)
+          } catch (error) {
+            failed.push(error instanceof Error ? error.message : `${id}: lỗi không xác định`)
+          }
+        }
+        message = failed.length > 0 ? `Đã xóa ${removed.length} dự án, ${failed.length} lỗi: ${failed.join('; ')}` : `Đã xóa ${removed.length} dự án (${removed.join(', ')})`
+      }
+
+      return { result: { ok: true, message }, addedIds }
+    },
+    { scopes }
+  )
+
+  if (outcome.result.ok) {
+    // Tải logo chạy ngoài tác vụ khóa (có mạng, có thể vài giây); xong mới phát tín hiệu cập nhật.
+    if (outcome.addedIds.length > 0) {
+      await fetchLogosBestEffort(outcome.addedIds)
+    }
+    broadcastConfirmChanged(scopes)
+  }
+  return outcome.result
 }
 
 export function cancelChatAction(actionId: string): { canceled: boolean } {

@@ -25,7 +25,7 @@ export function ProjectCard({
   const host = websiteHost(project.website)
 
   return (
-    <article className="project-card" onClick={onOpen} data-lock-allow="true">
+    <article className="project-card" onClick={onOpen}>
       <div className="project-card__head">
         <ProjectLogo
           projectId={project.id}

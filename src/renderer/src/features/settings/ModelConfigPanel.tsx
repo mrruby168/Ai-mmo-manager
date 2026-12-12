@@ -11,7 +11,6 @@ import type { AiSettings, ModelChain, ProviderView } from '@shared/types'
 import { Listbox } from '../../common/Listbox'
 import type { ListboxOption } from '../../common/Listbox'
 import { ProviderLogo } from '../../common/ProviderLogo'
-import { useLock } from '../../state/LockContext'
 import { useToast } from '../../state/ToastContext'
 
 interface ModelConfigPanelProps {
@@ -28,7 +27,6 @@ const SLOT_LABELS = ['AI chính', 'AI dự phòng 1', 'AI dự phòng 2'] as con
  * `settings:setModelConfig` với payload `{ chain }`.
  */
 export function ModelConfigPanel({ ai, providers, onChanged }: ModelConfigPanelProps): React.JSX.Element {
-  const { isAiBusy } = useLock()
   const { pushToast } = useToast()
 
   const [chain, setChain] = useState<ModelChain>(ai.taskModels.chat)
@@ -40,7 +38,7 @@ export function ModelConfigPanel({ ai, providers, onChanged }: ModelConfigPanelP
   }, [ai.taskModels.chat])
 
   const choices = listModelChoices(providers)
-  const disabled = isAiBusy || saving || choices.length === 0
+  const disabled = saving || choices.length === 0
   const warnings = chainWarnings(chain, choices)
 
   async function save(nextChain: ModelChain): Promise<void> {
