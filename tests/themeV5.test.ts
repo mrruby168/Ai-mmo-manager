@@ -41,8 +41,7 @@ describe('v0.1.5: theme sáng/tối', () => {
       '--color-popup-bg',
       '--chat-panel-bg',
       '--chat-text',
-      '--gradient-app-bg',
-      '--gradient-news-card'
+      '--gradient-app-bg'
     ]) {
       expect(light.has(token), token).toBe(true)
     }

@@ -65,16 +65,6 @@
     linear-gradient(180deg, rgba(91, 141, 239, 0.08), rgba(91, 141, 239, 0.02) 46%, transparent 100%);
   --gradient-surface:
     linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0) 42%);
-  --gradient-news-card:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 40%),
-    linear-gradient(180deg, #151f34, #101828);
-  --gradient-news-logo:
-    linear-gradient(145deg, #26374f, #16233a);
-  --gradient-news-badge:
-    linear-gradient(180deg, rgba(248, 113, 113, 0.18), rgba(248, 113, 113, 0.05)),
-    linear-gradient(180deg, #241a22, #1a1319);
-  --color-news-card-border: rgba(122, 143, 181, 0.3);
-  --color-news-card-border-strong: rgba(230, 237, 247, 0.14);
   --scrollbar-thin-width: 6px;
 
   --space-1: 0.25rem;
@@ -168,13 +158,6 @@
     linear-gradient(180deg, #f7f9fd 0%, #f1f4fa 100%);
   --gradient-sidebar: linear-gradient(180deg, rgba(91, 141, 239, 0.06), transparent 60%);
   --gradient-surface: none;
-  --gradient-news-card: linear-gradient(180deg, #ffffff, #fbfcfe);
-  --gradient-news-logo: linear-gradient(145deg, #eef3fb, #e0e8f6);
-  --gradient-news-badge:
-    linear-gradient(180deg, rgba(214, 69, 69, 0.12), rgba(214, 69, 69, 0.04)),
-    linear-gradient(180deg, #fff5f5, #ffecec);
-  --color-news-card-border: rgba(15, 27, 51, 0.1);
-  --color-news-card-border-strong: rgba(15, 27, 51, 0.18);
 
   --shadow-raised: 0 8px 24px rgba(15, 27, 51, 0.1);
 }

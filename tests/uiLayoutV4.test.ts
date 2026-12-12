@@ -178,8 +178,7 @@ describe('U8: khoá overflow và giữ bảng màu nút', () => {
 
   it('tên/URL/nhãn dài tự xuống dòng', () => {
     expect(baseCss).toMatch(/\.definition-list dd[\s\S]*?overflow-wrap:\s*anywhere/)
-    expect(baseCss).toMatch(/\.scan-table__note\s*\{[^}]*overflow-wrap:\s*anywhere/)
-    expect(baseCss).toMatch(/\.pending-action__block\s*\{[^}]*overflow-wrap:\s*anywhere/)
+expect(baseCss).toMatch(/\.pending-action__block\s*\{[^}]*overflow-wrap:\s*anywhere/)
   })
 
   it('giữ text-clamp-2 và primary #5b8def', () => {
