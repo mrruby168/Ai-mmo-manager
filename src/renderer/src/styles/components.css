@@ -3881,6 +3881,137 @@ select.field__control {
   white-space: nowrap; /* "Chỉnh sửa" không bị xuống dòng ở cửa sổ hẹp */
 }
 
+/* ===== v0.2.0 P3: trang Doanh thu theo tuần (head cố định, danh sách cuộn) ===== */
+.revenue-page {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.revenue-page__head {
+  flex: 0 0 auto;
+}
+.revenue-page__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+.revenue-week-nav {
+  align-items: center;
+  gap: var(--space-2);
+}
+.revenue-week-nav__label {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.revenue-week-controls {
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+.revenue-week-table tfoot td {
+  font-weight: 600;
+  border-top: 1px solid var(--color-border-strong);
+}
+.revenue-week-row {
+  cursor: pointer;
+}
+.revenue-week-row:hover td {
+  background: var(--color-surface-raised);
+}
+.revenue-week-row__identity {
+  align-items: center;
+}
+.revenue-week-row__name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.revenue-week-row__category {
+  font-size: 0.8125rem;
+}
+
+/* ===== v0.2.0 P3: Dashboard (biểu đồ tuần + target) ===== */
+.dashboard-page {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-bottom: var(--space-4);
+}
+.revenue-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.revenue-chart__bar {
+  fill: var(--color-primary);
+}
+.revenue-chart__bar--current {
+  opacity: 0.45;
+}
+.revenue-chart__baseline {
+  stroke: var(--color-border-strong);
+  stroke-width: 1;
+}
+.revenue-chart__label,
+.revenue-chart__axis {
+  fill: var(--color-muted);
+  font-size: 11px;
+}
+.revenue-chart__note {
+  margin: var(--space-2) 0 0;
+  font-size: 0.8125rem;
+}
+.dashboard-targets__head {
+  align-items: center;
+}
+.dashboard-target {
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+.dashboard-target__head {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.dashboard-target__check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  cursor: pointer;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.dashboard-target__title--done {
+  color: var(--color-muted);
+  text-decoration: line-through;
+}
+.dashboard-target__actions {
+  margin-left: auto;
+}
+.dashboard-target__progress {
+  height: 0.5rem;
+  margin-top: var(--space-2);
+  overflow: hidden;
+  background: var(--color-border);
+  border-radius: 999px;
+}
+.dashboard-target__progress-bar {
+  height: 100%;
+  background: var(--color-primary);
+  border-radius: 999px;
+  transition: width var(--transition-fast);
+}
+.dashboard-target__values {
+  margin: var(--space-1) 0 0;
+  font-size: 0.8125rem;
+}
+
 /* ===== v0.2.0 P2: lưới card hạng mục (Sales/MMO/AI Work) ===== */
 .project-cards {
   display: grid;

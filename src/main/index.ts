@@ -10,6 +10,7 @@ import { registerAllIpc } from './ipc'
 import { initializeDataDirectory, getCurrentLayout, getDataFolderToOpen } from './services/dataPathService'
 import { getLockState } from './services/lockManager'
 import { createUpdateService } from './services/updateService'
+import { startRevenueWeekScheduler, stopRevenueWeekScheduler } from './services/revenueWeekScheduler'
 import { logError, logInfo } from './services/logger'
 import { logoMimeForPath, resolveLogoAbsolutePath } from './services/logoService'
 import { ensureThumb, setThumbResizer } from './services/logoThumb'
@@ -215,6 +216,7 @@ function bootstrap(): void {
   registerLogoProtocol()
   applyCsp()
   createWindow(updateService)
+  startRevenueWeekScheduler()
 }
 
 app.whenReady().then(() => {
@@ -234,5 +236,6 @@ app.on('window-all-closed', () => {
 })
 
 app.on('will-quit', () => {
+  stopRevenueWeekScheduler()
   closeDatabase()
 })

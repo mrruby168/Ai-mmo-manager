@@ -1,7 +1,6 @@
 import { z } from 'zod'
 import {
   AI_MODES,
-  CLAIM_STATUSES,
   COST_TYPES,
   FONT_SIZE_RANGE,
   FONT_WEIGHT_RANGE,
@@ -10,7 +9,6 @@ import {
   PROJECT_CATEGORIES,
   PROJECT_STATUSES,
   PROVIDER_TYPES,
-  REWARD_KINDS,
   RISK_LEVELS,
   SAFE_FONT_FAMILIES,
   VERIFICATION_STATES
@@ -258,39 +256,6 @@ export const targetInputSchema = z.object({
   sortOrder: z.number().int().optional()
 })
 
-export const revenueInputSchema = z
-  .object({
-    projectId: z.string().max(64).nullable(),
-    projectNameSnapshot: z.string().trim().min(1).max(200),
-    rewardKind: z.enum(REWARD_KINDS),
-    rewardSymbol: z.string().trim().min(1).max(20),
-    estimatedAmount: z.number().min(0).nullable().optional(),
-    estimatedUsd: z.number().min(0).nullable().optional(),
-    receivedAmount: z.number().min(0).nullable().optional(),
-    receivedUsd: z.number().min(0).nullable().optional(),
-    receivedAt: dateOnly.nullable().optional(),
-    claimStatus: z.enum(CLAIM_STATUSES).optional(),
-    participationCostUsd: z.number().min(0).optional(),
-    txFeeUsd: z.number().min(0).optional(),
-    txHash: z.string().max(200).nullable().optional(),
-    evidenceNote: z.string().max(2000).nullable().optional(),
-    evidenceFile: z.string().max(500).nullable().optional(),
-    note: z.string().max(5000).optional()
-  })
-  .superRefine((value, ctx) => {
-    if (
-      value.claimStatus === 'claimed' &&
-      value.rewardKind !== 'points' &&
-      (value.receivedAmount === null || value.receivedAmount === undefined)
-    ) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['receivedAmount'],
-        message: 'Khoản đã nhận phải có số lượng thực nhận'
-      })
-    }
-  })
-
 export type ProjectImport = z.infer<typeof projectImportSchema>
 export type ProjectImportItem = z.infer<typeof projectImportItemSchema>
 export type ScanResultInput = z.infer<typeof scanResultSchema>
@@ -299,6 +264,5 @@ export type NewsResultInput = z.infer<typeof newsResultSchema>
 export type NewsItemInput = z.infer<typeof newsItemSchema>
 export type NewsManualInput = z.infer<typeof newsManualInputSchema>
 export type AiConfigImport = z.infer<typeof aiConfigImportSchema>
-export type RevenueInput = z.infer<typeof revenueInputSchema>
 export type StepInput = z.infer<typeof stepInputSchema>
 export type TargetInput = z.infer<typeof targetInputSchema>

@@ -3,7 +3,6 @@ import {
   aiConfigImportSchema,
   newsResultSchema,
   projectImportSchema,
-  revenueInputSchema,
   scanResultSchema,
   stepInputSchema,
   targetInputSchema
@@ -205,30 +204,5 @@ describe('ai config import schema', () => {
       ]
     })
     expect(result.success).toBe(true)
-  })
-})
-
-describe('revenue input schema', () => {
-  it('requires received amount for claimed non-point entries', () => {
-    expect(
-      revenueInputSchema.safeParse({
-        projectId: 'PRJ-001',
-        projectNameSnapshot: 'Demo',
-        rewardKind: 'token',
-        rewardSymbol: 'ABC',
-        claimStatus: 'claimed'
-      }).success
-    ).toBe(false)
-
-    expect(
-      revenueInputSchema.safeParse({
-        projectId: 'PRJ-001',
-        projectNameSnapshot: 'Demo',
-        rewardKind: 'points',
-        rewardSymbol: 'points',
-        claimStatus: 'claimed',
-        receivedAmount: 100
-      }).success
-    ).toBe(true)
   })
 })

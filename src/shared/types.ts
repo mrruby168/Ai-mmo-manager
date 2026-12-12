@@ -1,6 +1,5 @@
 import type {
   AiMode,
-  ClaimStatus,
   CostType,
   MilestoneKind,
   NewsKind,
@@ -8,7 +7,6 @@ import type {
   ProjectOrigin,
   ProjectStatus,
   ProviderType,
-  RewardKind,
   RiskLevel,
   VerificationState,
   WebSearchProvider
@@ -126,47 +124,6 @@ export interface DashboardData {
   weeks: Array<{ weekStart: string; weekEnd: string; totalUsd: number }>
   currentWeek: { weekStart: string; totalUsd: number }
   targets: DashboardTarget[]
-}
-
-export interface RevenueEntry {
-  id: number
-  projectId: string | null
-  projectNameSnapshot: string
-  rewardKind: RewardKind
-  rewardSymbol: string
-  estimatedAmount: number | null
-  estimatedUsd: number | null
-  receivedAmount: number | null
-  receivedUsd: number | null
-  receivedAt: string | null
-  claimStatus: ClaimStatus
-  participationCostUsd: number
-  txFeeUsd: number
-  txHash: string | null
-  evidenceNote: string | null
-  evidenceFile: string | null
-  note: string
-  createdAt: string
-  updatedAt: string
-}
-
-export interface RevenueEntryInput {
-  projectId: string | null
-  projectNameSnapshot: string
-  rewardKind: RewardKind
-  rewardSymbol: string
-  estimatedAmount?: number | null
-  estimatedUsd?: number | null
-  receivedAmount?: number | null
-  receivedUsd?: number | null
-  receivedAt?: string | null
-  claimStatus?: ClaimStatus
-  participationCostUsd?: number
-  txFeeUsd?: number
-  txHash?: string | null
-  evidenceNote?: string | null
-  evidenceFile?: string | null
-  note?: string
 }
 
 export interface NewsItem {
@@ -570,14 +527,6 @@ export interface RendererApi {
       }
     ): Promise<IpcResult<DashboardTarget>>
     deleteTarget(id: number): Promise<IpcResult<{ id: number }>>
-  }
-  revenue: {
-    list(projectId?: string): Promise<IpcResult<RevenueEntry[]>>
-    get(id: number): Promise<IpcResult<RevenueEntry | null>>
-    summary(): Promise<IpcResult<import('./revenue-calc').RevenueTotals>>
-    save(input: unknown, id?: number): Promise<IpcResult<RevenueEntry>>
-    remove(id: number): Promise<IpcResult<{ id: number }>>
-    attachEvidence(payload: { revenueId: number }): Promise<IpcResult<{ fileName: string | null }>>
   }
   news: {
     list(): Promise<IpcResult<NewsSnapshot>>

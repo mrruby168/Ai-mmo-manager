@@ -103,23 +103,6 @@ export const projectsExportPayload = z.object({
   chooseLocation: z.boolean().optional()
 })
 
-/* ---------- revenue ---------- */
-
-export const revenueListPayload = z
-  .object({ projectId: z.string().trim().min(1).max(64).optional() })
-  .optional()
-
-export const revenueGetPayload = z.object({ id: z.number().int().positive() })
-
-export const revenueSavePayload = z.object({
-  input: z.unknown(),
-  id: z.number().int().positive().optional()
-})
-
-export const revenueDeletePayload = z.object({ id: z.number().int().positive() })
-
-export const revenueAttachEvidencePayload = z.object({ revenueId: z.number().int().positive() })
-
 /* ---------- project steps / revenue weeks / dashboard (v0.2.0) ---------- */
 
 export const stepsListPayload = z.object({ projectId: z.string().trim().min(1).max(64) })

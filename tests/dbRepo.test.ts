@@ -1,8 +1,7 @@
 import { afterAll, describe, expect, it } from 'vitest'
 import { closeDatabase, getDatabase, openDatabase, withTransaction } from '../src/main/db/connection'
-import { allocateProjectId, deleteProject, getProject, insertProject, listProjects, updateProject } from '../src/main/db/projectsRepo'
+import { allocateProjectId, getProject, insertProject, listProjects, updateProject } from '../src/main/db/projectsRepo'
 import type { ProjectRecord } from '../src/main/db/projectsRepo'
-import { deleteRevenue, insertRevenue, listRevenue } from '../src/main/db/revenueRepo'
 import { getLastNewsFetchAt, insertNews, listNews, setLastNewsCheckedAt, toggleNewsTodo } from '../src/main/db/newsRepo'
 import { getScanLatest, saveScanLatest } from '../src/main/db/scanRepo'
 
@@ -117,37 +116,7 @@ describe('projects repo', () => {
   })
 })
 
-describe('revenue and news repos', () => {
-  it('keeps revenue snapshots when the project is deleted', () => {
-    insertProject(buildProject({ id: 'PRJ-201', nameKey: 'demo 201' }))
-    const revenueId = insertRevenue({
-      projectId: 'PRJ-201',
-      projectNameSnapshot: 'Demo Project',
-      rewardKind: 'cash',
-      rewardSymbol: 'USD',
-      estimatedAmount: null,
-      estimatedUsd: null,
-      receivedAmount: 10,
-      receivedUsd: 10,
-      receivedAt: '2026-11-05',
-      claimStatus: 'claimed',
-      participationCostUsd: 0,
-      txFeeUsd: 0,
-      txHash: null,
-      evidenceNote: null,
-      evidenceFile: null,
-      note: '',
-      createdAt: '2026-11-05T00:00:00.000Z',
-      updatedAt: '2026-11-05T00:00:00.000Z'
-    })
-
-    expect(deleteProject('PRJ-201')).toBe(true)
-    const [entry] = listRevenue()
-    expect(entry?.id).toBe(revenueId)
-    expect(entry?.projectId).toBeNull()
-    expect(deleteRevenue(revenueId)).toBe(true)
-  })
-
+describe('news repo', () => {
   it('deduplicates news and toggles todo state', () => {
     insertProject(buildProject({ id: 'PRJ-301', nameKey: 'demo 301' }))
     const record = {

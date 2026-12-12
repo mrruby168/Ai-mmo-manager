@@ -3,7 +3,7 @@ import { EmptyState } from './common/EmptyState'
 import { SettingsPage } from './features/settings/SettingsPage'
 import { ChatPanel } from './features/chat/ChatPanel'
 import { RevenuePage } from './features/revenue/RevenuePage'
-import { RevenueDetailPage } from './features/revenue/RevenueDetailPage'
+import { DashboardPage } from './features/dashboard/DashboardPage'
 import { ProjectDetailPage } from './features/projects/ProjectDetailPage'
 import { ProjectListPage } from './features/projects/ProjectListPage'
 import { AppShell } from './layout/AppShell'
@@ -25,20 +25,10 @@ function Router(): React.JSX.Element {
     )
   }
 
-  if (route.revenueId !== null && route.revenueId !== undefined) {
-    return (
-      <>
-        <RevenueDetailPage revenueId={route.revenueId} />
-        <ChatPanel />
-      </>
-    )
-  }
-
   const page = ((): React.JSX.Element => {
     switch (route.tab) {
       case 'dashboard':
-        // Khung tạm ở P2; trang Dashboard đầy đủ làm ở P3.
-        return <EmptyState title="Dashboard" message="Chưa có nội dung." />
+        return <DashboardPage />
       case 'sales':
       case 'mmo':
       case 'ai_work':

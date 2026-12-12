@@ -46,14 +46,6 @@ const api: RendererApi = {
     updateTarget: (id, input) => invoke(IPC.dashboardUpdateTarget, { id, input }),
     deleteTarget: (id) => invoke(IPC.dashboardDeleteTarget, { id })
   },
-  revenue: {
-    list: (projectId) => invoke(IPC.revenueList, projectId ? { projectId } : {}),
-    get: (id) => invoke(IPC.revenueGet, { id }),
-    summary: () => invoke(IPC.revenueSummary),
-    save: (input, id) => invoke(IPC.revenueSave, id === undefined ? { input } : { input, id }),
-    remove: (id) => invoke(IPC.revenueDelete, { id }),
-    attachEvidence: (payload) => invoke(IPC.revenueAttachEvidence, payload)
-  },
   news: {
     list: () => invoke(IPC.newsList),
     deadlines: () => invoke(IPC.newsDeadlines),

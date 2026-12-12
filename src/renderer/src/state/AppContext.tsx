@@ -8,7 +8,6 @@ export type { TabId } from '@shared/tabs'
 export interface AppRoute {
   tab: TabId
   projectId: string | null
-  revenueId: number | null
 }
 
 interface AppContextValue {
@@ -19,14 +18,12 @@ interface AppContextValue {
   navigateTab: (tab: TabId) => void
   openProject: (projectId: string) => void
   closeProject: () => void
-  openRevenue: (revenueId: number) => void
-  closeRevenue: () => void
   refreshData: () => void
 }
 
 const AppContext = createContext<AppContextValue | null>(null)
 
-const initialRoute: AppRoute = { tab: 'dashboard', projectId: null, revenueId: null }
+const initialRoute: AppRoute = { tab: 'dashboard', projectId: null }
 
 export function AppProvider({ children }: { children: ReactNode }): React.JSX.Element {
   const [route, setRoute] = useState<AppRoute>(initialRoute)
@@ -58,23 +55,15 @@ export function AppProvider({ children }: { children: ReactNode }): React.JSX.El
   }, [dataVersion])
 
   const navigateTab = useCallback((tab: TabId) => {
-    setRoute({ tab, projectId: null, revenueId: null })
+    setRoute({ tab, projectId: null })
   }, [])
 
   const openProject = useCallback((projectId: string) => {
-    setRoute((current) => ({ ...current, projectId, revenueId: null }))
+    setRoute((current) => ({ ...current, projectId }))
   }, [])
 
   const closeProject = useCallback(() => {
     setRoute((current) => ({ ...current, projectId: null }))
-  }, [])
-
-  const openRevenue = useCallback((revenueId: number) => {
-    setRoute((current) => ({ ...current, revenueId }))
-  }, [])
-
-  const closeRevenue = useCallback(() => {
-    setRoute((current) => ({ ...current, revenueId: null }))
   }, [])
 
   const value = useMemo<AppContextValue>(
@@ -86,11 +75,9 @@ export function AppProvider({ children }: { children: ReactNode }): React.JSX.El
       navigateTab,
       openProject,
       closeProject,
-      openRevenue,
-      closeRevenue,
       refreshData
     }),
-    [route, dataVersion, aiMode, navigateTab, openProject, closeProject, openRevenue, closeRevenue, refreshData]
+    [route, dataVersion, aiMode, navigateTab, openProject, closeProject, refreshData]
   )
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>

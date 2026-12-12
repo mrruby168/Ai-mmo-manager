@@ -13,12 +13,6 @@ export type VerificationState = (typeof VERIFICATION_STATES)[number]
 export const PROJECT_ORIGINS = ['manual', 'scan', 'chat', 'import'] as const
 export type ProjectOrigin = (typeof PROJECT_ORIGINS)[number]
 
-export const REWARD_KINDS = ['cash', 'token', 'points'] as const
-export type RewardKind = (typeof REWARD_KINDS)[number]
-
-export const CLAIM_STATUSES = ['pending', 'claimable', 'claimed'] as const
-export type ClaimStatus = (typeof CLAIM_STATUSES)[number]
-
 export const NEWS_KINDS = ['important', 'todo'] as const
 export type NewsKind = (typeof NEWS_KINDS)[number]
 

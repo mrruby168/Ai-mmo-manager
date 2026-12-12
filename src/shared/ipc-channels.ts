@@ -9,13 +9,6 @@ export const IPC = {
   projectsImport: 'projects:import',
   projectsExport: 'projects:export',
 
-  revenueList: 'revenue:list',
-  revenueGet: 'revenue:get',
-  revenueSummary: 'revenue:summary',
-  revenueSave: 'revenue:save',
-  revenueDelete: 'revenue:delete',
-  revenueAttachEvidence: 'revenue:attachEvidence',
-
   stepsList: 'steps:list',
   stepsCreate: 'steps:create',
   stepsUpdate: 'steps:update',

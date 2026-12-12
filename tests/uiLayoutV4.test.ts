@@ -10,7 +10,7 @@ const TOKENS = join(SRC, 'styles', 'tokens.css')
 const PROJECT_CARD = join(SRC, 'features', 'projects', 'ProjectCard.tsx')
 const PROJECT_DETAIL = join(SRC, 'features', 'projects', 'ProjectDetailPage.tsx')
 const REVENUE_PAGE = join(SRC, 'features', 'revenue', 'RevenuePage.tsx')
-const REVENUE_DETAIL = join(SRC, 'features', 'revenue', 'RevenueDetailPage.tsx')
+const DASHBOARD_PAGE = join(SRC, 'features', 'dashboard', 'DashboardPage.tsx')
 const SETTINGS_PAGE = join(SRC, 'features', 'settings', 'SettingsPage.tsx')
 const AI_MODE_PANEL = join(SRC, 'features', 'settings', 'AiModePanel.tsx')
 const CHAT_PANEL = join(SRC, 'features', 'chat', 'ChatPanel.tsx')
@@ -81,33 +81,35 @@ describe('U4: Project Detail chia vùng và cuộn nội dung dài', () => {
   })
 })
 
-describe('U5: Revenue nổi bật số tiền và không ẩn dữ liệu', () => {
+describe('U5 (v0.2.0): trang Doanh thu tuần và Dashboard', () => {
   const page = readSource(REVENUE_PAGE)
-  const detail = readSource(REVENUE_DETAIL)
+  const dashboard = readSource(DASHBOARD_PAGE)
 
-  it('màu trạng thái cho đang chờ và chi phí', () => {
-    expect(page).toContain('summary-card__value summary-card__value--warning')
-    expect(page).toContain('summary-card__value summary-card__value--cost')
-    expect(baseCss).toMatch(/\.summary-card__value--warning\s*\{[^}]*color:\s*var\(--color-warning\)/)
-    expect(baseCss).toMatch(/\.summary-card__value--cost\s*\{[^}]*color:\s*var\(--color-error\)/)
-    expect(baseCss).toMatch(/\.summary-card__value\s*\{[^}]*font-size:\s*1\.5rem/)
+  it('bảng doanh thu đúng 3 cột Tên hạng mục | Doanh thu | Tổng', () => {
+    expect(page).toContain('<th>Tên hạng mục</th>')
+    expect(page).toContain('<th>Doanh thu</th>')
+    expect(page).toContain('<th>Tổng</th>')
+    expect(page).toContain('window.api.revenueWeeks.get')
   })
 
-  it('hàng doanh thu không ẩn cột khi hẹp', () => {
-    expect(css).toMatch(/@media \(max-width: 1100px\)[\s\S]*?\.revenue-row\s*\{[^}]*'details details'/)
-    const narrow = css.slice(css.indexOf('.revenue-row__details'))
-    expect(narrow.slice(0, 200)).not.toContain('display: none')
+  it('có chuyển tuần, chip Tuần này, công tắc hạng mục bằng 0 và trạng thái trống', () => {
+    expect(page).toContain('Tuần này')
+    expect(page).toContain('Hiện cả hạng mục bằng 0')
+    expect(page).toContain('Chưa có doanh thu trong tuần này')
+    expect(page).toContain('aria-label="Tuần trước"')
+    expect(page).toContain('aria-label="Tuần sau"')
   })
 
-  it('Revenue Detail đặt lãi thực tế lên đầu, 2 cột, 1 cột dưới 900px', () => {
-    expect(detail.indexOf('revenue-detail__profit')).toBeLessThan(detail.indexOf('revenue-detail-grid'))
-    expect(css).toMatch(/\.revenue-detail-grid\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) minmax\(0, 1fr\)/)
-    expect(css).toMatch(/@media \(max-width: 900px\)[\s\S]*?\.revenue-detail-grid\s*\{[^}]*grid-template-columns:\s*1fr/)
+  it('khung danh sách doanh thu cuộn riêng như trang dự án', () => {
+    expect(baseCss).toMatch(/\.revenue-page__list\s*\{[^}]*overflow-y:\s*auto/)
+    expect(page).toContain('revenue-page__list')
   })
 
-  it('Tx Hash dài tự xuống dòng', () => {
-    expect(detail).toContain('mono revenue-detail__tx')
-    expect(baseCss).toMatch(/\.revenue-detail__tx\s*\{[^}]*overflow-wrap:\s*anywhere/)
+  it('Dashboard có biểu đồ tuần và card Target quan trọng', () => {
+    expect(dashboard).toContain('Doanh thu theo tuần')
+    expect(dashboard).toContain('Target quan trọng')
+    expect(dashboard).toContain('RevenueBarChart')
+    expect(baseCss).toMatch(/\.revenue-chart__bar\s*\{[^}]*fill:\s*var\(--color-primary\)/)
   })
 })
 

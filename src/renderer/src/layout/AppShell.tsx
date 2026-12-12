@@ -11,11 +11,17 @@ export function AppShell({ children }: { children: ReactNode }): React.JSX.Eleme
   const { route } = useApp()
   const { toasts, dismissToast } = useToast()
 
-  const inDetail = Boolean(route.projectId) || (route.revenueId !== null && route.revenueId !== undefined)
+  const inDetail = Boolean(route.projectId)
   // Logic khóa theo từng tab sẽ làm ở P6; hiện tại vẫn khóa mù toàn app khi AI chạy.
   const blindLock = isAiBusy
   const fitPage =
-    !inDetail && (route.tab === 'sales' || route.tab === 'mmo' || route.tab === 'ai_work' || route.tab === 'settings')
+    !inDetail &&
+    (route.tab === 'dashboard' ||
+      route.tab === 'sales' ||
+      route.tab === 'mmo' ||
+      route.tab === 'ai_work' ||
+      route.tab === 'revenue' ||
+      route.tab === 'settings')
 
   return (
     <div className={`app-shell${blindLock ? ' app--locked' : ''}`}>

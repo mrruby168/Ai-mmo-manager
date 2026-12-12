@@ -9,7 +9,6 @@ import { registerSettingsIpc } from './settingsIpc'
 import { registerScanIpc } from './scanIpc'
 import { registerUpdateIpc } from './updateIpc'
 import { registerNewsIpc } from './newsIpc'
-import { registerRevenueIpc } from './revenueIpc'
 import { registerChatIpc } from './chatIpc'
 import { registerAiIpc } from './aiIpc'
 import { registerStepsIpc } from './stepsIpc'
@@ -20,7 +19,6 @@ export function registerAllIpc(updateService: UpdateService | null = null): void
   registerSettingsIpc()
   registerScanIpc()
   registerNewsIpc()
-  registerRevenueIpc()
   registerStepsIpc()
   registerDashboardIpc()
   registerChatIpc()
