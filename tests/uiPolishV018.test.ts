@@ -26,8 +26,11 @@ describe('v0.1.8: Settings cố định thanh tab, card AI Mode gọn', () => {
     expect(page).toContain('settings-panel--${section}')
   })
 
-  it('AppShell dùng khung fit cho event_mmo, airdrop và settings', () => {
-    expect(shell).toMatch(/fitPage\s*=[^\n]*event_mmo[^\n]*airdrop[^\n]*settings/)
+  it('AppShell dùng khung fit cho sales, mmo, ai_work và settings', () => {
+    expect(shell).toContain("route.tab === 'sales'")
+    expect(shell).toContain("route.tab === 'mmo'")
+    expect(shell).toContain("route.tab === 'ai_work'")
+    expect(shell).toContain("route.tab === 'settings'")
   })
 
   it('CSS: body Settings cuộn, head không co, card không bị ép co', () => {

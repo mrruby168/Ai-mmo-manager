@@ -7,7 +7,7 @@ const SRC = join(ROOT, 'src', 'renderer', 'src')
 const COMPONENTS = join(SRC, 'styles', 'components.css')
 const BASE_CSS = join(SRC, 'styles', 'base.css')
 const TOKENS = join(SRC, 'styles', 'tokens.css')
-const PROJECT_ROW = join(SRC, 'features', 'projects', 'ProjectRow.tsx')
+const PROJECT_CARD = join(SRC, 'features', 'projects', 'ProjectCard.tsx')
 const PROJECT_DETAIL = join(SRC, 'features', 'projects', 'ProjectDetailPage.tsx')
 const REVENUE_PAGE = join(SRC, 'features', 'revenue', 'RevenuePage.tsx')
 const REVENUE_DETAIL = join(SRC, 'features', 'revenue', 'RevenueDetailPage.tsx')
@@ -23,48 +23,48 @@ const css = readSource(COMPONENTS)
 /** Bỏ khối @media để chỉ xét rule gốc. */
 const baseCss = css.replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/gu, '')
 
-describe('U3: hàng dự án không ẩn dữ liệu khi cửa sổ hẹp', () => {
-  const row = readSource(PROJECT_ROW)
+describe('U3 (v0.2.0): lưới card hạng mục không ẩn dữ liệu khi cửa sổ hẹp', () => {
+  const card = readSource(PROJECT_CARD)
 
-  it('hàng dự án dùng grid-area cho 2 hàng', () => {
-    expect(baseCss).toMatch(/\.project-row\s*\{[^}]*grid-template-areas:/)
-    expect(baseCss).toMatch(/\.project-row__identity\s*\{[^}]*grid-area:\s*id/)
-    expect(baseCss).toMatch(/\.project-row__task\s*\{[^}]*grid-area:\s*task/)
-    expect(baseCss).toMatch(/\.project-row__deadline\s*\{[^}]*grid-area:\s*dl/)
-    expect(baseCss).toMatch(/\.project-row__status\s*\{[^}]*grid-area:\s*st/)
-    expect(baseCss).toMatch(/\.project-row__cost\s*\{[^}]*grid-area:\s*cost/)
+  it('lưới card dùng auto-fill minmax(280px, 1fr)', () => {
+    expect(baseCss).toMatch(/\.project-cards\s*\{[^}]*display:\s*grid/)
+    expect(baseCss).toMatch(/\.project-cards\s*\{[^}]*repeat\(auto-fill, minmax\(280px, 1fr\)\)/)
+    expect(baseCss).toMatch(/\.project-card\s*\{[^}]*cursor:\s*pointer/)
   })
 
-  it('media query 1100px không còn display: none', () => {
-    const narrow = css.slice(css.indexOf('@media (max-width: 1100px)'))
-    const block = narrow.slice(0, narrow.indexOf('}\n\n') + 2)
-    expect(block).not.toContain('display: none')
-    expect(block).toContain("'task task cost'")
+  it('card hiện logo, tên, link web và bước mới nhất', () => {
+    expect(card).toContain('ProjectLogo')
+    expect(card).toContain('project-card__name text-clamp-2')
+    expect(card).toContain('ExternalLink')
+    expect(card).toContain('Tiến trình')
+    expect(card).toContain('latestStep')
+    expect(card).toContain('Chưa có bước nào')
+    expect(card).toContain('Xem chi tiết')
   })
 
-  it('chi phí căn phải và dùng số đều', () => {
-    expect(baseCss).toMatch(/\.project-row__cost\s*\{[^}]*font-variant-numeric:\s*tabular-nums/)
-    expect(baseCss).toMatch(/\.project-row__cost\s*\{[^}]*text-align:\s*right/)
-  })
-
-  it('hàng dự án cao 4.75rem và tên/mô tả tối đa 2 dòng', () => {
-    expect(baseCss).toMatch(/\.project-row\s*\{[^}]*min-height:\s*4\.75rem/)
-    expect(row).toContain('project-row__name text-clamp-2')
-    expect(row).toContain('project-row__task text-clamp-2')
-    expect(row).toContain('project-row__status')
+  it('tên và tiến trình tối đa 2 dòng', () => {
+    expect(card).toContain('text-clamp-2')
+    expect(baseCss).toMatch(/\.project-card__progress p\s*\{[^}]*overflow-wrap:\s*anywhere/)
   })
 })
 
 describe('U4: Project Detail chia vùng và cuộn nội dung dài', () => {
   const detail = readSource(PROJECT_DETAIL)
 
-  it('dùng lưới project-detail với 4 vùng', () => {
+  it('các khối theo đúng thứ tự: nền tảng, ghi chú, doanh thu, các bước, thông tin khác', () => {
     expect(detail).toContain('className="project-detail"')
-    expect(detail).toContain('project-detail__info')
-    expect(detail).toContain('project-detail__tasks')
-    expect(detail).toContain('project-detail__notes')
-    expect(baseCss).toMatch(/\.project-detail\s*\{[^}]*display:\s*grid/)
-    expect(css).toMatch(/@media \(min-width: 1100px\)[\s\S]*?\.project-detail\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) minmax\(0, 1fr\)/)
+    const platform = detail.indexOf('Thông tin nền tảng')
+    const notes = detail.indexOf('<h2>Ghi chú</h2>')
+    const revenue = detail.indexOf('<h2>Doanh thu</h2>')
+    const steps = detail.indexOf('<h2>Các bước</h2>')
+    const other = detail.indexOf('Thông tin khác')
+    expect(platform).toBeGreaterThan(-1)
+    expect(notes).toBeGreaterThan(platform)
+    expect(revenue).toBeGreaterThan(notes)
+    expect(steps).toBeGreaterThan(revenue)
+    expect(other).toBeGreaterThan(steps)
+    expect(detail).toContain('StepList')
+    expect(baseCss).toMatch(/\.project-detail\s*\{[^}]*display:\s*flex/)
   })
 
   it('nhiệm vụ và ghi chú cuộn riêng, URL dài xuống dòng', () => {
@@ -74,11 +74,10 @@ describe('U4: Project Detail chia vùng và cuộn nội dung dài', () => {
     expect(baseCss).toMatch(/\.project-detail__notes-input\s*\{[^}]*max-height:\s*18rem/)
   })
 
-  it('trạng thái nằm trong vùng thông tin dự án', () => {
-    const infoStart = detail.indexOf('project-detail__info')
-    const tasksStart = detail.indexOf('project-detail__tasks')
-    expect(detail.indexOf('aria-label="Trạng thái dự án"')).toBeGreaterThan(infoStart)
-    expect(detail.indexOf('aria-label="Trạng thái dự án"')).toBeLessThan(tasksStart)
+  it('trạng thái nằm trong khối Thông tin khác', () => {
+    const otherStart = detail.indexOf('Thông tin khác')
+    const statusAt = detail.indexOf('aria-label="Trạng thái hạng mục"')
+    expect(statusAt).toBeGreaterThan(otherStart)
   })
 })
 

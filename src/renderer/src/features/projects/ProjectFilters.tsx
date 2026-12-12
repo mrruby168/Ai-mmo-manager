@@ -1,4 +1,4 @@
-import { Field, SearchInput, Select } from '../../common/Field'
+import { SearchInput } from '../../common/Field'
 import type { DeadlineTone } from '@shared/date-utils'
 import { daysRemaining, getDeadlineInfo } from '@shared/date-utils'
 import { normalizeNameKey } from '@shared/normalize'
@@ -21,29 +21,6 @@ export const emptyFilters: ProjectFilterState = {
   cost: 'all',
   deadline: 'all'
 }
-
-const STATUS_OPTIONS: Array<{ value: ProjectStatus | 'all'; label: string }> = [
-  { value: 'all', label: 'Tất cả trạng thái' },
-  { value: 'not_joined', label: 'Chưa tham gia' },
-  { value: 'in_progress', label: 'Đang thực hiện' },
-  { value: 'completed', label: 'Hoàn thành' }
-]
-
-const COST_OPTIONS: Array<{ value: CostFilter; label: string }> = [
-  { value: 'all', label: 'Tất cả chi phí' },
-  { value: 'free', label: 'FREE' },
-  { value: 'paid', label: 'Có phí' },
-  { value: 'unverified', label: 'Chưa xác minh' }
-]
-
-const DEADLINE_OPTIONS: Array<{ value: DeadlineFilter; label: string }> = [
-  { value: 'all', label: 'Tất cả deadline' },
-  { value: 'soon3', label: 'Còn ≤ 3 ngày' },
-  { value: 'soon7', label: 'Còn ≤ 7 ngày' },
-  { value: 'active', label: 'Còn hạn' },
-  { value: 'expired', label: 'Đã qua hạn' },
-  { value: 'none', label: 'Không có deadline' }
-]
 
 function matchesDeadline(project: Project, filter: DeadlineFilter, today: string): boolean {
   if (filter === 'all') {
@@ -116,60 +93,20 @@ export function deadlineToneFor(project: Project, today: string): DeadlineTone {
 
 export function ProjectFilters({
   filters,
-  onChange,
-  disabled
+  onChange
 }: {
   filters: ProjectFilterState
   onChange: (filters: ProjectFilterState) => void
-  disabled?: boolean
 }): React.JSX.Element {
+  // v0.2.0: chỉ còn ô tìm kiếm (trạng thái/chi phí/deadline luôn gửi 'all' — xem ProjectListPage).
   return (
     <div className="toolbar toolbar--projects">
       <SearchInput
         value={filters.search}
         onChange={(search) => onChange({ ...filters, search })}
-        placeholder="Tìm theo tên dự án…"
-        label="Tìm kiếm dự án"
+        placeholder="Tìm theo tên hạng mục…"
+        label="Tìm kiếm hạng mục"
       />
-      <Field label="Trạng thái">
-        <Select
-          value={filters.status}
-          disabled={disabled}
-          onChange={(event) => onChange({ ...filters, status: event.target.value as ProjectStatus | 'all' })}
-        >
-          {STATUS_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </Select>
-      </Field>
-      <Field label="Chi phí">
-        <Select
-          value={filters.cost}
-          disabled={disabled}
-          onChange={(event) => onChange({ ...filters, cost: event.target.value as CostFilter })}
-        >
-          {COST_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </Select>
-      </Field>
-      <Field label="Deadline">
-        <Select
-          value={filters.deadline}
-          disabled={disabled}
-          onChange={(event) => onChange({ ...filters, deadline: event.target.value as DeadlineFilter })}
-        >
-          {DEADLINE_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </Select>
-      </Field>
     </div>
   )
 }

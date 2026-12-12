@@ -101,10 +101,10 @@ describe('v0.1.4: badge "có tin mới" sống trong bộ nhớ', () => {
     expect(news).toContain('useNewsBadge')
   })
 
-  it('Sidebar vẫn hiện chấm đỏ ở tab News', () => {
+  it('Sidebar không còn chấm đỏ tin mới từ v0.2.0 (tab News đã bỏ)', () => {
     const sidebar = readSource(join(ROOT, 'src', 'renderer', 'src', 'layout', 'Sidebar.tsx'))
-    expect(sidebar).toContain('useNewsBadge')
-    expect(sidebar).toContain('sidebar__dot')
+    expect(sidebar).not.toContain('useNewsBadge')
+    expect(sidebar).not.toContain('sidebar__dot')
   })
 
   it('file store tồn tại và Sidebar tồn tại', () => {

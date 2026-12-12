@@ -16,7 +16,8 @@ describe('phân trang danh sách dự án (P4)', () => {
 
   it('mỗi tab có một phiên bản ProjectListPage riêng', () => {
     const app = read('src/renderer/src/App.tsx')
-    expect(app).toContain('key="airdrop"')
-    expect(app).toContain('key="event_mmo"')
+    expect(app).toContain('key={route.tab}')
+    expect(app).toContain('TAB_CATEGORY[route.tab]')
+    expect(app).toContain("case 'ai_work'")
   })
 })

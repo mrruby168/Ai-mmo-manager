@@ -7,7 +7,7 @@ const ROOT = resolve(__dirname, '..')
 const readSource = (path: string): string => readFileSync(path, 'utf8').replace(/\r\n/g, '\n')
 
 const PROJECT_LIST_PAGE = join(ROOT, 'src', 'renderer', 'src', 'features', 'projects', 'ProjectListPage.tsx')
-const PROJECT_ROW = join(ROOT, 'src', 'renderer', 'src', 'features', 'projects', 'ProjectRow.tsx')
+const PROJECT_CARD = join(ROOT, 'src', 'renderer', 'src', 'features', 'projects', 'ProjectCard.tsx')
 const PRIORITY_STORE = join(ROOT, 'src', 'renderer', 'src', 'state', 'priorityStore.ts')
 const PRIORITY_PICKS = join(ROOT, 'src', 'shared', 'priorityPicks.ts')
 const SWITCH = join(ROOT, 'src', 'renderer', 'src', 'common', 'Switch.tsx')
@@ -48,29 +48,24 @@ describe('priorityPicks: tập id ưu tiên thuần, bất biến', () => {
 
 describe('Priority picker: UI-only, state sống ngoài trang', () => {
   const projectList = readSource(PROJECT_LIST_PAGE)
-  const projectRow = readSource(PROJECT_ROW)
+  const projectCard = readSource(PROJECT_CARD)
   const store = readSource(PRIORITY_STORE)
   const switchSource = readSource(SWITCH)
   const picks = readSource(PRIORITY_PICKS)
 
-  it('ProjectListPage chỉ hiện Switch khi No AI và nối đúng store', () => {
-    expect(projectList).toContain('!isAiEnabled')
-    expect(projectList).toContain('<Switch')
-    expect(projectList).toContain('Chọn dự án ưu tiên')
-    expect(projectList).toContain('const selectActive = !isAiEnabled && picks.selectMode')
-    expect(projectList).toContain('usePriorityPicks(category)')
-    expect(projectList).toContain('priority={picks.ids.has(project.id)}')
-    expect(projectList).toContain('selectMode={selectActive}')
-    expect(projectList).toContain('onTogglePriority={() => picks.toggle(project.id)}')
+  // v0.2.0: trang danh sách dùng card và không còn nối Priority picker trên giao diện.
+  it('ProjectListPage không còn nối Priority picker, dùng ProjectCard', () => {
+    expect(projectList).not.toContain('usePriorityPicks')
+    expect(projectList).not.toContain('Chọn dự án ưu tiên')
+    expect(projectList).not.toContain('<Switch')
+    expect(projectList).toContain('<ProjectCard')
   })
 
-  it('ProjectRow đổi click theo selectMode, thêm class và aria-pressed', () => {
-    expect(projectRow).toContain('selectMode ? onTogglePriority : onOpen')
-    expect(projectRow).toContain('project-row--priority')
-    expect(projectRow).toContain('project-row--selecting')
-    expect(projectRow).toContain('aria-pressed={selectMode ? priority : undefined}')
-    expect(projectRow).toContain('data-lock-allow="true"')
-    expect(projectRow).toContain('type="button"')
+  it('ProjectCard không còn chế độ chọn ưu tiên, hiện bước mới nhất', () => {
+    expect(projectCard).not.toContain('selectMode')
+    expect(projectCard).not.toContain('onTogglePriority')
+    expect(projectCard).toContain('latestStep')
+    expect(projectCard).toContain('data-lock-allow="true"')
   })
 
   it('store dùng useSyncExternalStore, tách danh mục và không lưu ra đĩa', () => {

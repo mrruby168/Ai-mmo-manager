@@ -1,7 +1,6 @@
+import { TAB_CATEGORY } from '@shared/tabs'
 import { EmptyState } from './common/EmptyState'
 import { SettingsPage } from './features/settings/SettingsPage'
-import { ScanPage } from './features/scan/ScanPage'
-import { NewsPage } from './features/news/NewsPage'
 import { ChatPanel } from './features/chat/ChatPanel'
 import { RevenuePage } from './features/revenue/RevenuePage'
 import { RevenueDetailPage } from './features/revenue/RevenueDetailPage'
@@ -37,14 +36,13 @@ function Router(): React.JSX.Element {
 
   const page = ((): React.JSX.Element => {
     switch (route.tab) {
-      case 'event_mmo':
-        return <ProjectListPage key="event_mmo" category="event_mmo" />
-      case 'airdrop':
-        return <ProjectListPage key="airdrop" category="airdrop" />
-      case 'scan':
-        return <ScanPage />
-      case 'news':
-        return <NewsPage />
+      case 'dashboard':
+        // Khung tạm ở P2; trang Dashboard đầy đủ làm ở P3.
+        return <EmptyState title="Dashboard" message="Chưa có nội dung." />
+      case 'sales':
+      case 'mmo':
+      case 'ai_work':
+        return <ProjectListPage key={route.tab} category={TAB_CATEGORY[route.tab]} />
       case 'revenue':
         return <RevenuePage />
       case 'settings':
@@ -54,12 +52,10 @@ function Router(): React.JSX.Element {
     }
   })()
 
-  const chatHidden = route.tab === 'scan' || route.tab === 'news'
-
   return (
     <>
       {page}
-      {route.tab !== 'settings' ? <ChatPanel hidden={chatHidden} /> : null}
+      {route.tab !== 'settings' ? <ChatPanel /> : null}
     </>
   )
 }

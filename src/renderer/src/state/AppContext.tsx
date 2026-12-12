@@ -1,8 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { AiMode } from '@shared/constants'
+import type { TabId } from '@shared/tabs'
 
-export type TabId = 'event_mmo' | 'airdrop' | 'scan' | 'news' | 'revenue' | 'settings'
+export type { TabId } from '@shared/tabs'
 
 export interface AppRoute {
   tab: TabId
@@ -25,7 +26,7 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null)
 
-const initialRoute: AppRoute = { tab: 'event_mmo', projectId: null, revenueId: null }
+const initialRoute: AppRoute = { tab: 'dashboard', projectId: null, revenueId: null }
 
 export function AppProvider({ children }: { children: ReactNode }): React.JSX.Element {
   const [route, setRoute] = useState<AppRoute>(initialRoute)

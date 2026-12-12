@@ -12,11 +12,10 @@ export function AppShell({ children }: { children: ReactNode }): React.JSX.Eleme
   const { toasts, dismissToast } = useToast()
 
   const inDetail = Boolean(route.projectId) || (route.revenueId !== null && route.revenueId !== undefined)
-  const onNewsOrScanTab = !inDetail && (route.tab === 'scan' || route.tab === 'news')
-  // Ở tab Check News / Scan, bỏ khóa mù pointer-events để còn bấm chạy kênh kia.
-  // Các nút ghi dữ liệu vẫn bị vô hiệu hóa riêng và bị chặn ở main process.
-  const blindLock = isAiBusy && !onNewsOrScanTab
-  const fitPage = !inDetail && (route.tab === 'event_mmo' || route.tab === 'airdrop' || route.tab === 'settings')
+  // Logic khóa theo từng tab sẽ làm ở P6; hiện tại vẫn khóa mù toàn app khi AI chạy.
+  const blindLock = isAiBusy
+  const fitPage =
+    !inDetail && (route.tab === 'sales' || route.tab === 'mmo' || route.tab === 'ai_work' || route.tab === 'settings')
 
   return (
     <div className={`app-shell${blindLock ? ' app--locked' : ''}`}>
