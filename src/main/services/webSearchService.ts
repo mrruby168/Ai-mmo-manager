@@ -14,7 +14,15 @@ import { getSettings, saveWebSearchSettings } from './settingsStore'
  * `websearch:<provider>` và không bao giờ được ghi log hay trả về renderer.
  */
 
-const KEY_PROVIDERS: ReadonlySet<WebSearchProvider> = new Set(['tavily', 'brave'])
+const KEY_PROVIDERS: ReadonlySet<WebSearchProvider> = new Set(['tavily', 'brave', 'serper', 'exa', 'firecrawl'])
+
+const KEY_PROVIDER_LABEL: Partial<Record<WebSearchProvider, string>> = {
+  tavily: 'Tavily',
+  brave: 'Brave Search',
+  serper: 'Serper',
+  exa: 'Exa',
+  firecrawl: 'Firecrawl'
+}
 
 export function webSearchSecretId(provider: WebSearchProvider): string {
   return `websearch:${provider}`
@@ -95,11 +103,7 @@ export function saveWebSearch(input: SaveWebSearchInput): WebSearchView {
   if (apiKey.length > 0) {
     saveProviderSecret(webSearchSecretId(provider), apiKey)
   } else if (!hasProviderSecret(webSearchSecretId(provider))) {
-    throw new Error(
-      provider === 'tavily'
-        ? 'Tavily cần API key. Dán key vào ô API key rồi lưu lại.'
-        : 'Brave Search cần API key. Dán key vào ô API key rồi lưu lại.'
-    )
+    throw new Error(`${KEY_PROVIDER_LABEL[provider] ?? provider} cần API key. Dán key vào ô API key rồi lưu lại.`)
   }
 
   saveWebSearchSettings({ provider, baseUrl: null })

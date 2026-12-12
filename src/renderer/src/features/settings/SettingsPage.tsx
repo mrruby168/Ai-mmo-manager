@@ -3,7 +3,6 @@ import type { AppSettings, ProviderView } from '@shared/types'
 import { Button } from '../../common/Button'
 import { ErrorBlock, LoadingBlock } from '../../common/EmptyState'
 import { useApp } from '../../state/AppContext'
-import { useLock } from '../../state/LockContext'
 import { AiSettingsPanel } from './AiSettingsPanel'
 import { AppearancePanel } from './AppearancePanel'
 import { DataPathPanel } from './DataPathPanel'
@@ -22,7 +21,6 @@ const SECTIONS: Array<{ id: SettingsSection; label: string }> = [
 
 export function SettingsPage(): React.JSX.Element {
   const { dataVersion, refreshData } = useApp()
-  const { isAiBusy } = useLock()
   const [section, setSection] = useState<SettingsSection>('ai')
   const [settings, setSettings] = useState<AppSettings | null>(null)
   const [providers, setProviders] = useState<ProviderView[]>([])
@@ -58,7 +56,6 @@ export function SettingsPage(): React.JSX.Element {
           <div className="page-header__title">
             <h1>Settings</h1>
           </div>
-          {isAiBusy ? <span className="muted">AI đang thực thi — hoàn tất trước khi chỉnh Settings</span> : null}
         </div>
 
         <div className="settings-tabs" role="tablist" aria-label="Nhóm cài đặt">

@@ -16,6 +16,17 @@ import type { WebSearchProvider } from '@shared/constants'
  * - SearXNG: GET `<base>/search?q=…&format=json`, response `results[]` với
  *   `title/url/content/publishedDate` (format JSON phải được bật ở instance).
  *   https://docs.searxng.org/dev/search_api.html
+ * - Serper: POST https://google.serper.dev/search, header `X-API-KEY`,
+ *   body `{ q, num, tbs? }`, response `organic[]` với `title/link/snippet/date`.
+ *   https://serper.dev
+ * - Exa: POST https://api.exa.ai/search, header `x-api-key`, body
+ *   `{ query, numResults, type: 'auto', contents: { highlights: { maxCharacters } }, startPublishedDate? }`,
+ *   response `results[]` với `title/url/publishedDate/highlights[]/text`.
+ *   https://exa.ai/docs/reference/search
+ * - Firecrawl: POST https://api.firecrawl.dev/v2/search, header
+ *   `Authorization: Bearer <key>`, body `{ query, limit, tbs? }` (không gửi
+ *   scrapeOptions), response `data.web[]` với `title/url/description`.
+ *   https://docs.firecrawl.dev/api-reference/v2-endpoint/search
  */
 
 export interface SearchResultItem {
@@ -244,6 +255,49 @@ const SEARXNG_FIELDS: FieldMap = {
   publishedAt: 'publishedDate'
 }
 
+const SERPER_FIELDS: FieldMap = {
+  title: 'title',
+  url: 'link',
+  snippet: 'snippet',
+  publishedAt: 'date'
+}
+
+const EXA_FIELDS: FieldMap = {
+  title: 'title',
+  url: 'url',
+  snippet: 'snippet',
+  publishedAt: 'publishedDate'
+}
+
+const FIRECRAWL_FIELDS: FieldMap = {
+  title: 'title',
+  url: 'url',
+  snippet: 'description',
+  publishedAt: 'date'
+}
+
+/** Serper/Firecrawl dùng mã tbs của Google: qdr:d / qdr:w / qdr:m. */
+function tbsForBucket(bucket: SearchRecency | null): string | null {
+  if (bucket === 'day') {
+    return 'qdr:d'
+  }
+  if (bucket === 'week') {
+    return 'qdr:w'
+  }
+  if (bucket === 'month') {
+    return 'qdr:m'
+  }
+  return null
+}
+
+function exaStartPublishedDate(bucket: SearchRecency | null): string | null {
+  if (!bucket) {
+    return null
+  }
+  const days = bucket === 'day' ? 1 : bucket === 'week' ? 7 : 30
+  return new Date(Date.now() - days * 86_400_000).toISOString()
+}
+
 function createTavilyProvider(apiKey: string, fetchImpl: SearchFetch): SearchProvider {
   return {
     provider: 'tavily',
@@ -335,6 +389,102 @@ function createSearxngProvider(baseUrl: string, fetchImpl: SearchFetch): SearchP
   }
 }
 
+function createSerperProvider(apiKey: string, fetchImpl: SearchFetch): SearchProvider {
+  return {
+    provider: 'serper',
+    async search(query, options = {}) {
+      const tbs = tbsForBucket(recencyBucket(options.recencyDays))
+      const payload = await request(
+        { fetchImpl, signal: options.signal },
+        'https://google.serper.dev/search',
+        {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            'x-api-key': apiKey
+          },
+          body: JSON.stringify({
+            q: query,
+            num: clampResults(options.maxResults),
+            ...(tbs ? { tbs } : {})
+          })
+        }
+      )
+      return normaliseSearchResults(payload.organic, SERPER_FIELDS)
+    }
+  }
+}
+
+function createExaProvider(apiKey: string, fetchImpl: SearchFetch): SearchProvider {
+  return {
+    provider: 'exa',
+    async search(query, options = {}) {
+      const startPublishedDate = exaStartPublishedDate(recencyBucket(options.recencyDays))
+      const payload = await request(
+        { fetchImpl, signal: options.signal },
+        'https://api.exa.ai/search',
+        {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            'x-api-key': apiKey
+          },
+          body: JSON.stringify({
+            query,
+            numResults: clampResults(options.maxResults),
+            type: 'auto',
+            contents: { highlights: { maxCharacters: 500 } },
+            ...(startPublishedDate ? { startPublishedDate } : {})
+          })
+        }
+      )
+      const rawResults = Array.isArray(payload.results) ? payload.results : []
+      const transformed = rawResults.map((entry) => {
+        const record = asRecord(entry)
+        if (!record) {
+          return entry
+        }
+        const highlights = Array.isArray(record.highlights) ? record.highlights.map((part) => String(part)) : []
+        const snippet =
+          highlights.length > 0
+            ? highlights.join(' ')
+            : typeof record.text === 'string'
+              ? record.text.slice(0, 300)
+              : ''
+        return { ...record, snippet }
+      })
+      return normaliseSearchResults(transformed, EXA_FIELDS)
+    }
+  }
+}
+
+function createFirecrawlProvider(apiKey: string, fetchImpl: SearchFetch): SearchProvider {
+  return {
+    provider: 'firecrawl',
+    async search(query, options = {}) {
+      const tbs = tbsForBucket(recencyBucket(options.recencyDays))
+      const payload = await request(
+        { fetchImpl, signal: options.signal },
+        'https://api.firecrawl.dev/v2/search',
+        {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            authorization: `Bearer ${apiKey}`
+          },
+          body: JSON.stringify({
+            query,
+            limit: clampResults(options.maxResults),
+            ...(tbs ? { tbs } : {})
+          })
+        }
+      )
+      const data = asRecord(payload.data)
+      return normaliseSearchResults(data?.web, FIRECRAWL_FIELDS)
+    }
+  }
+}
+
 export interface SearchProviderConfig {
   provider: WebSearchProvider
   baseUrl: string | null
@@ -356,6 +506,15 @@ export function createSearchProvider(
   }
   if (config.provider === 'brave') {
     return apiKey.length > 0 ? createBraveProvider(apiKey, fetchImpl) : null
+  }
+  if (config.provider === 'serper') {
+    return apiKey.length > 0 ? createSerperProvider(apiKey, fetchImpl) : null
+  }
+  if (config.provider === 'exa') {
+    return apiKey.length > 0 ? createExaProvider(apiKey, fetchImpl) : null
+  }
+  if (config.provider === 'firecrawl') {
+    return apiKey.length > 0 ? createFirecrawlProvider(apiKey, fetchImpl) : null
   }
   if (config.provider === 'searxng') {
     if (!isHttpUrl(baseUrl)) {

@@ -102,9 +102,8 @@ describe('normalizeSettings — chuỗi Chat', () => {
 })
 
 describe('modelConfigPayload', () => {
-  it('nhận payload hợp lệ cho Chat', () => {
+  it('nhận payload hợp lệ { chain }', () => {
     const parsed = modelConfigPayload.safeParse({
-      task: 'chat',
       chain: [chat, { providerId: 'p1', modelId: 'm2' }]
     })
     expect(parsed.success).toBe(true)
@@ -113,17 +112,18 @@ describe('modelConfigPayload', () => {
   it('từ chối chuỗi quá 3 model hoặc trùng model', () => {
     expect(
       modelConfigPayload.safeParse({
-        task: 'chat',
         chain: [chat, { providerId: 'p1', modelId: 'm2' }, { providerId: 'p1', modelId: 'm3' }, { providerId: 'p1', modelId: 'm4' }]
       }).success
     ).toBe(false)
-    expect(modelConfigPayload.safeParse({ task: 'chat', chain: [chat, chat] }).success).toBe(false)
+    expect(modelConfigPayload.safeParse({ chain: [chat, chat] }).success).toBe(false)
   })
 
-  it('từ chối task lạ (news/scan/other)', () => {
-    expect(modelConfigPayload.safeParse({ task: 'news', chain: [] }).success).toBe(false)
-    expect(modelConfigPayload.safeParse({ task: 'scan', chain: [] }).success).toBe(false)
-    expect(modelConfigPayload.safeParse({ task: 'other', chain: [] }).success).toBe(false)
-    expect(modelConfigPayload.safeParse({ task: 'chat', chain: [] }).success).toBe(true)
+  it('payload cũ có trường task/TTL bị bỏ qua khi parse', () => {
+    const parsed = modelConfigPayload.safeParse({ task: 'news', chain: [], newsCacheTtlMs: 60_000 })
+    expect(parsed.success).toBe(true)
+    if (parsed.success) {
+      expect(parsed.data).not.toHaveProperty('task')
+      expect(parsed.data).not.toHaveProperty('newsCacheTtlMs')
+    }
   })
 })

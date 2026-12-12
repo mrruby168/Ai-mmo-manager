@@ -155,7 +155,6 @@ export const lastSelectionPayload = z.object({
 
 /** Chuỗi A1–A3 của Chat. */
 export const modelConfigPayload = z.object({
-  task: z.literal('chat'),
   chain: z
     .array(
       z.object({

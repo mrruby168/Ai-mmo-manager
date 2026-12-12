@@ -14,7 +14,7 @@ export const PROJECT_ORIGINS = ['manual', 'scan', 'chat', 'import'] as const
 export type ProjectOrigin = (typeof PROJECT_ORIGINS)[number]
 
 /** D2: app cung cấp Web Search cho khi Model không có tìm kiếm gốc. */
-export const WEB_SEARCH_PROVIDERS = ['none', 'tavily', 'brave', 'searxng'] as const
+export const WEB_SEARCH_PROVIDERS = ['none', 'tavily', 'brave', 'serper', 'exa', 'firecrawl', 'searxng'] as const
 export type WebSearchProvider = (typeof WEB_SEARCH_PROVIDERS)[number]
 
 export const PROVIDER_TYPES = ['openai', 'anthropic', 'opencode', 'google', 'custom'] as const

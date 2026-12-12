@@ -404,10 +404,7 @@ export interface RendererApi {
     get(): Promise<IpcResult<AppSettings>>
     setAppearance(appearance: AppearanceSettings): Promise<IpcResult<AppSettings>>
     setLastSelection(selection: ModelSelection): Promise<IpcResult<AppSettings>>
-    setModelConfig(input: {
-      task: ModelTask
-      chain: ModelChain
-    }): Promise<IpcResult<AppSettings>>
+    setModelConfig(input: { chain: ModelChain }): Promise<IpcResult<AppSettings>>
     setDataPath(payload: { path: string; copyExisting: boolean }): Promise<IpcResult<AppSettings>>
     chooseDataPath(): Promise<IpcResult<{ canceled: boolean; path: string | null }>>
     openDataFolder(): Promise<IpcResult<{ opened: boolean }>>

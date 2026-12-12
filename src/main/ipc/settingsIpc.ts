@@ -82,7 +82,7 @@ export function registerSettingsIpc(): void {
           throw new Error('Model đã chọn không tồn tại hoặc đã bị xóa')
         }
       }
-      const next = saveModelConfig(input.task, input.chain)
+      const next = saveModelConfig(input.chain)
       broadcastToRenderers(EVENTS.dataChanged, { entity: 'settings' })
       return next
     }

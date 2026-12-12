@@ -4012,6 +4012,37 @@ select.field__control {
   font-size: 0.8125rem;
 }
 
+/* ===== v0.2.0 P5: Model Configuration 3 dòng + Web Search kéo rộng ===== */
+.model-config__slot-row {
+  display: grid;
+  grid-template-columns: 10rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+}
+.model-config__slot-label {
+  font-weight: 600;
+}
+@media (max-width: 640px) {
+  .model-config__slot-row {
+    grid-template-columns: 1fr;
+    gap: var(--space-1);
+  }
+}
+.settings-panel--websearch > .stack > .card {
+  width: 100%;
+  max-width: none;
+}
+.websearch-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3) var(--space-4);
+}
+@media (min-width: 900px) {
+  .websearch-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* ===== v0.2.0 P2: lưới card hạng mục (Sales/MMO/AI Work) ===== */
 .project-cards {
   display: grid;

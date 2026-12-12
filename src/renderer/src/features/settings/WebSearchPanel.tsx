@@ -11,10 +11,31 @@ const PROVIDER_LABEL: Record<WebSearchProvider, string> = {
   none: 'Không dùng Web Search',
   tavily: 'Tavily',
   brave: 'Brave Search',
+  serper: 'Serper',
+  exa: 'Exa',
+  firecrawl: 'Firecrawl',
   searxng: 'SearXNG (instance tự dựng)'
 }
 
-const NEEDS_KEY: ReadonlySet<WebSearchProvider> = new Set(['tavily', 'brave'])
+/** Dòng "Công dụng" hiển thị ngay dưới ô chọn Provider. */
+const PROVIDER_HINT: Partial<Record<WebSearchProvider, string>> = {
+  tavily: 'Tìm kiếm phục vụ AI, nghiên cứu dự án',
+  brave: 'Tìm kiếm web tổng quát, tin mới',
+  serper: 'Tìm kiếm kết quả Google',
+  exa: 'Tìm kiếm ngữ nghĩa, nghiên cứu chuyên sâu',
+  firecrawl: 'Tìm kiếm kết hợp trích xuất nội dung trang',
+  searxng: 'Tìm kiếm tự host, giảm phụ thuộc API thương mại'
+}
+
+const NEEDS_KEY: ReadonlySet<WebSearchProvider> = new Set(['tavily', 'brave', 'serper', 'exa', 'firecrawl'])
+
+const KEY_HINT: Partial<Record<WebSearchProvider, string>> = {
+  tavily: 'Lấy key tại tavily.com.',
+  brave: 'Lấy key tại api-dashboard.search.brave.com.',
+  serper: 'Lấy key tại serper.dev.',
+  exa: 'Lấy key tại exa.ai.',
+  firecrawl: 'Lấy key tại firecrawl.dev.'
+}
 
 interface WebSearchPanelProps {
   webSearch: WebSearchSettings
@@ -112,7 +133,8 @@ export function WebSearchPanel({ webSearch, onChanged }: WebSearchPanelProps): R
           không ghi log.
         </p>
 
-        <Field label="Nhà cung cấp" htmlFor="web-search-provider">
+        <div className="websearch-grid">
+        <Field label="Nhà cung cấp" htmlFor="web-search-provider" hint={PROVIDER_HINT[provider]}>
           <Select
             id="web-search-provider"
             value={provider}
@@ -151,13 +173,7 @@ export function WebSearchPanel({ webSearch, onChanged }: WebSearchPanelProps): R
           <Field
             label="API key"
             htmlFor="web-search-api-key"
-            hint={
-              keyAlreadySaved
-                ? 'Đã lưu key. Để trống nếu không đổi.'
-                : provider === 'tavily'
-                  ? 'Lấy key tại tavily.com.'
-                  : 'Lấy key tại api-dashboard.search.brave.com.'
-            }
+            hint={keyAlreadySaved ? 'Đã lưu key. Để trống nếu không đổi.' : KEY_HINT[provider]}
           >
             <TextInput
               id="web-search-api-key"
@@ -170,6 +186,7 @@ export function WebSearchPanel({ webSearch, onChanged }: WebSearchPanelProps): R
             />
           </Field>
         ) : null}
+        </div>
 
         <div className="row">
           <Button variant="primary" loading={saving} disabled={busy} onClick={() => void handleSave()}>

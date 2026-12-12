@@ -15,7 +15,6 @@ import type {
   AppearanceSettings,
   ModelChain,
   ModelSelection,
-  ModelTask,
   ProviderConfig,
   TaskModels,
   WebSearchSettings
@@ -231,9 +230,9 @@ export function saveLastSelection(selection: AiSettings['lastSelection']): AppSe
 }
 
 /** Lưu chuỗi A1–A3 của Chat. */
-export function saveModelConfig(task: ModelTask, chain: ModelChain): AppSettings {
+export function saveModelConfig(chain: ModelChain): AppSettings {
   const current = getSettings().ai
-  const taskModels: TaskModels = { ...current.taskModels, [task]: chain }
+  const taskModels: TaskModels = { ...current.taskModels, chat: chain }
   return updateSettings({ ai: normalizeAi({ ...current, taskModels }) })
 }
 
