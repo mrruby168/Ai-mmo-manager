@@ -21,10 +21,10 @@ function mapRow(row: StepRow): ProjectStep {
   }
 }
 
-/** Bước của một hạng mục, mới nhất trước. */
+/** Bước của một hạng mục theo thứ tự tạo, cũ nhất trước (bước thêm mới nằm cuối danh sách). */
 export function listSteps(projectId: string): ProjectStep[] {
   const rows = getDatabase()
-    .prepare('SELECT id, project_id, title, content, created_at, updated_at FROM project_steps WHERE project_id = ? ORDER BY id DESC')
+    .prepare('SELECT id, project_id, title, content, created_at, updated_at FROM project_steps WHERE project_id = ? ORDER BY id ASC')
     .all(projectId)
   return (rows as unknown as StepRow[]).map(mapRow)
 }

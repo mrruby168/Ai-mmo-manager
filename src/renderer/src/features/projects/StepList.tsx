@@ -18,7 +18,7 @@ function formatStepDate(iso: string): string {
   )
 }
 
-/** Danh sách bước tiến trình của một hạng mục (mới nhất trước, có nhãn "Mới nhất"). */
+/** Danh sách bước tiến trình của một hạng mục theo thứ tự tạo (cũ nhất trên cùng, bước mới thêm nằm cuối, có nhãn "Mới nhất"). */
 export function StepList({
   projectId,
   canMutate
@@ -100,7 +100,7 @@ export function StepList({
             <article key={step.id} className="step-card">
               <div className="row step-card__head">
                 <h3 className="step-card__title">{step.title}</h3>
-                {index === 0 ? <Badge tone="neutral">Mới nhất</Badge> : null}
+                {index === steps.length - 1 ? <Badge tone="neutral">Mới nhất</Badge> : null}
                 <span className="muted step-card__date">{formatStepDate(step.createdAt)}</span>
                 {canMutate ? (
                   <span className="row">

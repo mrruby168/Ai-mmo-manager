@@ -50,11 +50,12 @@ export function buildExportPayload(projects: Project[]): {
       notes: project.notes,
       platformInfo: project.platformInfo,
       revenueUsd: project.revenueUsd,
-      // Thứ tự cũ → mới để nhập lại giữ đúng tiến trình; bước mới nhất là phần tử cuối.
-      steps: listSteps(project.id)
-        .slice()
-        .reverse()
-        .map((step) => ({ title: step.title, content: step.content, createdAt: step.createdAt }))
+      // listSteps đã theo thứ tự cũ → mới (bước thêm mới nằm cuối); nhập lại giữ đúng tiến trình.
+      steps: listSteps(project.id).map((step) => ({
+        title: step.title,
+        content: step.content,
+        createdAt: step.createdAt
+      }))
     }))
   }
 }
@@ -85,7 +86,8 @@ function renderProjectBlock(project: Project, index: number): string {
     lines.push(`   Thông tin nền tảng: ${project.platformInfo}`)
   }
   lines.push(`   Doanh thu: ${formatUsd(project.revenueUsd)}`)
-  const [latestStep] = listSteps(project.id)
+  const projectSteps = listSteps(project.id)
+  const latestStep = projectSteps[projectSteps.length - 1]
   if (latestStep) {
     lines.push(`   Bước mới nhất: ${latestStep.title}`)
   }

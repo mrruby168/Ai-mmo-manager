@@ -42,7 +42,8 @@ describe('project steps', () => {
     createStep(project.id, { title: 'Bước hai', content: 'nội dung 2' })
     const third = createStep(project.id, { title: 'Bước ba', content: '' })
 
-    expect(listStepsForProject(project.id).map((s) => s.title)).toEqual(['Bước ba', 'Bước hai', 'Bước một'])
+    // Thứ tự cũ → mới: bước thêm sau nằm cuối danh sách.
+    expect(listStepsForProject(project.id).map((s) => s.title)).toEqual(['Bước một', 'Bước hai', 'Bước ba'])
     expect(latestStepOnCard(project.id)).toBe('Bước ba')
 
     // Thêm bước đẩy hạng mục lên đầu danh sách (updated_at mới).
@@ -104,8 +105,8 @@ describe('project steps', () => {
     expect(created.revenueUsd).toBe(42.5)
 
     const steps = listStepsForProject(created.id)
-    expect(steps.map((s) => s.title)).toEqual(['Bước sau', 'Bước đầu'])
-    expect(steps[1]?.createdAt).toBe('2026-11-01T00:00:00.000Z')
+    expect(steps.map((s) => s.title)).toEqual(['Bước đầu', 'Bước sau'])
+    expect(steps[0]?.createdAt).toBe('2026-11-01T00:00:00.000Z')
 
     const exported = buildExportPayload([created])
     const exportedItem = exported.projects[0] as Record<string, unknown>
@@ -113,7 +114,7 @@ describe('project steps', () => {
     expect(exportedItem.revenueUsd).toBe(42.5)
     expect(exportedItem.steps).toEqual([
       { title: 'Bước đầu', content: 'a', createdAt: '2026-11-01T00:00:00.000Z' },
-      { title: 'Bước sau', content: 'b', createdAt: steps[0]?.createdAt }
+      { title: 'Bước sau', content: 'b', createdAt: steps[1]?.createdAt }
     ])
 
     const text = buildExportText([created])
@@ -129,7 +130,7 @@ describe('project steps', () => {
       throw new Error('nhập lại thất bại')
     }
     expect(restored.revenueUsd).toBe(42.5)
-    expect(listStepsForProject(restored.id).map((s) => s.title)).toEqual(['Bước sau', 'Bước đầu'])
+    expect(listStepsForProject(restored.id).map((s) => s.title)).toEqual(['Bước đầu', 'Bước sau'])
   })
 
   it('file import cũ không có trường mới vẫn hợp lệ với mặc định 0/rỗng', () => {
