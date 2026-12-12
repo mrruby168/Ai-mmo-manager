@@ -3196,6 +3196,53 @@ select.field__control {
   text-align: right;
   white-space: nowrap;
 }
+/* đợt D: số tiền > 0 dùng token theo theme */
+.revenue-amount--positive {
+  color: var(--money-positive);
+}
+.revenue-week-row__amount--positive {
+  color: var(--money-positive);
+}
+.revenue-week-row:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+/* ===== đợt D: chi tiết doanh thu theo ngày (tab Doanh thu) ===== */
+.revenue-day-card__head {
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.revenue-day-table-wrap {
+  overflow-x: auto;
+}
+.revenue-day-table td:nth-child(5),
+.revenue-day-table th:nth-child(5) {
+  text-align: right;
+}
+.revenue-day-note {
+  width: 100%;
+  min-width: 10rem;
+}
+.revenue-day-amount__input {
+  width: 8rem;
+  margin-left: auto;
+  text-align: right;
+}
+.revenue-day-amount__input--positive {
+  color: var(--money-positive);
+  font-weight: 600;
+}
+.revenue-day-status--today {
+  color: var(--color-primary-text);
+  font-weight: 600;
+}
+.revenue-day-table tfoot td {
+  font-weight: 600;
+  border-top: 1px solid var(--color-border-strong);
+}
 
 /* ===== v0.2.0 P3: Dashboard (biểu đồ tuần + target) ===== */
 .dashboard-page {

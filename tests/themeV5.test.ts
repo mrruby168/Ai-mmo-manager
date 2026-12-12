@@ -41,7 +41,8 @@ describe('v0.1.5: theme sáng/tối', () => {
       '--color-popup-bg',
       '--chat-panel-bg',
       '--chat-text',
-      '--gradient-app-bg'
+      '--gradient-app-bg',
+      '--money-positive'
     ]) {
       expect(light.has(token), token).toBe(true)
     }
@@ -50,6 +51,9 @@ describe('v0.1.5: theme sáng/tối', () => {
     }
     expect(names(darkBlock).has('--color-primary-text')).toBe(true)
     expect(lightBlock).toContain('color-scheme: light')
+    // Đợt D: màu số tiền dương tách riêng theo theme (dark :root / light override).
+    expect(darkBlock).toContain('--money-positive: #4ade80')
+    expect(lightBlock).toContain('--money-positive: #1a652a')
   })
 
   it('base.css vẫn giữ color-scheme dark mặc định', () => {

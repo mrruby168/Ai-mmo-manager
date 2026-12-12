@@ -1,9 +1,11 @@
 import { TAB_CATEGORY } from '@shared/tabs'
+import { weekStartOf } from '@shared/week'
 import { Button } from './common/Button'
 import { EmptyState } from './common/EmptyState'
 import { SettingsPage } from './features/settings/SettingsPage'
 import { ChatPanel } from './features/chat/ChatPanel'
 import { RevenuePage } from './features/revenue/RevenuePage'
+import { RevenueProjectDetailPage } from './features/revenue/RevenueProjectDetailPage'
 import { DashboardPage } from './features/dashboard/DashboardPage'
 import { ProjectDetailPage } from './features/projects/ProjectDetailPage'
 import { ProjectListPage } from './features/projects/ProjectListPage'
@@ -20,6 +22,11 @@ function Router(): React.JSX.Element {
 
   const content = route.projectId ? (
     <ProjectDetailPage projectId={route.projectId} />
+  ) : route.revenueProjectId ? (
+    <RevenueProjectDetailPage
+      projectId={route.revenueProjectId}
+      weekStart={route.revenueWeekStart ?? weekStartOf(new Date())}
+    />
   ) : (
     (() => {
       switch (route.tab) {

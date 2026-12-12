@@ -7,6 +7,9 @@ export type { TabId } from '@shared/tabs'
 export interface AppRoute {
   tab: TabId
   projectId: string | null
+  /** Chi tiết doanh thu theo ngày (đợt D), chỉ dùng khi `tab === 'revenue'`. */
+  revenueProjectId: string | null
+  revenueWeekStart: string | null
 }
 
 interface AppContextValue {
@@ -15,12 +18,19 @@ interface AppContextValue {
   navigateTab: (tab: TabId) => void
   openProject: (projectId: string) => void
   closeProject: () => void
+  openRevenueProject: (projectId: string, weekStart: string) => void
+  closeRevenueProject: () => void
   refreshData: () => void
 }
 
 const AppContext = createContext<AppContextValue | null>(null)
 
-const initialRoute: AppRoute = { tab: 'dashboard', projectId: null }
+const initialRoute: AppRoute = {
+  tab: 'dashboard',
+  projectId: null,
+  revenueProjectId: null,
+  revenueWeekStart: null
+}
 
 export function AppProvider({ children }: { children: ReactNode }): React.JSX.Element {
   const [route, setRoute] = useState<AppRoute>(initialRoute)
@@ -37,15 +47,23 @@ export function AppProvider({ children }: { children: ReactNode }): React.JSX.El
   }, [refreshData])
 
   const navigateTab = useCallback((tab: TabId) => {
-    setRoute({ tab, projectId: null })
+    setRoute({ tab, projectId: null, revenueProjectId: null, revenueWeekStart: null })
   }, [])
 
   const openProject = useCallback((projectId: string) => {
-    setRoute((current) => ({ ...current, projectId }))
+    setRoute((current) => ({ ...current, projectId, revenueProjectId: null, revenueWeekStart: null }))
   }, [])
 
   const closeProject = useCallback(() => {
     setRoute((current) => ({ ...current, projectId: null }))
+  }, [])
+
+  const openRevenueProject = useCallback((projectId: string, weekStart: string) => {
+    setRoute({ tab: 'revenue', projectId: null, revenueProjectId: projectId, revenueWeekStart: weekStart })
+  }, [])
+
+  const closeRevenueProject = useCallback(() => {
+    setRoute((current) => ({ ...current, revenueProjectId: null, revenueWeekStart: null }))
   }, [])
 
   const value = useMemo<AppContextValue>(
@@ -55,9 +73,11 @@ export function AppProvider({ children }: { children: ReactNode }): React.JSX.El
       navigateTab,
       openProject,
       closeProject,
+      openRevenueProject,
+      closeRevenueProject,
       refreshData
     }),
-    [route, dataVersion, navigateTab, openProject, closeProject, refreshData]
+    [route, dataVersion, navigateTab, openProject, closeProject, openRevenueProject, closeRevenueProject, refreshData]
   )
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>
