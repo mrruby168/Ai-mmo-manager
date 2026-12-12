@@ -5,7 +5,6 @@ import { ErrorBlock, LoadingBlock } from '../../common/EmptyState'
 import { useApp } from '../../state/AppContext'
 import { useLock } from '../../state/LockContext'
 import { AiSettingsPanel } from './AiSettingsPanel'
-import { AiModePanel } from './AiModePanel'
 import { AppearancePanel } from './AppearancePanel'
 import { DataPathPanel } from './DataPathPanel'
 import { ModelConfigPanel } from './ModelConfigPanel'
@@ -78,8 +77,6 @@ export function SettingsPage(): React.JSX.Element {
             ))}
           </div>
         </div>
-
-        {!error && settings ? <AiModePanel aiMode={settings.aiMode} onChanged={refreshData} /> : null}
       </div>
 
       <div className="settings-page__body">

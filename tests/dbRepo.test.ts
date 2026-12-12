@@ -2,9 +2,6 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { closeDatabase, getDatabase, openDatabase, withTransaction } from '../src/main/db/connection'
 import { allocateProjectId, getProject, insertProject, listProjects, updateProject } from '../src/main/db/projectsRepo'
 import type { ProjectRecord } from '../src/main/db/projectsRepo'
-import { getLastNewsFetchAt, insertNews, listNews, setLastNewsCheckedAt, toggleNewsTodo } from '../src/main/db/newsRepo'
-import { getScanLatest, saveScanLatest } from '../src/main/db/scanRepo'
-
 openDatabase(':memory:')
 
 afterAll(() => {
@@ -113,75 +110,6 @@ describe('projects repo', () => {
         1
       )
     ).toBe(false)
-  })
-})
-
-describe('news repo', () => {
-  it('deduplicates news and toggles todo state', () => {
-    insertProject(buildProject({ id: 'PRJ-301', nameKey: 'demo 301' }))
-    const record = {
-      projectId: 'PRJ-301',
-      kind: 'todo' as const,
-      summary: 'Làm nhiệm vụ',
-      verification: 'unverified' as const,
-      sourceUrl: 'https://example.com/post',
-      sourceName: 'Example',
-      publishedAt: '2026-11-05T08:00:00.000Z',
-      fetchedAt: '2026-11-05T08:05:00.000Z',
-      todoDeadline: '2026-11-07',
-      dedupeHash: 'hash-1',
-      milestoneKind: 'snapshot' as const,
-      milestoneDate: '2026-11-10'
-    }
-
-    expect(insertNews(record)).toBe(true)
-    expect(insertNews(record)).toBe(false)
-
-    const [item] = listNews('todo')
-    expect(item?.isDone).toBe(false)
-    expect(item?.milestoneKind).toBe('snapshot')
-    expect(item?.milestoneDate).toBe('2026-11-10')
-    expect(toggleNewsTodo(item!.id, true)).toBe(true)
-    expect(listNews('todo')[0]?.isDone).toBe(true)
-  })
-
-  it('keeps the last checked timestamp even when no news was added', () => {
-    expect(getLastNewsFetchAt()).toBe('2026-11-05T08:05:00.000Z')
-
-    setLastNewsCheckedAt('2026-11-07T01:00:00.000Z')
-    setLastNewsCheckedAt('2026-11-07T02:00:00.000Z')
-
-    expect(getLastNewsFetchAt()).toBe('2026-11-07T02:00:00.000Z')
-  })
-})
-
-describe('scan repo', () => {
-  it('stores the latest scan result in a single row', () => {
-    saveScanLatest(
-      [
-        {
-          name: 'Demo',
-          category: 'airdrop',
-          website: null,
-          summary: '',
-          taskSummary: '',
-          howToJoin: '',
-          startDate: null,
-          endDate: null,
-          costType: 'unverified',
-          costAmountUsd: null,
-          riskLevel: 'unknown',
-          riskReason: null,
-          potential: null,
-          verification: 'unverified',
-          sources: [],
-          duplicateOf: null
-        }
-      ],
-      '2026-11-05T00:00:00.000Z'
-    )
-
-    expect(getScanLatest()?.items).toHaveLength(1)
   })
 })
 

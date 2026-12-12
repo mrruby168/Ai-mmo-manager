@@ -254,7 +254,7 @@ describe('updateService', () => {
     expect('error' in result).toBe(true)
     if ('error' in result) {
       expect(result.error.length).toBeGreaterThan(0)
-      expect(result.error).toContain('Check News')
+      expect(result.error).toContain('AI Chat')
     }
     expect(updater.quitAndInstall).not.toHaveBeenCalled()
   })

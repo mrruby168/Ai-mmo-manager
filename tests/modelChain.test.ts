@@ -7,7 +7,6 @@ vi.mock('electron', () => ({ app: { getPath: () => process.cwd() } }))
 vi.mock('../src/main/services/settingsStore', () => ({ getSettings }))
 
 import { buildChatChain, buildTaskChain } from '../src/main/ai/providerService'
-import { formatNewsCacheTtl } from '../src/shared/costControl'
 
 const providers: ProviderConfig[] = [
   {
@@ -42,20 +41,17 @@ function useSettings(ai: Partial<AiSettings>): void {
     ai: {
       providers,
       lastSelection: null,
-      newsSelection: null,
-      scanSelection: null,
-      taskModels: { news: [], scan: [], chat: [] },
-      newsCacheTtlMs: 60_000,
+      taskModels: { chat: [] },
       ...ai
     }
   })
 }
 
-describe('buildTaskChain', () => {
+describe('buildTaskChain (chat)', () => {
   it('giữ đúng thứ tự A1 → A2 và lấy providerType/nativeSearch của A1', () => {
-    useSettings({ taskModels: { news: [m4, m5], scan: [], chat: [] } })
+    useSettings({ taskModels: { chat: [m4, m5] } })
 
-    const chain = buildTaskChain('news', { requireTools: true, webSearch: 'native-or-app' }, true)
+    const chain = buildTaskChain('chat', { requireTools: true, webSearch: 'native-or-app' }, true)
 
     expect(chain.candidates.map((entry) => entry.modelId)).toEqual(['m4', 'm5'])
     expect(chain.candidates.map((entry) => entry.label)).toEqual(['Provider 1 · Bốn', 'Provider 2 · Năm'])
@@ -65,65 +61,55 @@ describe('buildTaskChain', () => {
   })
 
   it('bỏ model không hỗ trợ tool calling và ghi rõ lý do', () => {
-    useSettings({ taskModels: { news: [m1, m2, m4], scan: [], chat: [] } })
+    useSettings({ taskModels: { chat: [m1, m2, m4] } })
 
-    const chain = buildTaskChain('news', { requireTools: true, webSearch: 'native-or-app' }, true)
+    const chain = buildTaskChain('chat', { requireTools: true, webSearch: 'native-or-app' }, true)
 
     expect(chain.candidates.map((entry) => entry.modelId)).toEqual(['m1', 'm4'])
     expect(chain.skipped).toEqual([{ label: 'Provider 1 · Hai', reason: 'tools' }])
   })
 
-  it('Scan dùng điều kiện native-or-app: thiếu Web Search gốc vẫn chạy khi app đã cấu hình Web Search', () => {
-    useSettings({ taskModels: { news: [], scan: [m3, m1], chat: [] } })
+  it('điều kiện native-or-app: thiếu Web Search gốc vẫn chạy khi app đã cấu hình Web Search', () => {
+    useSettings({ taskModels: { chat: [m3, m1] } })
 
-    const blocked = buildTaskChain('scan', { requireTools: true, webSearch: 'native-or-app' }, false)
+    const blocked = buildTaskChain('chat', { requireTools: true, webSearch: 'native-or-app' }, false)
     expect(blocked.candidates.map((entry) => entry.modelId)).toEqual(['m1'])
     expect(blocked.skipped).toEqual([{ label: 'Provider 1 · Ba', reason: 'web_search' }])
 
-    const allowed = buildTaskChain('scan', { requireTools: true, webSearch: 'native-or-app' }, true)
+    const allowed = buildTaskChain('chat', { requireTools: true, webSearch: 'native-or-app' }, true)
     expect(allowed.candidates.map((entry) => entry.modelId)).toEqual(['m3', 'm1'])
     expect(allowed.skipped).toEqual([])
   })
 
-  it('Scan vẫn chặn model thiếu tool calling dù app đã cấu hình Web Search', () => {
-    useSettings({ taskModels: { news: [], scan: [m2], chat: [] } })
+  it('vẫn chặn model thiếu tool calling dù app đã cấu hình Web Search', () => {
+    useSettings({ taskModels: { chat: [m2] } })
 
-    const chain = buildTaskChain('scan', { requireTools: true, webSearch: 'native-or-app' }, true)
+    const chain = buildTaskChain('chat', { requireTools: true, webSearch: 'native-or-app' }, true)
 
     expect(chain.candidates).toEqual([])
     expect(chain.skipped).toEqual([{ label: 'Provider 1 · Hai', reason: 'tools' }])
   })
 
-  it('News chấp nhận model thiếu Web Search gốc khi app đã cấu hình Web Search', () => {
-    useSettings({ taskModels: { news: [m3], scan: [], chat: [] } })
-
-    expect(buildTaskChain('news', { requireTools: true, webSearch: 'native-or-app' }, false).candidates).toEqual([])
-    expect(buildTaskChain('news', { requireTools: true, webSearch: 'native-or-app' }, true).candidates).toHaveLength(1)
-  })
-
   it('bỏ mục trùng và giữ tối đa 3 model', () => {
-    useSettings({ taskModels: { news: [m1, m1, m4, m5, m2], scan: [], chat: [] } })
+    useSettings({ taskModels: { chat: [m1, m1, m4, m5, m2] } })
 
-    const chain = buildTaskChain('news', { requireTools: true, webSearch: 'native-or-app' }, true)
+    const chain = buildTaskChain('chat', { requireTools: true, webSearch: 'native-or-app' }, true)
 
     expect(chain.candidates.map((entry) => entry.modelId)).toEqual(['m1', 'm4', 'm5'])
   })
 
   it('bỏ qua model đã bị xóa khỏi AI Settings', () => {
-    useSettings({ taskModels: { news: [{ providerId: 'p1', modelId: 'removed' }, m1], scan: [], chat: [] } })
+    useSettings({ taskModels: { chat: [{ providerId: 'p1', modelId: 'removed' }, m1] } })
 
-    expect(buildTaskChain('news', { requireTools: true }, true).candidates.map((entry) => entry.modelId)).toEqual([
+    expect(buildTaskChain('chat', { requireTools: true }, true).candidates.map((entry) => entry.modelId)).toEqual([
       'm1'
     ])
   })
 
-  it('file settings.json cũ chưa có taskModels thì suy A1 từ trường cũ', () => {
-    useSettings({ taskModels: undefined, newsSelection: m4, lastSelection: m1 })
+  it('file settings.json cũ chưa có taskModels.chat thì suy A1 từ lastSelection', () => {
+    useSettings({ taskModels: undefined, lastSelection: m1 })
 
-    expect(buildTaskChain('news', { requireTools: true }, true).candidates.map((entry) => entry.modelId)).toEqual([
-      'm4'
-    ])
-    expect(buildTaskChain('scan', { requireTools: true, webSearch: 'native-or-app' }, true).candidates.map((entry) => entry.modelId)).toEqual([
+    expect(buildTaskChain('chat', { requireTools: true }, true).candidates.map((entry) => entry.modelId)).toEqual([
       'm1'
     ])
   })
@@ -131,7 +117,7 @@ describe('buildTaskChain', () => {
 
 describe('buildChatChain', () => {
   it('model đang chọn ở Chat Box là A1, A2 lấy từ chuỗi Chat', () => {
-    useSettings({ taskModels: { news: [], scan: [], chat: [m4] } })
+    useSettings({ taskModels: { chat: [m4] } })
 
     const chain = buildChatChain({ providerId: 'p1', modelId: 'm1' })
 
@@ -139,18 +125,10 @@ describe('buildChatChain', () => {
   })
 
   it('không lặp lại model đang chọn', () => {
-    useSettings({ taskModels: { news: [], scan: [], chat: [m1, m5] } })
+    useSettings({ taskModels: { chat: [m1, m5] } })
 
     const chain = buildChatChain({ providerId: 'p1', modelId: 'm1' })
 
     expect(chain.candidates.map((entry) => entry.modelId)).toEqual(['m1', 'm5'])
-  })
-})
-
-describe('formatNewsCacheTtl', () => {
-  it('hiển thị phút cho 1 phút và giờ cho 3/8 giờ', () => {
-    expect(formatNewsCacheTtl(60_000)).toBe('1 phút')
-    expect(formatNewsCacheTtl(10_800_000)).toBe('3 giờ')
-    expect(formatNewsCacheTtl(28_800_000)).toBe('8 giờ')
   })
 })

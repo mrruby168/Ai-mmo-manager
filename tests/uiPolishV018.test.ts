@@ -8,15 +8,12 @@ const SRC = 'src/renderer/src'
 
 describe('v0.1.8: Settings cố định thanh tab, card AI Mode gọn', () => {
   const page = read(`${SRC}/features/settings/SettingsPage.tsx`)
-  const mode = read(`${SRC}/features/settings/AiModePanel.tsx`)
   const shell = read(`${SRC}/layout/AppShell.tsx`)
   const css = read(`${SRC}/styles/components.css`)
 
-  it('đã bỏ phụ đề Settings và đoạn chú thích AI Mode', () => {
+  it('đã bỏ phụ đề Settings', () => {
     expect(page).not.toContain('Provider AI, model dự phòng')
     expect(page).not.toContain('page-header__subtitle')
-    expect(mode).not.toContain('main process không gọi AI')
-    expect(mode).toContain('ai-mode-bar')
   })
 
   it('SettingsPage: head cố định, body cuộn, key theo tab con', () => {
@@ -84,21 +81,6 @@ describe('v0.1.8: animation nhẹ (motion.css)', () => {
   it('không thêm thư viện animation', () => {
     const pkg = read('package.json')
     expect(pkg).not.toMatch(/framer-motion|react-spring|gsap|animejs|motion"/)
-  })
-})
-
-describe('v0.1.8 (bổ sung): card Chế độ hoạt động cố định', () => {
-  const page = read(`${SRC}/features/settings/SettingsPage.tsx`)
-  const css = read(`${SRC}/styles/components.css`)
-
-  it('AiModePanel nằm trong settings-page__head (cố định), không nằm trong settings-page__body', () => {
-    const headStart = page.indexOf('settings-page__head')
-    const bodyStart = page.indexOf('settings-page__body')
-    expect(headStart).toBeGreaterThan(-1)
-    expect(bodyStart).toBeGreaterThan(headStart)
-    expect(page.slice(headStart, bodyStart)).toContain('<AiModePanel')
-    expect(page.slice(bodyStart)).not.toContain('<AiModePanel')
-    expect(css).toMatch(/\.settings-page__head > \.ai-mode-bar\s*\{[^}]*margin-bottom/)
   })
 })
 

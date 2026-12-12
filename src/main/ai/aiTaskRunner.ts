@@ -16,13 +16,9 @@ interface ActiveTask {
 const activeTasks = new Map<string, ActiveTask>()
 let taskSequence = 0
 
-/** Task id prefixes are the channel contract: news-, scan-, chat-, confirm-. */
+/** Task id prefixes are the channel contract: chat-, confirm-. */
 function channelForPrefix(prefix: string): AiChannel | undefined {
   switch (prefix) {
-    case 'news':
-      return 'news'
-    case 'scan':
-      return 'scan'
     case 'chat':
     case 'confirm':
       return 'chat'

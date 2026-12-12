@@ -160,7 +160,7 @@ export function AiSettingsPanel({ providers, onChanged }: AiSettingsPanelProps):
         {providers.length === 0 ? (
           <div className="banner banner--info">
             Chưa có Provider nào. Thêm thủ công hoặc Upload JSON. Model cần bật đúng cờ Tool calling / Web search để dùng
-            cho Scan, News và Chat.
+            cho Chat.
           </div>
         ) : null}
         <div className="settings-list">

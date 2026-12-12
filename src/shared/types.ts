@@ -1,13 +1,9 @@
 import type {
-  AiMode,
   CostType,
-  MilestoneKind,
-  NewsKind,
   ProjectCategory,
   ProjectOrigin,
   ProjectStatus,
   ProviderType,
-  RiskLevel,
   VerificationState,
   WebSearchProvider
 } from './constants'
@@ -126,60 +122,6 @@ export interface DashboardData {
   targets: DashboardTarget[]
 }
 
-export interface NewsItem {
-  id: number
-  projectId: string
-  kind: NewsKind
-  summary: string
-  verification: VerificationState
-  sourceUrl: string
-  sourceName: string | null
-  publishedAt: string
-  fetchedAt: string
-  todoDeadline: string | null
-  isDone: boolean
-  dedupeHash: string
-  milestoneKind: MilestoneKind | null
-  milestoneDate: string | null
-}
-
-export interface DeadlineItem {
-  projectId: string
-  projectName: string
-  category: ProjectCategory
-  date: string
-  kind: MilestoneKind
-  verification: VerificationState
-  daysRemaining: number
-  logoPath: string | null
-  /** `news_items.id` when the milestone came from a news row, null for `projects.end_date`. */
-  newsId?: number | null
-}
-
-export interface ScanItem {
-  name: string
-  category: ProjectCategory | 'insufficient'
-  website: string | null
-  summary: string
-  taskSummary: string
-  howToJoin: string
-  startDate: string | null
-  endDate: string | null
-  costType: CostType
-  costAmountUsd: number | null
-  riskLevel: RiskLevel
-  riskReason: string | null
-  potential: string | null
-  verification: VerificationState
-  sources: string[]
-  duplicateOf: string | null
-}
-
-export interface ScanLatest {
-  items: ScanItem[]
-  createdAt: string
-}
-
 export interface ProviderModel {
   id: string
   label: string
@@ -201,56 +143,22 @@ export interface ModelSelection {
   modelId: string
 }
 
-/** FIX 2: each AI tab keeps its own model, independent from Chat. */
-export type AiTask = 'news' | 'scan'
-
-/** Ba tác vụ có chuỗi model riêng (A1 → A2 → A3). */
-export type ModelTask = AiTask | 'chat'
+/** Chuỗi model của Chat (A1 → A2 → A3). */
+export type ModelTask = 'chat'
 
 /** Chuỗi 0–3 model, không trùng, thứ tự = A1, A2, A3. */
 export type ModelChain = ModelSelection[]
 
 export interface TaskModels {
-  news: ModelChain
-  scan: ModelChain
   chat: ModelChain
-}
-
-/** FIX 2: TTL cache của Check News do người dùng chọn (1 phút để test, 3 giờ / 8 giờ production). */
-export const NEWS_CACHE_TTL_OPTIONS_MS = [60_000, 3 * 3_600_000, 8 * 3_600_000] as const
-export const DEFAULT_NEWS_CACHE_TTL_MS = 3 * 3_600_000
-
-/** v0.1.4: hai chế độ Check News. Daily nhanh/rẻ, Full sâu/7 ngày. */
-export type NewsScanMode = 'daily' | 'full'
-
-/** v0.1.4: cấu hình mode quét, lưu trong settings.json (không đổi DB). */
-export interface NewsScanSettings {
-  /** Mode mặc định: nút primary trên News và mode khi lời gọi không chỉ rõ. */
-  defaultMode: NewsScanMode
-  /** Daily bỏ qua dự án đã quét trong khoảng này (3 / 12 / 24 giờ). */
-  dailyMinIntervalHours: 3 | 12 | 24
-  /** Cửa sổ tin của Daily: hôm nay (1) hoặc 2–3 ngày (≈48–72 giờ). */
-  dailyWindowDays: 1 | 2 | 3
-}
-
-export const NEWS_SCAN_INTERVAL_HOURS = [3, 12, 24] as const
-export const NEWS_SCAN_WINDOW_DAYS = [1, 2, 3] as const
-export const DEFAULT_NEWS_SCAN_SETTINGS: NewsScanSettings = {
-  defaultMode: 'full',
-  dailyMinIntervalHours: 12,
-  dailyWindowDays: 1
 }
 
 export interface AiSettings {
   providers: ProviderConfig[]
   /** Chat Box selection, also A1 of the Chat chain. */
   lastSelection: ModelSelection | null
-  newsSelection: ModelSelection | null
-  scanSelection: ModelSelection | null
-  /** FIX 2: chuỗi model dự phòng theo tác vụ. */
+  /** Chuỗi model dự phòng của Chat (A1 → A2 → A3). */
   taskModels: TaskModels
-  /** FIX 2: TTL cache Check News, một trong NEWS_CACHE_TTL_OPTIONS_MS. */
-  newsCacheTtlMs: number
 }
 
 export interface AppearanceSettings {
@@ -281,16 +189,13 @@ export interface AppSettings {
   dataPath: string
   appearance: AppearanceSettings
   ai: AiSettings
-  aiMode: AiMode
   webSearch: WebSearchSettings
-  /** v0.1.4: mode Check News + tham số Daily. File cũ được chuẩn hóa về Full. */
-  newsScan: NewsScanSettings
 }
 
 export type LockOwner = 'none' | 'ai'
 
-/** Ba kênh AI độc lập: Check News, Scan Project và Chat. */
-export type AiChannel = 'news' | 'scan' | 'chat'
+/** Kênh AI duy nhất còn lại: Chat. */
+export type AiChannel = 'chat'
 
 export interface LockTask {
   taskId: string
@@ -399,57 +304,6 @@ export interface ProviderTestResult {
   webSearchProbe?: 'off' | 'used' | 'not_detected'
 }
 
-export interface NewsSnapshot {
-  important: NewsItem[]
-  todos: NewsItem[]
-  lastCheckedAt: string | null
-}
-
-/** FIX 1: payload typed by hand in No AI Mode. */
-export interface NewsManualInput {
-  projectId: string
-  kind: NewsKind
-  summary: string
-  verification: VerificationState
-  sourceUrl: string | null
-  sourceName: string | null
-  /** Published date, milestone date or todo deadline depending on `kind`/`milestoneKind`. */
-  date: string
-  milestoneKind: MilestoneKind | null
-}
-
-export interface NewsPromptResult {
-  prompt: string
-  projectCount: number
-}
-
-export type NewsImportRejectReason =
-  | 'invalid_json'
-  | 'invalid_schema'
-  | 'unknown_project'
-  | 'out_of_window'
-  | 'duplicate'
-
-export interface NewsImportRejectionSummary {
-  reason: NewsImportRejectReason
-  count: number
-}
-
-export interface NewsImportPreview {
-  canceled: boolean
-  token: string | null
-  fileName: string | null
-  total: number
-  validCount: number
-  rejections: NewsImportRejectionSummary[]
-}
-
-export interface NewsImportResult {
-  added: number
-  rejected: number
-  message: string
-}
-
 export interface PendingAction {
   id: string
   type: 'add' | 'update' | 'delete'
@@ -528,32 +382,6 @@ export interface RendererApi {
     ): Promise<IpcResult<DashboardTarget>>
     deleteTarget(id: number): Promise<IpcResult<{ id: number }>>
   }
-  news: {
-    list(): Promise<IpcResult<NewsSnapshot>>
-    deadlines(): Promise<IpcResult<DeadlineItem[]>>
-    toggleTodo(id: number, isDone: boolean): Promise<IpcResult<{ id: number; isDone: boolean }>>
-    /** v0.1.4: bỏ trống mode = mode mặc định trong Settings. */
-    check(mode?: NewsScanMode): Promise<IpcResult<{ added: number; rejected: number; message: string }>>
-    buildPrompt(): Promise<IpcResult<NewsPromptResult>>
-    importPreview(): Promise<IpcResult<NewsImportPreview>>
-    importConfirm(token: string): Promise<IpcResult<NewsImportResult>>
-    create(input: unknown): Promise<IpcResult<NewsItem>>
-    update(id: number, input: unknown): Promise<IpcResult<NewsItem>>
-    remove(id: number): Promise<IpcResult<{ id: number }>>
-  }
-  scan: {
-    start(payload: { text: string; fileName?: string }): Promise<IpcResult<{ items: ScanItem[]; rejected: number; message: string }>>
-    /**
-     * `categories` bắt buộc cho dự án "insufficient" được thêm: khoá theo name key
-     * (xem `normalizeNameKey`), giá trị là 'event_mmo' | 'airdrop'.
-     */
-    submit(
-      names: string[],
-      categories?: Record<string, ProjectCategory>
-    ): Promise<IpcResult<ProjectImportSummary>>
-    latest(): Promise<IpcResult<ScanLatest | null>>
-    cancel(): Promise<IpcResult<{ canceled: boolean }>>
-  }
   chat: {
     send(payload: {
       text: string
@@ -576,13 +404,10 @@ export interface RendererApi {
     get(): Promise<IpcResult<AppSettings>>
     setAppearance(appearance: AppearanceSettings): Promise<IpcResult<AppSettings>>
     setLastSelection(selection: ModelSelection): Promise<IpcResult<AppSettings>>
-    setTaskSelection(task: AiTask, selection: ModelSelection | null): Promise<IpcResult<AppSettings>>
     setModelConfig(input: {
       task: ModelTask
       chain: ModelChain
-      newsCacheTtlMs?: number
     }): Promise<IpcResult<AppSettings>>
-    setAiMode(aiMode: AiMode): Promise<IpcResult<AppSettings>>
     setDataPath(payload: { path: string; copyExisting: boolean }): Promise<IpcResult<AppSettings>>
     chooseDataPath(): Promise<IpcResult<{ canceled: boolean; path: string | null }>>
     openDataFolder(): Promise<IpcResult<{ opened: boolean }>>
@@ -613,8 +438,6 @@ export interface RendererApi {
       baseUrl?: string | null
       apiKey?: string
     }): Promise<IpcResult<WebSearchTestResult>>
-    /** v0.1.4: lưu mode Check News (Daily/Full) và tham số Daily. */
-    saveNewsScan(newsScan: NewsScanSettings): Promise<IpcResult<AppSettings>>
   }
   lock: {
     get(): Promise<IpcResult<LockState>>

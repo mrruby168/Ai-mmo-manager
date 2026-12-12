@@ -12,7 +12,6 @@ const PROJECT_DETAIL = join(SRC, 'features', 'projects', 'ProjectDetailPage.tsx'
 const REVENUE_PAGE = join(SRC, 'features', 'revenue', 'RevenuePage.tsx')
 const DASHBOARD_PAGE = join(SRC, 'features', 'dashboard', 'DashboardPage.tsx')
 const SETTINGS_PAGE = join(SRC, 'features', 'settings', 'SettingsPage.tsx')
-const AI_MODE_PANEL = join(SRC, 'features', 'settings', 'AiModePanel.tsx')
 const CHAT_PANEL = join(SRC, 'features', 'chat', 'ChatPanel.tsx')
 
 // CI checkouts may use CRLF; normalize so multi-line assertions stay stable.
@@ -115,7 +114,6 @@ describe('U5 (v0.2.0): trang Doanh thu tuần và Dashboard', () => {
 
 describe('U6: Settings tab một hàng và nội dung 2 cột', () => {
   const page = readSource(SETTINGS_PAGE)
-  const mode = readSource(AI_MODE_PANEL)
 
   it('giữ đúng 5 tab, không còn tab cập nhật', () => {
     expect(page.match(/id: '/g)?.length).toBe(5)
@@ -135,10 +133,6 @@ describe('U6: Settings tab một hàng và nội dung 2 cột', () => {
     expect(css).toMatch(/\.settings-panel--models > \.stack\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/)
   })
 
-  it('thanh AI Mode gọn hơn', () => {
-    expect(mode).toContain('ai-mode-bar')
-    expect(baseCss).toMatch(/\.ai-mode-bar\s*\{[^}]*padding:\s*var\(--space-3\) var\(--space-4\)/)
-  })
 })
 
 describe('U7: Chat, Sidebar và Dialog', () => {

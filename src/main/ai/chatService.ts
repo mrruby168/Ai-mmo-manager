@@ -18,7 +18,6 @@ import { logError, logInfo } from '../services/logger'
 import { broadcastToRenderers } from '../ipc/guard'
 import { EVENTS } from '@shared/ipc-channels'
 import { enrichWithLinks, parseChatProjectJson } from './chatAdd'
-import { assertAiEnabled } from './aiMode'
 import { buildAttachmentUserContent } from '@shared/chatAttachment'
 import type { ChatAttachmentInput } from '@shared/chatAttachment'
 
@@ -194,7 +193,6 @@ export async function sendChatMessage(input: {
   modelId: string
   attachment?: ChatAttachmentInput
 }): Promise<ChatReply> {
-  assertAiEnabled()
   const current = getSession(input.providerId, input.modelId)
 
   const deterministic = tryDeterministicAddWithAttachment(input.text, input.attachment)
@@ -212,7 +210,6 @@ export async function sendChatMessage(input: {
 }
 
 export async function chooseChatOption(choiceId: string): Promise<ChatReply> {
-  assertAiEnabled()
   pruneChoices()
   const context = choiceStore.get(choiceId)
   if (!context) {

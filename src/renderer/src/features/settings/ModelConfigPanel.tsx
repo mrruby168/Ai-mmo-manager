@@ -1,7 +1,5 @@
 import { Fragment, useEffect, useState } from 'react'
-import { formatNewsCacheTtl } from '@shared/costControl'
 import {
-  appSearchConfigured,
   chainSlot,
   chainWarnings,
   listModelChoices,
@@ -9,8 +7,7 @@ import {
   selectionKey,
   setChainSlot
 } from '@shared/modelConfig'
-import { NEWS_CACHE_TTL_OPTIONS_MS } from '@shared/types'
-import type { AiSettings, ModelChain, ModelTask, ProviderView, TaskModels, WebSearchView } from '@shared/types'
+import type { AiSettings, ModelChain, ModelTask, ProviderView, TaskModels } from '@shared/types'
 import { Listbox } from '../../common/Listbox'
 import type { ListboxOption } from '../../common/Listbox'
 import { ProviderLogo } from '../../common/ProviderLogo'
@@ -24,64 +21,39 @@ interface ModelConfigPanelProps {
 }
 
 const ROWS: Array<{ task: ModelTask; label: string; hint: string }> = [
-  { task: 'news', label: 'News', hint: 'Check News' },
-  { task: 'scan', label: 'Scan Project', hint: 'Scan dự án' },
   { task: 'chat', label: 'AI Chat Box', hint: 'Model đang chọn ở Chat Box là A1' }
 ]
 
 const SLOT_LABELS = ['A1 (chính)', 'A2 (dự phòng)', 'A3 (dự phòng 2)'] as const
 
 /**
- * FIX 2: tab Settings → Model Configuration.
- * Mỗi tác vụ có chuỗi A1 → A2 → A3; lưu ngay khi đổi qua IPC `settings:setModelConfig`.
+ * Tab Settings → Model Configuration: chuỗi A1 → A2 → A3 của Chat; lưu ngay khi đổi
+ * qua IPC `settings:setModelConfig`.
  */
 export function ModelConfigPanel({ ai, providers, onChanged }: ModelConfigPanelProps): React.JSX.Element {
   const { isAiBusy } = useLock()
   const { pushToast } = useToast()
 
   const [chains, setChains] = useState<TaskModels>(ai.taskModels)
-  const [ttl, setTtl] = useState(ai.newsCacheTtlMs)
   const [saving, setSaving] = useState<ModelTask | null>(null)
-  const [searchView, setSearchView] = useState<WebSearchView | null>(null)
-  const [searchViewLoaded, setSearchViewLoaded] = useState(false)
 
   // SettingsPage nạp lại settings sau mỗi lần lưu; đồng bộ lại state theo server.
   useEffect(() => {
     setChains(ai.taskModels)
-    setTtl(ai.newsCacheTtlMs)
-  }, [ai.taskModels, ai.newsCacheTtlMs])
-
-  useEffect(() => {
-    let cancelled = false
-    void window.api.settings.webSearch().then((result) => {
-      if (cancelled) {
-        return
-      }
-      if (result.ok) {
-        setSearchView(result.data)
-      }
-      setSearchViewLoaded(true)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [])
+  }, [ai.taskModels])
 
   const choices = listModelChoices(providers)
-  const appSearch = appSearchConfigured(searchView)
   const disabled = isAiBusy || saving !== null || choices.length === 0
 
-  async function save(task: ModelTask, chain: ModelChain, nextTtl = ttl): Promise<void> {
+  async function save(task: ModelTask, chain: ModelChain): Promise<void> {
     setSaving(task)
-    const input = task === 'news' ? { task, chain, newsCacheTtlMs: nextTtl } : { task, chain }
-    const result = await window.api.settings.setModelConfig(input)
+    const result = await window.api.settings.setModelConfig({ task, chain })
     setSaving(null)
     if (!result.ok) {
       pushToast(result.error.message, 'error')
       return
     }
     setChains(result.data.ai.taskModels)
-    setTtl(result.data.ai.newsCacheTtlMs)
     onChanged()
   }
 
@@ -89,11 +61,6 @@ export function ModelConfigPanel({ ai, providers, onChanged }: ModelConfigPanelP
     const next = setChainSlot(chains[task], index, selectionFromKey(value))
     setChains((current) => ({ ...current, [task]: next }))
     void save(task, next)
-  }
-
-  function handleTtlChange(value: number): void {
-    setTtl(value)
-    void save('news', chains.news, value)
   }
 
   function optionsFor(chain: ModelChain, index: number): ListboxOption[] {
@@ -149,7 +116,7 @@ export function ModelConfigPanel({ ai, providers, onChanged }: ModelConfigPanelP
             <tbody>
               {ROWS.map((row) => {
                 const chain = chains[row.task]
-                const warnings = chainWarnings(row.task, chain, choices, appSearch)
+                const warnings = chainWarnings(chain, choices)
                 return (
                   <Fragment key={row.task}>
                     <tr>
@@ -175,24 +142,13 @@ export function ModelConfigPanel({ ai, providers, onChanged }: ModelConfigPanelP
                     <tr>
                       <td colSpan={SLOT_LABELS.length + 1} className="model-config__issues">
                         {chain.length === 0 ? (
-                          <p className="muted">
-                            {row.task === 'chat'
-                              ? 'Chưa chọn model — Chat Box dùng model đang chọn trong khung Chat.'
-                              : 'Chưa chọn model — tác vụ này dùng model Chat Box làm mặc định.'}
-                          </p>
+                          <p className="muted">Chưa chọn model — Chat Box dùng model đang chọn trong khung Chat.</p>
                         ) : null}
                         {warnings.map((warning) => (
                           <p className="ai-task-picker__warning" role="alert" key={warning.index}>
                             {warning.message}
                           </p>
                         ))}
-                        {(row.task === 'news' || row.task === 'scan') && chain.length > 0 && !appSearch && searchViewLoaded ? (
-                          <p className="muted model-config__note">
-                            {row.task === 'news'
-                              ? 'App chưa cấu hình Web Search: News chỉ chạy được với model có Web Search gốc.'
-                              : 'App chưa cấu hình Web Search: Scan chỉ chạy được với model có Web Search gốc.'}
-                          </p>
-                        ) : null}
                       </td>
                     </tr>
                   </Fragment>
@@ -202,33 +158,6 @@ export function ModelConfigPanel({ ai, providers, onChanged }: ModelConfigPanelP
           </table>
         </div>
 
-        <div className="model-config__ttl-row">
-          <div className="model-config__ttl-head">
-            <span className="model-config__ttl-title">Cache TTL</span>
-            <span className="muted">Check News</span>
-          </div>
-          <div className="stack model-config__ttl-body">
-            <div className="segmented" role="group" aria-label="Cache TTL của Check News">
-              {NEWS_CACHE_TTL_OPTIONS_MS.map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  className={`segmented__item${ttl === value ? ' segmented__item--active' : ''}`}
-                  aria-pressed={ttl === value}
-                  disabled={disabled}
-                  onClick={() => handleTtlChange(value)}
-                >
-                  {formatNewsCacheTtl(value)}
-                </button>
-              ))}
-            </div>
-            <span className="muted model-config__note">
-              {ttl === NEWS_CACHE_TTL_OPTIONS_MS[0]
-                ? '1 phút: dùng để test đầu ra.'
-                : 'Dự án đã kiểm tra trong thời gian này và link không đổi sẽ không gọi lại AI/Search.'}
-            </span>
-          </div>
-        </div>
       </section>
     </div>
   )

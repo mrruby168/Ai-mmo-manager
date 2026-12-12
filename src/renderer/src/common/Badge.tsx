@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { CostType, ProjectStatus, RiskLevel, VerificationState } from '@shared/constants'
+import type { CostType, ProjectStatus, VerificationState } from '@shared/constants'
 import { formatCost } from '@shared/format'
 
 type BadgeTone = 'free' | 'paid' | 'unverified' | 'not-joined' | 'in-progress' | 'completed' | 'verified' | 'warning' | 'error' | 'info' | 'neutral'
@@ -35,22 +35,4 @@ export function VerificationBadge({ verification }: { verification: Verification
   ) : (
     <Badge tone="unverified">Chưa xác minh</Badge>
   )
-}
-
-const riskTone: Record<RiskLevel, BadgeTone> = {
-  low: 'info',
-  medium: 'warning',
-  high: 'error',
-  unknown: 'unverified'
-}
-
-const riskLabel: Record<RiskLevel, string> = {
-  low: 'Rủi ro thấp',
-  medium: 'Rủi ro trung bình',
-  high: 'Rủi ro cao',
-  unknown: 'Chưa rõ rủi ro'
-}
-
-export function RiskBadge({ level }: { level: RiskLevel }): React.JSX.Element {
-  return <Badge tone={riskTone[level]}>{riskLabel[level]}</Badge>
 }

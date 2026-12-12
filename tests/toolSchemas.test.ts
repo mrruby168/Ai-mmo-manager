@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { COST_TYPES, PROJECT_CATEGORIES, PROJECT_STATUSES, VERIFICATION_STATES } from '../src/shared/constants'
-import { getChatTools, getNewsTools, getScanTools } from '../src/main/ai/tools'
+import { createWebSearchTool, getChatTools } from '../src/main/ai/tools'
 import type { AgentTool } from '../src/main/ai/agentRunner'
 import { toGoogleTools } from '../src/main/ai/providers/google'
 
@@ -30,7 +30,7 @@ function collectSchemaIssues(schema: unknown, path: string, issues: string[]): v
   }
 }
 
-const allTools: AgentTool[] = [...getChatTools(), ...getScanTools(), ...getNewsTools()]
+const allTools: AgentTool[] = [...getChatTools()]
 
 function findTool(name: string): AgentTool {
   const tool = allTools.find((entry) => entry.name === name)
@@ -41,7 +41,7 @@ function findTool(name: string): AgentTool {
 }
 
 describe('tool JSON schemas', () => {
-  it('registers at least the chat, scan and news tools', () => {
+  it('registers at least the chat tools', () => {
     const names = allTools.map((tool) => tool.name)
     expect(names).toEqual(
       expect.arrayContaining([
@@ -51,9 +51,7 @@ describe('tool JSON schemas', () => {
         'propose_add_projects',
         'propose_update_project',
         'propose_delete_projects',
-        'ask_user_choice',
-        'submit_scan_result',
-        'submit_news'
+        'ask_user_choice'
       ])
     )
   })
@@ -109,46 +107,17 @@ describe('tool JSON schemas', () => {
     )
   })
 
-  it('adds web_search only when a search provider is supplied', () => {
-    expect(getNewsTools().map((tool) => tool.name)).not.toContain('web_search')
-
-    const withSearch = getNewsTools({
-      search: { provider: 'tavily', search: async () => [] }
-    })
-    const names = withSearch.map((tool) => tool.name)
-
-    expect(names).toEqual(expect.arrayContaining(['web_fetch', 'web_search', 'list_projects', 'get_project', 'submit_news']))
-
-    const searchTool = withSearch.find((tool) => tool.name === 'web_search')!
+  it('createWebSearchTool declares a valid schema requiring query', () => {
+    const searchTool = createWebSearchTool({ provider: 'tavily', search: async () => [] })
+    expect(searchTool.name).toBe('web_search')
     const issues: string[] = []
     collectSchemaIssues(searchTool.parameters, 'web_search.parameters', issues)
     expect(issues).toEqual([])
     expect(searchTool.parameters.required).toEqual(['query'])
   })
 
-  it('adds web_search to Scan tools only when a search provider is supplied', () => {
-    expect(getScanTools().map((tool) => tool.name)).toEqual([
-      'web_fetch',
-      'list_existing_projects',
-      'submit_scan_result'
-    ])
-
-    const withSearch = getScanTools({
-      search: { provider: 'tavily', search: async () => [] },
-      costControl: { budget: undefined }
-    })
-    const names = withSearch.map((tool) => tool.name)
-
-    expect(names).toEqual(['web_fetch', 'web_search', 'list_existing_projects', 'submit_scan_result'])
-
-    const searchTool = withSearch.find((tool) => tool.name === 'web_search')!
-    const issues: string[] = []
-    collectSchemaIssues(searchTool.parameters, 'web_search.parameters', issues)
-    expect(issues).toEqual([])
-    expect(searchTool.parameters.required).toEqual(['query'])
-  })
-
-  it('omits parameters for Gemini tools that take no arguments', () => {    const declarations = toGoogleTools(
+  it('omits parameters for Gemini tools that take no arguments', () => {
+    const declarations = toGoogleTools(
       [
         { name: 'list_projects', description: 'no args', parameters: { type: 'object', properties: {} } },
         {

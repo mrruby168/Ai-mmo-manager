@@ -34,10 +34,7 @@ const provider: ProviderConfig = {
 const settings: AiSettings = {
   providers: [provider],
   lastSelection: { providerId: 'p1', modelId: 'm1' } as ModelSelection,
-  newsSelection: null,
-  scanSelection: null,
-  taskModels: { news: [], scan: [], chat: [{ providerId: 'p1', modelId: 'm1' }] },
-  newsCacheTtlMs: 10_800_000
+  taskModels: { chat: [{ providerId: 'p1', modelId: 'm1' }] }
 } as AiSettings
 
 function jsonProject(name: string): string {

@@ -134,15 +134,13 @@ interface ChatPanelProps {
 }
 
 export function ChatPanel({ hidden = false }: ChatPanelProps = {}): React.JSX.Element {
-  const { refreshData, isAiEnabled } = useApp()
+  const { refreshData } = useApp()
   const { isBusy } = useLock()
   const { pushToast } = useToast()
   const nextId = useRef(1)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const dragDepth = useRef(0)
-
-  const AI_DISABLED_MESSAGE = 'Vui lòng bật AI Mode trong Settings để sử dụng Chat Box.'
 
   const [open, setOpen] = useState(false)
   const [settings, setSettings] = useState<AppSettings | null>(null)
@@ -188,18 +186,12 @@ export function ChatPanel({ hidden = false }: ChatPanelProps = {}): React.JSX.El
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, open])
 
-  useEffect(() => {
-    if (!isAiEnabled) {
-      setOpen(false)
-    }
-  }, [isAiEnabled])
-
   const providers = settings?.ai.providers ?? []
   const currentProvider = providers.find((provider) => provider.id === providerId) ?? null
   const models = currentProvider?.models ?? []
   const currentModel = models.find((model) => model.id === modelId) ?? null
   const chatBusy = isBusy('chat')
-  const canChat = isAiEnabled && Boolean(currentProvider && currentModel) && !chatBusy && !sending
+  const canChat = Boolean(currentProvider && currentModel) && !chatBusy && !sending
 
   const selection: ModelSelection | null =
     providerId && modelId ? { providerId, modelId } : null
@@ -282,10 +274,6 @@ export function ChatPanel({ hidden = false }: ChatPanelProps = {}): React.JSX.El
 
   async function handleSend(): Promise<void> {
     const trimmed = input.trim()
-    if (!isAiEnabled) {
-      pushToast(AI_DISABLED_MESSAGE, 'info')
-      return
-    }
     if (!canChat || (trimmed.length === 0 && !attachment)) {
       return
     }
@@ -388,9 +376,8 @@ export function ChatPanel({ hidden = false }: ChatPanelProps = {}): React.JSX.El
 
   const hasAttachment = attachment !== null
   const sendDisabled = sending || (input.trim().length === 0 && !hasAttachment) || !canChat
-  const sendBlockedReason = !isAiEnabled
-    ? AI_DISABLED_MESSAGE
-    : !currentProvider || !currentModel
+  const sendBlockedReason =
+    !currentProvider || !currentModel
       ? 'Chưa cấu hình Provider/Model trong Settings.'
       : chatBusy
         ? 'AI đang thực thi…'
@@ -403,7 +390,7 @@ export function ChatPanel({ hidden = false }: ChatPanelProps = {}): React.JSX.El
   return (
     <div className="chat-host" style={{ display: hidden ? 'none' : 'contents' }} data-lock-allow="true">
       <>
-        {open && isAiEnabled ? (
+        {open ? (
         <div className="chat-panel" role="dialog" aria-modal="false" aria-label="AI Chat Box">
           <div className="chat-panel__header">
             <span className="chat-panel__badge" aria-hidden="true">
@@ -642,19 +629,13 @@ export function ChatPanel({ hidden = false }: ChatPanelProps = {}): React.JSX.El
       ) : null}
       <button
         type="button"
-        className={`chat-fab${chatBusy ? ' chat-fab--busy' : ''}${isAiEnabled ? '' : ' chat-fab--disabled'}`}
-        onClick={() => {
-          if (!isAiEnabled) {
-            pushToast(AI_DISABLED_MESSAGE, 'info')
-            return
-          }
-          setOpen((current) => !current)
-        }}
+        className={`chat-fab${chatBusy ? ' chat-fab--busy' : ''}`}
+        onClick={() => setOpen((current) => !current)}
         aria-label={open ? 'Đóng AI Chat' : 'Mở AI Chat'}
         aria-expanded={open}
-        title={isAiEnabled ? (open ? 'Đóng AI Chat' : 'Mở AI Chat') : AI_DISABLED_MESSAGE}
+        title={open ? 'Đóng AI Chat' : 'Mở AI Chat'}
       >
-        {open && isAiEnabled ? <CloseIcon size={26} /> : <SparkleIcon size={26} />}
+        {open ? <CloseIcon size={26} /> : <SparkleIcon size={26} />}
       </button>
       </>
     </div>

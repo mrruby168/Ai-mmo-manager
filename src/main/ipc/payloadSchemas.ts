@@ -1,12 +1,9 @@
 import { z } from 'zod'
 import { PROJECT_CATEGORIES, PROJECT_STATUSES, WEB_SEARCH_PROVIDERS } from '@shared/constants'
 import { PROJECT_COST_FILTERS, PROJECT_DEADLINE_FILTERS } from '@shared/projectList'
-import { NEWS_CACHE_TTL_OPTIONS_MS } from '@shared/types'
 import {
-  aiModeSchema,
   appearanceSchema,
   isHttpUrl,
-  newsManualInputSchema,
   providerSaveJsonSchema,
   providerSaveSchema,
   providerTestSchema,
@@ -45,13 +42,13 @@ export const chatSendPayload = z.union([
 
 export const actionIdPayload = z.object({ actionId: z.string().trim().min(1).max(64) })
 
-/** `ai:cancel` accepts nothing (hủy tất cả), `{}` hoặc một kênh cụ thể. */
+/** `ai:cancel` accepts nothing (hủy tất cả), `{}` hoặc kênh chat. */
 export const aiCancelPayload = z
-  .object({ channel: z.enum(['news', 'scan', 'chat']).optional() })
+  .object({ channel: z.enum(['chat']).optional() })
   .optional()
 
-/** FIX 3: kênh cần lấy Activity Log. */
-export const aiLogPayload = z.object({ channel: z.enum(['news', 'scan', 'chat']) })
+/** Kênh cần lấy Activity Log. */
+export const aiLogPayload = z.object({ channel: z.enum(['chat']) })
 
 /* ---------- projects ---------- */
 
@@ -139,52 +136,9 @@ export const dashboardUpdateTargetPayload = z.object({
 
 export const dashboardDeleteTargetPayload = z.object({ id: z.number().int().positive() })
 
-/* ---------- news ---------- */
-
-export const newsTogglePayload = z.object({
-  id: z.number().int().positive(),
-  isDone: z.boolean()
-})
-
-export const newsImportConfirmPayload = z.object({
-  token: z.string().trim().min(1).max(64)
-})
-
-/** v0.1.4: mode Check News do renderer chọn; bỏ trống = mode mặc định. `force` = bỏ qua cache. */
-export const newsCheckPayload = z.object({
-  mode: z.enum(['daily', 'full']).optional(),
-  force: z.boolean().optional()
-})
-
-/* ---------- news manual CRUD (No AI Mode) ---------- */
-
-export const newsCreatePayload = z.object({ input: newsManualInputSchema })
-
-export const newsUpdatePayload = z.object({
-  id: z.number().int().positive(),
-  input: newsManualInputSchema
-})
-
-export const newsDeletePayload = z.object({ id: z.number().int().positive() })
-
-/* ---------- scan ---------- */
-
-export const scanStartPayload = z.object({
-  text: z.string().min(1, 'Nội dung không được rỗng').max(1_000_000),
-  fileName: z.string().trim().min(1).max(255).optional()
-})
-
-export const scanSubmitPayload = z.object({
-  names: z.array(z.string().trim().min(1).max(200)).min(1, 'Chưa chọn dự án nào').max(100),
-  /** Loại người dùng chọn cho từng dự án "insufficient" được thêm (khoá theo name key). */
-  categories: z.record(z.string().trim().min(1).max(200), z.enum(PROJECT_CATEGORIES)).optional()
-})
-
 /* ---------- settings / providers ---------- */
 
 export const appearancePayload = z.object({ appearance: appearanceSchema })
-
-export const aiModePayload = z.object({ aiMode: aiModeSchema })
 
 export const dataPathPayload = z.union([
   z.object({ choose: z.literal(true) }),
@@ -199,19 +153,9 @@ export const lastSelectionPayload = z.object({
   modelId: z.string().trim().min(1).max(200)
 })
 
-export const taskSelectionPayload = z.object({
-  task: z.enum(['news', 'scan']),
-  selection: z
-    .object({
-      providerId: z.string().trim().min(1).max(100),
-      modelId: z.string().trim().min(1).max(200)
-    })
-    .nullable()
-})
-
-/** FIX 2: chuỗi A1–A3 của một tác vụ + TTL cache News (chỉ áp dụng cho News). */
+/** Chuỗi A1–A3 của Chat. */
 export const modelConfigPayload = z.object({
-  task: z.enum(['news', 'scan', 'chat']),
+  task: z.literal('chat'),
   chain: z
     .array(
       z.object({
@@ -223,13 +167,7 @@ export const modelConfigPayload = z.object({
     .refine(
       (chain) => new Set(chain.map((item) => `${item.providerId}::${item.modelId}`)).size === chain.length,
       { message: 'Không chọn trùng model trong cùng một chuỗi' }
-    ),
-  newsCacheTtlMs: z
-    .number()
-    .refine((value) => (NEWS_CACHE_TTL_OPTIONS_MS as readonly number[]).includes(value), {
-      message: 'TTL cache News phải là 1 phút, 3 giờ hoặc 8 giờ'
-    })
-    .optional()
+    )
 })
 
 export const providerSavePayload = z.union([providerSaveSchema, providerSaveJsonSchema])
@@ -254,16 +192,6 @@ export const webSearchTestPayload = z.object({
   provider: webSearchProviderSchema.optional(),
   baseUrl: z.string().trim().max(2048).nullable().optional(),
   apiKey: z.string().trim().max(4096).optional()
-})
-
-/* ---------- news scan modes (v0.1.4) ---------- */
-
-export const newsScanSavePayload = z.object({
-  newsScan: z.object({
-    defaultMode: z.enum(['daily', 'full']),
-    dailyMinIntervalHours: z.union([z.literal(3), z.literal(12), z.literal(24)]),
-    dailyWindowDays: z.union([z.literal(1), z.literal(2), z.literal(3)])
-  })
 })
 
 /* ---------- app ---------- */

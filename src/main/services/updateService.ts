@@ -226,7 +226,7 @@ export function createUpdateService(deps: UpdateServiceDeps): UpdateService {
     async installUpdate(): Promise<{ installed: boolean } | { error: string }> {
       if (hasActiveAiTask()) {
         return {
-          error: 'Không thể khởi động lại khi Check News, Scan hoặc Chat đang chạy. Hãy chờ hoặc hủy tác vụ trước.'
+          error: 'Không thể khởi động lại khi AI Chat đang chạy. Hãy chờ hoặc hủy tác vụ trước.'
         } as { installed: boolean } | { error: string }
       }
       if (getUserEditing()) {

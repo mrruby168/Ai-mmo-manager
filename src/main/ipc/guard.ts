@@ -9,7 +9,6 @@ import { LogoError } from '../services/logoService'
 import { ProjectError } from '../services/projectService'
 import { ProviderError } from '../ai/providerService'
 import { AiError } from '../ai/types'
-import { AiDisabledError } from '../ai/aiMode'
 import { DashboardError } from '../services/dashboardService'
 import { PendingActionError } from '../ai/pendingActions'
 import { formatZodError } from './zodErrorMessage'
@@ -44,9 +43,6 @@ function toIpcError(error: unknown, channel?: string): { code: string; message: 
     return { code: error.code, message: error.message }
   }
   if (error instanceof PendingActionError) {
-    return { code: error.code, message: error.message }
-  }
-  if (error instanceof AiDisabledError) {
     return { code: error.code, message: error.message }
   }
   if (error instanceof AiError) {

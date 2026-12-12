@@ -1,7 +1,7 @@
-import type { ModelChain, ModelSelection, ModelTask, ProviderConfig, WebSearchView } from './types'
+import type { ModelChain, ModelSelection, ProviderConfig, WebSearchView } from './types'
 
 /**
- * Hàm thuần cho tab Settings → Model Configuration (FIX 2).
+ * Hàm thuần cho tab Settings → Model Configuration.
  * Không import React/Electron để test được bằng node.
  */
 
@@ -106,15 +106,9 @@ export interface ChainWarning {
 }
 
 /**
- * Cảnh báo cho từng vị trí sẽ bị main bỏ qua khi chạy:
- * mọi tác vụ cần tool calling; Scan và News cần Web Search gốc hoặc Web Search của app.
+ * Cảnh báo cho từng vị trí sẽ bị main bỏ qua khi chạy: Chat cần tool calling.
  */
-export function chainWarnings(
-  task: ModelTask,
-  chain: ModelChain,
-  choices: readonly ModelChoice[],
-  appSearchAvailable: boolean
-): ChainWarning[] {
+export function chainWarnings(chain: ModelChain, choices: readonly ModelChoice[]): ChainWarning[] {
   const warnings: ChainWarning[] = []
   chain.forEach((selection, index) => {
     const choice = choices.find((entry) => entry.key === selectionKey(selection))
@@ -125,55 +119,7 @@ export function chainWarnings(
     const prefix = `A${index + 1} "${choice.label}"`
     if (!choice.supportsTools) {
       warnings.push({ index, message: `${prefix} không hỗ trợ tool calling nên sẽ bị bỏ qua.` })
-      return
-    }
-    if (!appSearchAvailable && !choice.supportsWebSearch && (task === 'scan' || task === 'news')) {
-      warnings.push({
-        index,
-        message: `${prefix} không có Web Search gốc và app chưa cấu hình Web Search (Tavily / Brave / SearXNG) nên sẽ bị bỏ qua.`
-      })
     }
   })
   return warnings
-}
-
-/**
- * Chuỗi main thực sự dùng cho tác vụ: chuỗi đã lưu, hoặc Chat làm mặc định
- * khi chuỗi trống (khớp `chainFor` trong providerService).
- */
-export function effectiveChain(
-  task: ModelTask,
-  chain: ModelChain,
-  lastSelection: ModelSelection | null
-): ModelChain {
-  if (chain.length > 0) {
-    return chain
-  }
-  if (task === 'chat' || !lastSelection) {
-    return []
-  }
-  return [lastSelection]
-}
-
-/**
- * Vị trí đầu tiên main sẽ thực sự chạy, null nếu cả chuỗi không dùng được.
- * Dùng để khóa nút Check News/Scan và hiện banner ngắn.
- */
-export function firstRunnable(
-  task: ModelTask,
-  chain: ModelChain,
-  choices: readonly ModelChoice[],
-  appSearchAvailable: boolean
-): ModelChoice | null {
-  for (const selection of chain) {
-    const choice = choices.find((entry) => entry.key === selectionKey(selection))
-    if (!choice || !choice.supportsTools) {
-      continue
-    }
-    if (!appSearchAvailable && !choice.supportsWebSearch && (task === 'scan' || task === 'news')) {
-      continue
-    }
-    return choice
-  }
-  return null
 }

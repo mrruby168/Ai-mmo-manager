@@ -46,24 +46,6 @@ const api: RendererApi = {
     updateTarget: (id, input) => invoke(IPC.dashboardUpdateTarget, { id, input }),
     deleteTarget: (id) => invoke(IPC.dashboardDeleteTarget, { id })
   },
-  news: {
-    list: () => invoke(IPC.newsList),
-    deadlines: () => invoke(IPC.newsDeadlines),
-    toggleTodo: (id, isDone) => invoke(IPC.newsToggleTodo, { id, isDone }),
-    check: (mode) => invoke(IPC.newsCheck, mode ? { mode } : undefined),
-    buildPrompt: () => invoke(IPC.newsBuildPrompt),
-    importPreview: () => invoke(IPC.newsImportPreview),
-    importConfirm: (token) => invoke(IPC.newsImportConfirm, { token }),
-    create: (input) => invoke(IPC.newsCreate, { input }),
-    update: (id, input) => invoke(IPC.newsUpdate, { id, input }),
-    remove: (id) => invoke(IPC.newsDelete, { id })
-  },
-  scan: {
-    start: (payload) => invoke(IPC.scanStart, payload),
-    submit: (names, categories) => invoke(IPC.scanSubmit, categories ? { names, categories } : { names }),
-    latest: () => invoke(IPC.scanGetLatest),
-    cancel: () => invoke(IPC.scanCancel)
-  },
   chat: {
     send: (payload) => invoke(IPC.chatSend, payload),
     choose: (choiceId) => invoke(IPC.chatSend, { choiceId }),
@@ -78,10 +60,8 @@ const api: RendererApi = {
   settings: {
     get: () => invoke(IPC.settingsGet),
     setLastSelection: (selection) => invoke(IPC.settingsSetLastSelection, selection),
-    setTaskSelection: (task, selection) => invoke(IPC.settingsSetTaskSelection, { task, selection }),
     setModelConfig: (input) => invoke(IPC.settingsSetModelConfig, input),
     setAppearance: (appearance) => invoke(IPC.settingsSetAppearance, { appearance }),
-    setAiMode: (aiMode) => invoke(IPC.settingsSetAiMode, { aiMode }),
     setDataPath: (payload) => invoke(IPC.settingsSetDataPath, payload),
     chooseDataPath: () => invoke(IPC.settingsSetDataPath, { choose: true }),
     openDataFolder: () => invoke(IPC.settingsOpenDataFolder),
@@ -93,8 +73,7 @@ const api: RendererApi = {
     exportConfig: () => invoke(IPC.providersExportConfig),
     webSearch: () => invoke(IPC.settingsGetWebSearch),
     saveWebSearch: (input) => invoke(IPC.settingsSaveWebSearch, input),
-    testWebSearch: (input) => invoke(IPC.settingsTestWebSearch, input ?? {}),
-    saveNewsScan: (newsScan) => invoke(IPC.settingsSaveNewsScan, { newsScan })
+    testWebSearch: (input) => invoke(IPC.settingsTestWebSearch, input ?? {})
   },
   lock: {
     get: () => invoke(IPC.lockGet),
