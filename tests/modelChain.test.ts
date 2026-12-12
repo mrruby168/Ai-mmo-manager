@@ -113,6 +113,15 @@ describe('buildTaskChain (chat)', () => {
       'm1'
     ])
   })
+
+  it('chuỗi Chat lưu rỗng thì candidates rỗng (Chat báo lỗi ở tầng trên, không crash)', () => {
+    useSettings({ taskModels: { chat: [] } })
+
+    const chain = buildTaskChain('chat', { requireTools: true }, true)
+
+    expect(chain.candidates).toEqual([])
+    expect(chain.skipped).toEqual([])
+  })
 })
 
 describe('buildChatChain', () => {

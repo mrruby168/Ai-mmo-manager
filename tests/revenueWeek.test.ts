@@ -2,7 +2,12 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { closeDatabase, getDatabase } from '../src/main/db/connection'
 import { openDatabase } from '../src/main/db/connection'
 import { getProject } from '../src/main/db/projectsRepo'
-import { createProject, projectToInput, updateProjectById } from '../src/main/services/projectService'
+import {
+  createProject,
+  deleteProjectById,
+  projectToInput,
+  updateProjectById
+} from '../src/main/services/projectService'
 import { closeDueWeeks, getWeekView, listWeeks } from '../src/main/services/revenueWeekService'
 import { addDays, dueWeekToClose, weekStartOf } from '../src/shared/week'
 
@@ -138,6 +143,25 @@ describe('revenueWeekService.closeDueWeeks', () => {
 
   it('addDays dùng để tính tuần kế không đổi thứ tự nhãn đã chốt', () => {
     expect(addDays('2026-11-23', 7)).toBe('2026-11-30')
+  })
+
+  it('xoá dự án không làm mất dòng đã chốt trong revenue_week_rows (Việc 0 đợt D)', () => {
+    const delta = createWithRevenue('Delta Week', 33)
+    const later = plusWeeks(NOW0, 6)
+    const due = dueWeekToClose(later) // 2026-12-28
+
+    expect(closeDueWeeks(later)).toEqual({ closed: due })
+    expect(getWeekView(due).rows.find((r) => r.projectName === 'Delta Week')?.amountUsd).toBe(33)
+
+    deleteProjectById(delta)
+    expect(getProject(delta)).toBeNull()
+
+    // Snapshot đã chốt vẫn còn nguyên tên + số tiền dù dự án đã bị xoá.
+    expect(getWeekView(due).rows.find((r) => r.projectName === 'Delta Week')?.amountUsd).toBe(33)
+    const count = getDatabase()
+      .prepare('SELECT COUNT(*) AS c FROM revenue_week_rows WHERE week_start = ? AND project_id = ?')
+      .get(due, delta) as { c: number } | undefined
+    expect(Number(count?.c)).toBe(1)
   })
 })
 
