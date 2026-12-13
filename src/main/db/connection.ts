@@ -6,8 +6,14 @@ let database: DatabaseSync | null = null
 let databasePath: string | null = null
 let transactionDepth = 0
 
+const BACKUP_SUFFIX_BY_VERSION: Record<number, string> = {
+  1: '.bak-v1',
+  2: '.bak-v2',
+  3: '.bak-v3'
+}
+
 /**
- * D1: sao lưu file DB một lần trước khi nâng schema v1 -> v2.
+ * Sao lưu file DB một lần trước khi nâng schema (v1 -> ...: `.bak-v1`, v2 -> v3: `.bak-v2`, v3 -> v4: `.bak-v3`).
  * Bỏ qua DB trong bộ nhớ và file đã có bản sao.
  */
 function backupBeforeMigration(opened: DatabaseSync, path: string): void {
@@ -16,10 +22,11 @@ function backupBeforeMigration(opened: DatabaseSync, path: string): void {
   }
   const row = opened.prepare('PRAGMA user_version').get()
   const version = row ? Number(row.user_version) : 0
-  if (version !== 1) {
+  const suffix = BACKUP_SUFFIX_BY_VERSION[version]
+  if (!suffix) {
     return
   }
-  const backupPath = `${path}.bak-v1`
+  const backupPath = `${path}${suffix}`
   if (!existsSync(backupPath)) {
     copyFileSync(path, backupPath)
   }

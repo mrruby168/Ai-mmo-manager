@@ -1,7 +1,6 @@
-import { LOCK_POLICY } from '@shared/constants'
-import type { AiChannel, LockState } from '@shared/types'
+import type { AiChannel, LockScope, LockState } from '@shared/types'
 
-export type { AiChannel }
+export type { AiChannel, LockScope }
 
 export type LockErrorCode = 'AI_BUSY' | 'USER_EDITING'
 
@@ -22,6 +21,8 @@ export class LockError extends Error {
 export interface RunningAiTask {
   taskId: string
   channel: AiChannel | null
+  /** Tab bị khóa bởi tác vụ này; rỗng = không khóa tab nào. */
+  scopes: LockScope[]
   label: string
   startedAt: string
 }
@@ -101,7 +102,7 @@ export function onLockChanged(listener: LockListener): () => void {
   }
 }
 
-export function acquireAiLock(taskId: string, label: string, channel?: AiChannel): void {
+export function acquireAiLock(taskId: string, label: string, channel?: AiChannel, scopes: LockScope[] = []): void {
   if (hasConflict(channel)) {
     throw new LockError('AI_BUSY', 'AI đang thực thi tác vụ khác')
   }
@@ -111,6 +112,7 @@ export function acquireAiLock(taskId: string, label: string, channel?: AiChannel
   runningTasks.set(taskId, {
     taskId,
     channel: channel ?? null,
+    scopes: [...scopes],
     label,
     startedAt: new Date().toISOString()
   })
@@ -155,7 +157,21 @@ export function endUserEditing(): void {
   emit()
 }
 
-export function assertUserCanMutate(): void {
+/**
+ * Chặn ghi dữ liệu theo tab (P6):
+ * - `scopes` là mảng: chỉ chặn khi có tác vụ AI khóa giao với một tab trong mảng.
+ * - `'all'`: chặn khi có bất kỳ tác vụ AI nào đang chạy.
+ * - `undefined` (handler cũ không khai báo scope): hành vi cũ — chặn khi có bất kỳ tác vụ nào.
+ * Tác vụ có `scopes = []` không chặn ai.
+ */
+export function assertUserCanMutate(scopes?: LockScope[] | 'all'): void {
+  if (Array.isArray(scopes)) {
+    const blocked = [...runningTasks.values()].some((task) => task.scopes.some((scope) => scopes.includes(scope)))
+    if (blocked) {
+      throw new LockError('AI_BUSY', 'AI đang xử lý tab này')
+    }
+    return
+  }
   if (state.owner === 'ai') {
     throw new LockError('AI_BUSY', 'AI đang thực thi, thao tác bị tạm khóa')
   }
@@ -169,10 +185,6 @@ export function canStartAiTask(channel?: AiChannel): { ok: true } | { ok: false;
     return { ok: false, reason: 'Hoàn tất chỉnh sửa trước khi chạy AI' }
   }
   return { ok: true }
-}
-
-export function isAllowedWhileAiBusy(action: string): boolean {
-  return (LOCK_POLICY.allowedWhileAiBusy as readonly string[]).includes(action)
 }
 
 export function resetLockForTests(): void {

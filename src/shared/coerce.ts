@@ -100,11 +100,14 @@ const CATEGORY_ALIASES: Record<string, ProjectCategory> = {
   event: 'event_mmo',
   eventmmo: 'event_mmo',
   event_mmo: 'event_mmo',
-  mmo: 'event_mmo',
+  sales: 'event_mmo',
   airdrop: 'airdrop',
   air_drop: 'airdrop',
   airdrops: 'airdrop',
-  drop: 'airdrop'
+  drop: 'airdrop',
+  ai_work: 'ai_work',
+  aiwork: 'ai_work',
+  ai: 'ai_work'
 }
 
 const COST_ALIASES: Record<string, CostType> = {
@@ -271,6 +274,10 @@ export function coerceProjectItem(raw: unknown): unknown {
   const taskSummary = coerceText(source.taskSummary ?? source.task_summary ?? source.task)
   const howToJoin = coerceText(source.howToJoin ?? source.how_to_join ?? source.how_to)
   const name = coerceText(source.name ?? source.title)
+  const platformInfo = coerceText(source.platformInfo ?? source.platform_info)
+  const revenueAmount = coerceAmount(source.revenueUsd ?? source.revenue_usd)
+  const revenueUsd = revenueAmount !== undefined && revenueAmount >= 0 ? revenueAmount : undefined
+  const steps = coerceSteps(source.steps)
 
   return {
     category,
@@ -286,8 +293,39 @@ export function coerceProjectItem(raw: unknown): unknown {
     status: coerceStatus(source.status),
     verification: coerceVerification(source.verification ?? source.verified),
     sources: coerceSources(source.sources),
-    notes
+    notes,
+    platformInfo,
+    revenueUsd,
+    steps
   }
+}
+
+function coerceSteps(value: unknown): Array<{ title: string; content: string; createdAt?: string }> | undefined {
+  if (!Array.isArray(value)) {
+    return undefined
+  }
+  const steps: Array<{ title: string; content: string; createdAt?: string }> = []
+  for (const item of value) {
+    if (!isRecord(item)) {
+      continue
+    }
+    const title = coerceText(item.title)
+    if (!title) {
+      continue
+    }
+    const step: { title: string; content: string; createdAt?: string } = {
+      title,
+      content: typeof item.content === 'string' ? item.content : ''
+    }
+    if (typeof item.createdAt === 'string' && item.createdAt.trim().length > 0) {
+      step.createdAt = item.createdAt.trim()
+    }
+    steps.push(step)
+    if (steps.length >= 200) {
+      break
+    }
+  }
+  return steps.length > 0 ? steps : undefined
 }
 
 function balancedSlice(text: string, start: number, open: string, close: string): string | null {

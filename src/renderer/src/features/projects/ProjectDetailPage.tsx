@@ -1,25 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { ProjectStatus } from '@shared/constants'
+import { categoryTab } from '@shared/tabs'
 import type { Project } from '@shared/types'
-import { getDeadlineInfo, todayDateOnly } from '@shared/date-utils'
-import { Badge, CostBadge } from '../../common/Badge'
 import { Button } from '../../common/Button'
 import { ErrorBlock, LoadingBlock } from '../../common/EmptyState'
-import { ExternalLink } from '../../common/ExternalLink'
 import { ConfirmDialog } from '../../common/Modal'
-import { ProjectLogo } from '../../common/ProjectLogo'
+import { ProjectHeader } from './ProjectHeader'
+import { ProjectFormDialog } from './ProjectFormDialog'
+import { StepList } from './StepList'
 import { useApp } from '../../state/AppContext'
 import { useLock } from '../../state/LockContext'
 import { useToast } from '../../state/ToastContext'
-import { ProjectFormDialog } from './ProjectFormDialog'
-
-const STATUS_OPTIONS: Array<{ value: ProjectStatus; label: string }> = [
-  { value: 'not_joined', label: 'Chưa tham gia' },
-  { value: 'in_progress', label: 'Đang thực hiện' },
-  { value: 'completed', label: 'Hoàn thành' }
-]
-
-const CATEGORY_LABEL = { event_mmo: 'Event MMO', airdrop: 'Airdrop' } as const
 
 function payloadFrom(project: Project, overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
@@ -37,13 +27,18 @@ function payloadFrom(project: Project, overrides: Record<string, unknown> = {}):
     verification: project.verification,
     sources: project.sources,
     notes: project.notes,
+    platformInfo: project.platformInfo,
     ...overrides
   }
 }
 
+/**
+ * Trang chi tiết hạng mục Sales/MMO/AI Work (đợt D): đúng 3 card —
+ * Thông tin nền tảng, Ghi chú, Các bước. Doanh thu nhập ở tab Doanh thu.
+ */
 export function ProjectDetailPage({ projectId }: { projectId: string }): React.JSX.Element {
   const { closeProject, refreshData, dataVersion } = useApp()
-  const { canMutate, beginUserEditing, endUserEditing } = useLock()
+  const { isTabLocked, beginUserEditing, endUserEditing } = useLock()
   const { pushToast } = useToast()
 
   const [project, setProject] = useState<Project | null>(null)
@@ -55,20 +50,30 @@ export function ProjectDetailPage({ projectId }: { projectId: string }): React.J
   const [notesDraft, setNotesDraft] = useState('')
   const [savingNotes, setSavingNotes] = useState(false)
   const [notesSaved, setNotesSaved] = useState(false)
+  const [platformDraft, setPlatformDraft] = useState('')
+  const [savingPlatform, setSavingPlatform] = useState(false)
+  const [platformSaved, setPlatformSaved] = useState(false)
   const [logoBusy, setLogoBusy] = useState<'file' | 'auto' | null>(null)
+
+  const syncDrafts = useCallback((data: Project) => {
+    setNotesDraft(data.notes)
+    setPlatformDraft(data.platformInfo)
+  }, [])
 
   const load = useCallback(async () => {
     setLoading(true)
     const result = await window.api.projects.get(projectId)
     if (result.ok) {
       setProject(result.data)
-      setNotesDraft(result.data?.notes ?? '')
+      if (result.data) {
+        syncDrafts(result.data)
+      }
       setError(result.data ? null : 'Không tìm thấy dự án')
     } else {
       setError(result.error.message)
     }
     setLoading(false)
-  }, [projectId])
+  }, [projectId, syncDrafts])
 
   useEffect(() => {
     void load()
@@ -86,17 +91,10 @@ export function ProjectDetailPage({ projectId }: { projectId: string }): React.J
       return false
     }
     setProject(result.data)
-    setNotesDraft(result.data.notes)
+    syncDrafts(result.data)
     pushToast(successMessage, 'success')
     refreshData()
     return true
-  }
-
-  async function handleStatus(status: ProjectStatus): Promise<void> {
-    if (!project || status === project.status) {
-      return
-    }
-    await savePatch({ status }, 'Đã lưu trạng thái')
   }
 
   async function handleSaveNotes(): Promise<void> {
@@ -104,6 +102,13 @@ export function ProjectDetailPage({ projectId }: { projectId: string }): React.J
     const ok = await savePatch({ notes: notesDraft }, 'Đã lưu ghi chú')
     setSavingNotes(false)
     setNotesSaved(ok)
+  }
+
+  async function handleSavePlatform(): Promise<void> {
+    setSavingPlatform(true)
+    const ok = await savePatch({ platformInfo: platformDraft }, 'Đã lưu thông tin nền tảng')
+    setSavingPlatform(false)
+    setPlatformSaved(ok)
   }
 
   async function handleDelete(): Promise<void> {
@@ -118,7 +123,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }): React.J
       return
     }
     setConfirmDelete(false)
-    pushToast('Đã xóa dự án', 'success')
+    pushToast('Đã xóa hạng mục', 'success')
     refreshData()
     closeProject()
   }
@@ -137,153 +142,91 @@ export function ProjectDetailPage({ projectId }: { projectId: string }): React.J
       return
     }
     setProject(result.data.project)
+    syncDrafts(result.data.project)
     pushToast(result.data.message, result.data.logoUpdated ? 'success' : 'info')
     refreshData()
   }
 
   if (loading) {
-    return <LoadingBlock message="Đang tải dự án…" />
+    return <LoadingBlock message="Đang tải hạng mục…" />
   }
 
   if (error || !project) {
     return (
       <ErrorBlock
-        message={error ?? 'Không tìm thấy dự án'}
+        message={error ?? 'Không tìm thấy hạng mục'}
         action={<Button onClick={closeProject}>Quay lại danh sách</Button>}
       />
     )
   }
 
-  const deadline = getDeadlineInfo(project.endDate, todayDateOnly())
-  const socialEntries = Object.entries(project.socials).flatMap(([key, value]) =>
-    Array.isArray(value) ? value.map((url, index) => ({ key: `${key}-${index}`, label: key, url })) : value ? [{ key, label: key, url: value }] : []
-  )
+  const canMutate = !isTabLocked(categoryTab(project.category))
 
   return (
     <>
-      <div className="page-header">
-        <div className="row" style={{ alignItems: 'flex-start' }}>
-          <Button variant="ghost" onClick={closeProject} aria-label="Quay lại danh sách">
-            ←
-          </Button>
-          <ProjectLogo projectId={project.id} name={project.name} hasLogo={Boolean(project.logoPath)} size="detail" version={project.rowVersion} />
-          <div className="page-header__title">
-            <h1>{project.name}</h1>
-            <div className="row">
-              <Badge tone="neutral">{CATEGORY_LABEL[project.category]}</Badge>
-              <CostBadge costType={project.costType} amountUsd={project.costAmountUsd} />
-            </div>
-          </div>
-        </div>
-        <div className="row">
-          <Button variant="secondary" onClick={() => setFormOpen(true)} disabled={!canMutate}>
-            Sửa
-          </Button>
-          <Button variant="danger" onClick={() => setConfirmDelete(true)} disabled={!canMutate}>
-            Xóa
-          </Button>
-        </div>
-      </div>
+      <ProjectHeader
+        project={project}
+        canMutate={canMutate}
+        logoBusy={logoBusy}
+        onBack={closeProject}
+        onLogoFile={() => void handleLogo('file')}
+        onLogoAuto={() => void handleLogo('auto')}
+        onEdit={() => setFormOpen(true)}
+        onDelete={() => setConfirmDelete(true)}
+      />
 
-      <div className="project-detail">
-        <section className="card project-detail__info">
-          <div className="section-title">
-            <h2>Thông tin dự án</h2>
-            <div className="row">
-              <Button
-                size="sm"
-                variant="secondary"
-                loading={logoBusy === 'file'}
+      <div className="project-detail project-detail-layout">
+        <div className="stack project-detail-layout__side">
+          <section className="card">
+            <h2>Thông tin nền tảng</h2>
+            <div className="stack" style={{ marginTop: 'var(--space-4)' }}>
+              <textarea
+                className="field__control project-detail__notes-input"
+                value={platformDraft}
                 disabled={!canMutate}
-                onClick={() => void handleLogo('file')}
-              >
-                Đổi logo
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                loading={logoBusy === 'auto'}
+                placeholder="Chưa có thông tin nền tảng."
+                onChange={(event) => {
+                  setPlatformDraft(event.target.value)
+                  setPlatformSaved(false)
+                }}
+                onFocus={() => void beginUserEditing()}
+                onBlur={() => void endUserEditing()}
+              />
+              <div className="row">
+                <Button variant="primary" size="sm" loading={savingPlatform} disabled={!canMutate} onClick={() => void handleSavePlatform()}>
+                  Lưu thông tin nền tảng
+                </Button>
+                {platformSaved ? <span className="muted">Đã lưu</span> : null}
+              </div>
+            </div>
+          </section>
+
+          <section className="card">
+            <h2>Ghi chú</h2>
+            <div className="stack" style={{ marginTop: 'var(--space-4)' }}>
+              <textarea
+                className="field__control project-detail__notes-input"
+                value={notesDraft}
                 disabled={!canMutate}
-                onClick={() => void handleLogo('auto')}
-              >
-                Làm mới logo
-              </Button>
+                onChange={(event) => {
+                  setNotesDraft(event.target.value)
+                  setNotesSaved(false)
+                }}
+                onFocus={() => void beginUserEditing()}
+                onBlur={() => void endUserEditing()}
+              />
+              <div className="row">
+                <Button variant="primary" size="sm" loading={savingNotes} disabled={!canMutate} onClick={() => void handleSaveNotes()}>
+                  Lưu ghi chú
+                </Button>
+                {notesSaved ? <span className="muted">Đã lưu</span> : null}
+              </div>
             </div>
-          </div>
-          <dl className="definition-list" style={{ marginTop: 'var(--space-4)' }}>
-            <dt>Website</dt>
-            <dd>{project.website ? <ExternalLink url={project.website}>{project.website}</ExternalLink> : 'Chưa có'}</dd>
-            <dt>Mạng xã hội</dt>
-            <dd>
-              {socialEntries.length === 0
-                ? 'Chưa có'
-                : socialEntries.map((entry) => (
-                    <div key={entry.key}>
-                      <ExternalLink url={entry.url}>{entry.label}</ExternalLink>
-                    </div>
-                  ))}
-            </dd>
-            <dt>Bắt đầu</dt>
-            <dd>{project.startDate ?? 'Chưa rõ'}</dd>
-            <dt>Kết thúc</dt>
-            <dd>{project.endDate ?? 'Chưa rõ'}</dd>
-            <dt>Còn lại</dt>
-            <dd className={`deadline--${deadline.tone}`}>{deadline.text}</dd>
-          </dl>
-          <div className="project-detail__status">
-            <h2>Trạng thái</h2>
-            <div className="segmented" role="group" aria-label="Trạng thái dự án">
-              {STATUS_OPTIONS.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  className={`segmented__item${project.status === option.value ? ' segmented__item--active' : ''}`}
-                  aria-pressed={project.status === option.value}
-                  disabled={!canMutate}
-                  onClick={() => void handleStatus(option.value)}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </section>
+          </section>
+        </div>
 
-        <section className="card project-detail__tasks">
-          <h2>Thông tin nhiệm vụ</h2>
-          <div className="stack" style={{ marginTop: 'var(--space-4)' }}>
-            <div>
-              <div className="muted">Nội dung nhiệm vụ</div>
-              <p className="project-detail__text">{project.taskSummary || 'Chưa có'}</p>
-            </div>
-            <div>
-              <div className="muted">Cách tham gia</div>
-              <p className="project-detail__text">{project.howToJoin || 'Chưa có'}</p>
-            </div>
-          </div>
-        </section>
-
-        <section className="card project-detail__notes">
-          <h2>Ghi chú</h2>
-          <div className="stack" style={{ marginTop: 'var(--space-4)' }}>
-            <textarea
-              className="field__control project-detail__notes-input"
-              value={notesDraft}
-              disabled={!canMutate}
-              onChange={(event) => {
-                setNotesDraft(event.target.value)
-                setNotesSaved(false)
-              }}
-              onFocus={() => void beginUserEditing()}
-              onBlur={() => void endUserEditing()}
-            />
-            <div className="row">
-              <Button variant="primary" size="sm" loading={savingNotes} disabled={!canMutate} onClick={() => void handleSaveNotes()}>
-                Lưu ghi chú
-              </Button>
-              {notesSaved ? <span className="muted">Đã lưu</span> : null}
-            </div>
-          </div>
+        <section className="card project-detail__steps-card">
+          <StepList projectId={project.id} canMutate={canMutate} />
         </section>
       </div>
 
@@ -295,7 +238,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }): React.J
         onClose={closeForm}
         onSaved={(updated) => {
           setProject(updated)
-          setNotesDraft(updated.notes)
+          syncDrafts(updated)
           refreshData()
         }}
       />
@@ -304,7 +247,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }): React.J
         open={confirmDelete}
         danger
         busy={deleting}
-        title="Xóa dự án?"
+        title="Xóa hạng mục?"
         message={
           <div className="stack">
             <p>
@@ -313,7 +256,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }): React.J
             <p className="muted">Khoản doanh thu liên quan được giữ lại (không gắn dự án). Tin tức của dự án sẽ bị xóa.</p>
           </div>
         }
-        confirmLabel="Xóa dự án"
+        confirmLabel="Xóa hạng mục"
         onCancel={() => setConfirmDelete(false)}
         onConfirm={() => void handleDelete()}
       />

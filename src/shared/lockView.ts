@@ -1,4 +1,4 @@
-import type { AiChannel, LockState, LockTask } from './types'
+import type { AiChannel, LockScope, LockState, LockTask } from './types'
 
 /**
  * Danh sách tác vụ AI đang chạy. Payload cũ chỉ có owner/taskId nên được dựng
@@ -13,6 +13,7 @@ export function deriveRunningTasks(lock: LockState): LockTask[] {
       {
         taskId: lock.taskId,
         channel: null,
+        scopes: [],
         label: lock.label ?? '',
         startedAt: lock.startedAt ?? ''
       }
@@ -24,4 +25,9 @@ export function deriveRunningTasks(lock: LockState): LockTask[] {
 /** Kênh bận khi có tác vụ cùng kênh, hoặc tác vụ không khai báo kênh. */
 export function isChannelBusy(tasks: LockTask[], channel: AiChannel): boolean {
   return tasks.some((task) => task.channel === null || task.channel === channel)
+}
+
+/** Tab bị khóa khi có tác vụ AI mang scope của tab đó. */
+export function isScopeLocked(tasks: LockTask[], scope: LockScope): boolean {
+  return tasks.some((task) => (task.scopes ?? []).includes(scope))
 }

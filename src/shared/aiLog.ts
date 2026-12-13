@@ -77,15 +77,9 @@ export function progressPercent(done: number, total: number): number {
   return Math.min(100, Math.max(0, Math.round((done / total) * 100)))
 }
 
-/**
- * Nhãn tiến trình: News đếm theo dự án ("9/12 dự án"),
- * Scan/Chat hiển thị phần trăm ("60%").
- */
-export function formatLogProgress(channel: AiChannel, done: number, total: number): string {
+/** Nhãn tiến trình theo phần trăm ("60%"). */
+export function formatLogProgress(_channel: AiChannel, done: number, total: number): string {
   const safeDone = Number.isFinite(done) ? Math.max(0, Math.floor(done)) : 0
   const safeTotal = Number.isFinite(total) ? Math.max(0, Math.floor(total)) : 0
-  if (channel === 'news') {
-    return `${safeDone}/${safeTotal} dự án`
-  }
   return `${progressPercent(safeDone, safeTotal)}%`
 }

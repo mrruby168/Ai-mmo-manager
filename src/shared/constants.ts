@@ -1,4 +1,4 @@
-export const PROJECT_CATEGORIES = ['event_mmo', 'airdrop'] as const
+export const PROJECT_CATEGORIES = ['event_mmo', 'airdrop', 'ai_work'] as const
 export type ProjectCategory = (typeof PROJECT_CATEGORIES)[number]
 
 export const PROJECT_STATUSES = ['not_joined', 'in_progress', 'completed'] as const
@@ -13,47 +13,22 @@ export type VerificationState = (typeof VERIFICATION_STATES)[number]
 export const PROJECT_ORIGINS = ['manual', 'scan', 'chat', 'import'] as const
 export type ProjectOrigin = (typeof PROJECT_ORIGINS)[number]
 
-export const REWARD_KINDS = ['cash', 'token', 'points'] as const
-export type RewardKind = (typeof REWARD_KINDS)[number]
-
-export const CLAIM_STATUSES = ['pending', 'claimable', 'claimed'] as const
-export type ClaimStatus = (typeof CLAIM_STATUSES)[number]
-
-export const NEWS_KINDS = ['important', 'todo'] as const
-export type NewsKind = (typeof NEWS_KINDS)[number]
-
-export const MILESTONE_KINDS = ['end', 'snapshot', 'claim', 'whitelist', 'tge', 'listing', 'other'] as const
-export type MilestoneKind = (typeof MILESTONE_KINDS)[number]
-
-/** D2: app cung cấp Web Search cho Check News khi Model không có tìm kiếm gốc. */
-export const WEB_SEARCH_PROVIDERS = ['none', 'tavily', 'brave', 'searxng'] as const
+/** D2: app cung cấp Web Search cho khi Model không có tìm kiếm gốc. */
+export const WEB_SEARCH_PROVIDERS = ['none', 'tavily', 'brave', 'serper', 'exa', 'firecrawl', 'searxng'] as const
 export type WebSearchProvider = (typeof WEB_SEARCH_PROVIDERS)[number]
-
-export const RISK_LEVELS = ['low', 'medium', 'high', 'unknown'] as const
-export type RiskLevel = (typeof RISK_LEVELS)[number]
 
 export const PROVIDER_TYPES = ['openai', 'anthropic', 'opencode', 'google', 'custom'] as const
 export type ProviderType = (typeof PROVIDER_TYPES)[number]
 
-export const AI_MODES = ['ai', 'noai'] as const
-export type AiMode = (typeof AI_MODES)[number]
-
-export const LOCK_POLICY = {
-  allowedWhileAiBusy: ['open_external_link', 'open_project_detail']
-} as const
-
 export const LIMITS = {
-  scanInputMaxBytes: 1_000_000,
   importMaxBytes: 10 * 1024 * 1024,
   importMaxItems: 5000,
   logoMaxBytes: 2_000_000,
   webFetchMaxBytes: 2_000_000,
   webFetchTimeoutMs: 15_000,
   webFetchMaxRedirects: 5,
-  newsSummaryMaxLength: 280,
   aiToolResultMaxChars: 20_000,
   aiMaxSteps: 30,
-  pendingActionTtlMs: 30 * 60 * 1000,
   logMaxBytes: 2 * 1024 * 1024
 } as const
 

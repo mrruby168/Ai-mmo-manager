@@ -75,10 +75,9 @@ describe('tiến trình', () => {
     expect(progressPercent(5, 0)).toBe(0)
   })
 
-  it('News đếm theo dự án, Scan/Chat theo phần trăm', () => {
-    expect(formatLogProgress('news', 9, 12)).toBe('9/12 dự án')
-    expect(formatLogProgress('scan', 3, 5)).toBe('60%')
+  it('Chat hiển thị phần trăm', () => {
+    expect(formatLogProgress('chat', 3, 5)).toBe('60%')
     expect(formatLogProgress('chat', 1, 2)).toBe('50%')
-    expect(formatLogProgress('news', 0, 0)).toBe('0/0 dự án')
+    expect(formatLogProgress('chat', 0, 0)).toBe('0%')
   })
 })

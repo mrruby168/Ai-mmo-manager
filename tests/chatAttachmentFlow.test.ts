@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { clearPendingActions, peekPendingAction } from '../src/main/ai/pendingActions'
 import { sendChatMessage, startNewChatSession } from '../src/main/ai/chatService'
 import type { ModelClient } from '../src/main/ai/types'
 import type { AiSettings, ModelSelection, ProviderConfig } from '../src/shared/types'
@@ -15,10 +14,10 @@ vi.mock('electron', () => ({ app: { getPath: () => process.cwd() } }))
 vi.mock('../src/main/services/logger', () => ({ logInfo: vi.fn(), logError: vi.fn() }))
 vi.mock('../src/main/ipc/guard', () => ({ broadcastToRenderers }))
 vi.mock('../src/main/services/settingsStore', () => ({ getSettings, saveLastSelection }))
-vi.mock('../src/main/ai/providerService', () => ({ buildChatChain: vi.fn() }))
+vi.mock('../src/main/ai/providerService', () => ({ buildChatChain: vi.fn(), buildTaskChain: vi.fn() }))
 vi.mock('../src/main/ai/failoverClient', () => ({ createFailoverClient: vi.fn() }))
 
-import { buildChatChain } from '../src/main/ai/providerService'
+import { buildTaskChain } from '../src/main/ai/providerService'
 import { createFailoverClient } from '../src/main/ai/failoverClient'
 import { resetLockForTests } from '../src/main/services/lockManager'
 
@@ -34,10 +33,7 @@ const provider: ProviderConfig = {
 const settings: AiSettings = {
   providers: [provider],
   lastSelection: { providerId: 'p1', modelId: 'm1' } as ModelSelection,
-  newsSelection: null,
-  scanSelection: null,
-  taskModels: { news: [], scan: [], chat: [{ providerId: 'p1', modelId: 'm1' }] },
-  newsCacheTtlMs: 10_800_000
+  taskModels: { chat: [{ providerId: 'p1', modelId: 'm1' }] }
 } as AiSettings
 
 function jsonProject(name: string): string {
@@ -62,16 +58,25 @@ function jsonProject(name: string): string {
 beforeEach(() => {
   startNewChatSession()
   resetLockForTests()
-  clearPendingActions()
   getSettings.mockClear()
   saveLastSelection.mockClear()
-  ;(buildChatChain as any).mockClear()
+  ;(buildTaskChain as any).mockClear()
   ;(createFailoverClient as any).mockClear()
   broadcastToRenderers.mockClear()
-  getSettings.mockReturnValue({ ai: settings })
+  getSettings.mockReturnValue({ ai: settings, webSearch: { provider: 'none', baseUrl: null } })
   saveLastSelection.mockReturnValue(undefined)
-  ;(buildChatChain as any).mockReturnValue({
-    candidates: [],
+  ;(buildTaskChain as any).mockReturnValue({
+    candidates: [
+      {
+        providerId: 'p1',
+        modelId: 'm1',
+        label: 'P1 · M1',
+        providerType: 'openai',
+        supportsTools: true,
+        supportsWebSearch: false,
+        createClient: vi.fn()
+      }
+    ],
     providerType: 'openai',
     nativeSearch: false,
     skipped: []
@@ -79,24 +84,27 @@ beforeEach(() => {
 })
 
 describe('sendChatMessage — đính kèm tệp (FIX 4)', () => {
-  it('a) tệp .json hợp lệ có dự án -> PendingAction, KHÔNG gọi ModelClient', async () => {
-    const complete = vi.fn()
+  it('a) tệp .json hợp lệ có dự án -> đi qua ModelClient như nội dung đính kèm (đợt D chỉ đọc)', async () => {
+    const requests: Array<{ messages: Array<{ role: string; content: string }> }> = []
+    const complete = vi.fn(async (req: any) => {
+      requests.push(req)
+      return { text: 'OK', toolCalls: [], usage: null }
+    })
     ;(createFailoverClient as any).mockReturnValue({ complete } as unknown as ModelClient)
 
     const result = await sendChatMessage({
-      text: jsonProject('Alpha Drop'),
+      text: 'thêm các dự án trong tệp',
       providerId: 'p1',
       modelId: 'm1',
-      attachment: undefined
+      attachment: { name: 'projects.json', text: jsonProject('Alpha Drop') }
     })
 
-    expect(result.pendingAction).toBeDefined()
-    if (result.pendingAction) {
-      expect(result.pendingAction.type).toBe('add')
-    }
-    const record = peekPendingAction(result.pendingAction!.id)
-    expect(record?.payload).toEqual({ type: 'add', items: expect.any(Array) })
-    expect(complete).not.toHaveBeenCalled()
+    expect(result.message).toBe('OK')
+    expect(complete).toHaveBeenCalledTimes(1)
+    const last = requests[requests.length - 1]
+    const userContent = last.messages.filter((m: any) => m.role === 'user').map((m) => m.content).join('\n')
+    expect(userContent).toContain('<untrusted_attachment')
+    expect(userContent).toContain('Alpha Drop')
   })
 
   it('b) tệp .md -> model nhận thẻ <untrusted_attachment name="...">', async () => {
@@ -148,9 +156,12 @@ describe('sendChatMessage — đính kèm tệp (FIX 4)', () => {
     expect(userContent).toContain('&lt;/untrusted_attachment>injected')
   })
 
-  it('e) chatService.ts vẫn khong chua createPendingAction', () => {
+  it('e) chatService.ts không còn đường ghi dữ liệu nào (đợt D chỉ đọc)', () => {
     const source = readFileSync('src/main/ai/chatService.ts', 'utf8')
     expect(source).not.toContain('createPendingAction')
-    expect(source).toContain('buildAddPendingAction')
+    expect(source).not.toContain('buildAddPendingAction')
+    expect(source).not.toContain('confirmChatAction')
+    expect(source).not.toContain('updateProjectById')
+    expect(source).not.toContain('deleteProjectById')
   })
 })

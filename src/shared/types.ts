@@ -1,19 +1,14 @@
 import type {
-  AiMode,
-  ClaimStatus,
   CostType,
-  MilestoneKind,
-  NewsKind,
   ProjectCategory,
   ProjectOrigin,
   ProjectStatus,
   ProviderType,
-  RewardKind,
-  RiskLevel,
   VerificationState,
   WebSearchProvider
 } from './constants'
 import type { ProjectListQuery, ProjectListResult } from './projectList'
+import type { TabId } from './tabs'
 
 export interface SocialLinks {
   x?: string
@@ -41,6 +36,8 @@ export interface Project {
   sources: string[]
   logoPath: string | null
   notes: string
+  platformInfo: string
+  revenueUsd: number
   origin: ProjectOrigin
   rowVersion: number
   createdAt: string
@@ -62,101 +59,97 @@ export interface ProjectInput {
   verification?: VerificationState
   sources?: string[]
   notes?: string
+  platformInfo?: string
+  revenueUsd?: number
 }
 
-export interface RevenueEntry {
+/** Một bước tiến trình của hạng mục (bảng `project_steps`). */
+export interface ProjectStep {
   id: number
-  projectId: string | null
-  projectNameSnapshot: string
-  rewardKind: RewardKind
-  rewardSymbol: string
-  estimatedAmount: number | null
-  estimatedUsd: number | null
-  receivedAmount: number | null
-  receivedUsd: number | null
-  receivedAt: string | null
-  claimStatus: ClaimStatus
-  participationCostUsd: number
-  txFeeUsd: number
-  txHash: string | null
-  evidenceNote: string | null
-  evidenceFile: string | null
-  note: string
+  projectId: string
+  title: string
+  content: string
   createdAt: string
   updatedAt: string
 }
 
-export interface RevenueEntryInput {
-  projectId: string | null
-  projectNameSnapshot: string
-  rewardKind: RewardKind
-  rewardSymbol: string
-  estimatedAmount?: number | null
-  estimatedUsd?: number | null
-  receivedAmount?: number | null
-  receivedUsd?: number | null
-  receivedAt?: string | null
-  claimStatus?: ClaimStatus
-  participationCostUsd?: number
-  txFeeUsd?: number
-  txHash?: string | null
-  evidenceNote?: string | null
-  evidenceFile?: string | null
-  note?: string
-}
-
-export interface NewsItem {
-  id: number
-  projectId: string
-  kind: NewsKind
-  summary: string
-  verification: VerificationState
-  sourceUrl: string
-  sourceName: string | null
-  publishedAt: string
-  fetchedAt: string
-  todoDeadline: string | null
-  isDone: boolean
-  dedupeHash: string
-  milestoneKind: MilestoneKind | null
-  milestoneDate: string | null
-}
-
-export interface DeadlineItem {
+/** Dòng hạng mục trong một tuần doanh thu (đã chốt hoặc tuần hiện tại). */
+export interface RevenueWeekRow {
   projectId: string
   projectName: string
   category: ProjectCategory
-  date: string
-  kind: MilestoneKind
-  verification: VerificationState
-  daysRemaining: number
-  logoPath: string | null
-  /** `news_items.id` when the milestone came from a news row, null for `projects.end_date`. */
-  newsId?: number | null
+  amountUsd: number
+  /** Cộng dồn của hạng mục tính đến tuần đang xem. */
+  cumulativeUsd: number
 }
 
-export interface ScanItem {
-  name: string
-  category: ProjectCategory | 'insufficient'
-  website: string | null
-  summary: string
-  taskSummary: string
-  howToJoin: string
-  startDate: string | null
-  endDate: string | null
-  costType: CostType
-  costAmountUsd: number | null
-  riskLevel: RiskLevel
-  riskReason: string | null
-  potential: string | null
-  verification: VerificationState
-  sources: string[]
-  duplicateOf: string | null
+/** Một tuần doanh thu để hiển thị ở tab Doanh thu. */
+export interface RevenueWeekView {
+  weekStart: string
+  weekEnd: string
+  isCurrent: boolean
+  /** Tuần đã có bản ghi chốt trong `revenue_weeks` (bất biến, đọc từ snapshot). */
+  closed: boolean
+  /** Mục tiêu của tuần đang xem: ảnh chụp lúc chốt, hoặc kế thừa từ tuần đặt gần nhất (chưa chốt). */
+  targetUsd: number | null
+  rows: RevenueWeekRow[]
+  /** Tổng doanh thu của tuần đang xem. */
+  totalUsd: number
+  /** Tổng cộng dồn mọi tuần tính đến tuần đang xem. */
+  cumulativeUsd: number
 }
 
-export interface ScanLatest {
-  items: ScanItem[]
+/** Bản ghi một tuần đã chốt (bảng `revenue_weeks`). */
+export interface RevenueWeekSummary {
+  weekStart: string
+  weekEnd: string
+  totalUsd: number
+  closedAt: string
+  /** Ảnh chụp mục tiêu lúc chốt; NULL với tuần chốt trước migration v4. */
+  targetUsd: number | null
+}
+
+/** Một ngày doanh thu của một hạng mục (bảng `revenue_days`). */
+export interface RevenueDayEntry {
+  day: string
+  amountUsd: number
+  note: string
+}
+
+/** Chi tiết doanh thu theo ngày của một hạng mục trong một tuần (đợt D). */
+export interface RevenueProjectWeekDays {
+  weekStart: string
+  closed: boolean
+  /** Chỉ tuần hiện tại chưa chốt mới sửa được. */
+  editable: boolean
+  days: RevenueDayEntry[]
+}
+
+/** Tổng hợp số liệu Dashboard (đợt D), tính toàn bộ ở main process. */
+export interface DashboardSummary {
+  today: { totalUsd: number; yesterdayTotalUsd: number }
+  week: {
+    weekStart: string
+    weekEnd: string
+    totalUsd: number
+    lastWeekTotalUsd: number
+    targetUsd: number | null
+  }
+  /** 8 tuần gần nhất (7 tuần trước + tuần hiện tại), cũ → mới. */
+  weeks: Array<{ weekStart: string; totalUsd: number; closed: boolean; isCurrent: boolean }>
+  /** Tỷ trọng doanh thu tuần hiện tại theo mảng, thứ tự Sales / MMO / AI Work. */
+  shares: Array<{ category: ProjectCategory; totalUsd: number; percent: number }>
+  /** Lịch sử hoạt động mới nhất trước (giới hạn 50 dòng). */
+  activities: ActivityLogEntry[]
+}
+
+/** Một dòng lịch sử hoạt động trên Dashboard (bảng `activity_logs`), chỉ để hiển thị/ghi nhớ. */
+export interface ActivityLogEntry {
+  id: string
+  content: string
+  amountUsd: number | null
   createdAt: string
+  updatedAt: string
 }
 
 export interface ProviderModel {
@@ -180,56 +173,22 @@ export interface ModelSelection {
   modelId: string
 }
 
-/** FIX 2: each AI tab keeps its own model, independent from Chat. */
-export type AiTask = 'news' | 'scan'
-
-/** Ba tác vụ có chuỗi model riêng (A1 → A2 → A3). */
-export type ModelTask = AiTask | 'chat'
+/** Chuỗi model của Chat (A1 → A2 → A3). */
+export type ModelTask = 'chat'
 
 /** Chuỗi 0–3 model, không trùng, thứ tự = A1, A2, A3. */
 export type ModelChain = ModelSelection[]
 
 export interface TaskModels {
-  news: ModelChain
-  scan: ModelChain
   chat: ModelChain
-}
-
-/** FIX 2: TTL cache của Check News do người dùng chọn (1 phút để test, 3 giờ / 8 giờ production). */
-export const NEWS_CACHE_TTL_OPTIONS_MS = [60_000, 3 * 3_600_000, 8 * 3_600_000] as const
-export const DEFAULT_NEWS_CACHE_TTL_MS = 3 * 3_600_000
-
-/** v0.1.4: hai chế độ Check News. Daily nhanh/rẻ, Full sâu/7 ngày. */
-export type NewsScanMode = 'daily' | 'full'
-
-/** v0.1.4: cấu hình mode quét, lưu trong settings.json (không đổi DB). */
-export interface NewsScanSettings {
-  /** Mode mặc định: nút primary trên News và mode khi lời gọi không chỉ rõ. */
-  defaultMode: NewsScanMode
-  /** Daily bỏ qua dự án đã quét trong khoảng này (3 / 12 / 24 giờ). */
-  dailyMinIntervalHours: 3 | 12 | 24
-  /** Cửa sổ tin của Daily: hôm nay (1) hoặc 2–3 ngày (≈48–72 giờ). */
-  dailyWindowDays: 1 | 2 | 3
-}
-
-export const NEWS_SCAN_INTERVAL_HOURS = [3, 12, 24] as const
-export const NEWS_SCAN_WINDOW_DAYS = [1, 2, 3] as const
-export const DEFAULT_NEWS_SCAN_SETTINGS: NewsScanSettings = {
-  defaultMode: 'full',
-  dailyMinIntervalHours: 12,
-  dailyWindowDays: 1
 }
 
 export interface AiSettings {
   providers: ProviderConfig[]
   /** Chat Box selection, also A1 of the Chat chain. */
   lastSelection: ModelSelection | null
-  newsSelection: ModelSelection | null
-  scanSelection: ModelSelection | null
-  /** FIX 2: chuỗi model dự phòng theo tác vụ. */
+  /** Chuỗi model dự phòng của Chat (A1 → A2 → A3). */
   taskModels: TaskModels
-  /** FIX 2: TTL cache Check News, một trong NEWS_CACHE_TTL_OPTIONS_MS. */
-  newsCacheTtlMs: number
 }
 
 export interface AppearanceSettings {
@@ -260,21 +219,23 @@ export interface AppSettings {
   dataPath: string
   appearance: AppearanceSettings
   ai: AiSettings
-  aiMode: AiMode
   webSearch: WebSearchSettings
-  /** v0.1.4: mode Check News + tham số Daily. File cũ được chuẩn hóa về Full. */
-  newsScan: NewsScanSettings
 }
 
 export type LockOwner = 'none' | 'ai'
 
-/** Ba kênh AI độc lập: Check News, Scan Project và Chat. */
-export type AiChannel = 'news' | 'scan' | 'chat'
+/** Kênh AI duy nhất còn lại: Chat. */
+export type AiChannel = 'chat'
+
+/** Tab nội dung có thể bị khóa/làm mờ theo tác vụ AI (Settings không nằm trong danh sách). */
+export type LockScope = 'dashboard' | 'sales' | 'mmo' | 'ai_work' | 'revenue'
 
 export interface LockTask {
   taskId: string
   /** null = tác vụ cũ không khai báo kênh (xung đột với mọi tác vụ). */
   channel: AiChannel | null
+  /** Tab bị tác vụ này khóa; rỗng = không khóa tab nào. */
+  scopes: LockScope[]
   label: string
   startedAt: string
 }
@@ -378,64 +339,10 @@ export interface ProviderTestResult {
   webSearchProbe?: 'off' | 'used' | 'not_detected'
 }
 
-export interface NewsSnapshot {
-  important: NewsItem[]
-  todos: NewsItem[]
-  lastCheckedAt: string | null
-}
-
-/** FIX 1: payload typed by hand in No AI Mode. */
-export interface NewsManualInput {
-  projectId: string
-  kind: NewsKind
-  summary: string
-  verification: VerificationState
-  sourceUrl: string | null
-  sourceName: string | null
-  /** Published date, milestone date or todo deadline depending on `kind`/`milestoneKind`. */
-  date: string
-  milestoneKind: MilestoneKind | null
-}
-
-export interface NewsPromptResult {
-  prompt: string
-  projectCount: number
-}
-
-export type NewsImportRejectReason =
-  | 'invalid_json'
-  | 'invalid_schema'
-  | 'unknown_project'
-  | 'out_of_window'
-  | 'duplicate'
-
-export interface NewsImportRejectionSummary {
-  reason: NewsImportRejectReason
-  count: number
-}
-
-export interface NewsImportPreview {
-  canceled: boolean
-  token: string | null
-  fileName: string | null
-  total: number
-  validCount: number
-  rejections: NewsImportRejectionSummary[]
-}
-
-export interface NewsImportResult {
-  added: number
-  rejected: number
-  message: string
-}
-
-export interface PendingAction {
-  id: string
-  type: 'add' | 'update' | 'delete'
-  summary: string
-  details: string[]
-  before: string | null
-  after: string | null
+/** Ngữ cảnh tab/dự án đang mở khi gửi tin nhắn Chat (P7). */
+export interface ChatContext {
+  tab: TabId
+  projectId?: string | null
 }
 
 export interface ChatChoice {
@@ -445,7 +352,6 @@ export interface ChatChoice {
 
 export interface ChatReply {
   message: string
-  pendingAction: PendingAction | null
   choices: ChatChoice[]
 }
 
@@ -474,52 +380,51 @@ export interface RendererApi {
     importJson(payload: { json?: string; filePath?: string; pickFile?: boolean }): Promise<IpcResult<ProjectImportSummary & { canceled: boolean }>>
     export(payload: { format: 'json' | 'txt'; chooseLocation?: boolean }): Promise<IpcResult<ExportResult>>
   }
-  revenue: {
-    list(projectId?: string): Promise<IpcResult<RevenueEntry[]>>
-    get(id: number): Promise<IpcResult<RevenueEntry | null>>
-    summary(): Promise<IpcResult<import('./revenue-calc').RevenueTotals>>
-    save(input: unknown, id?: number): Promise<IpcResult<RevenueEntry>>
-    remove(id: number): Promise<IpcResult<{ id: number }>>
-    attachEvidence(payload: { revenueId: number }): Promise<IpcResult<{ fileName: string | null }>>
-  }
-  news: {
-    list(): Promise<IpcResult<NewsSnapshot>>
-    deadlines(): Promise<IpcResult<DeadlineItem[]>>
-    toggleTodo(id: number, isDone: boolean): Promise<IpcResult<{ id: number; isDone: boolean }>>
-    /** v0.1.4: bỏ trống mode = mode mặc định trong Settings. */
-    check(mode?: NewsScanMode): Promise<IpcResult<{ added: number; rejected: number; message: string }>>
-    buildPrompt(): Promise<IpcResult<NewsPromptResult>>
-    importPreview(): Promise<IpcResult<NewsImportPreview>>
-    importConfirm(token: string): Promise<IpcResult<NewsImportResult>>
-    create(input: unknown): Promise<IpcResult<NewsItem>>
-    update(id: number, input: unknown): Promise<IpcResult<NewsItem>>
+  steps: {
+    list(projectId: string): Promise<IpcResult<ProjectStep[]>>
+    create(projectId: string, input: { title: string; content?: string }): Promise<IpcResult<ProjectStep>>
+    update(id: number, input: { title: string; content?: string }): Promise<IpcResult<ProjectStep>>
     remove(id: number): Promise<IpcResult<{ id: number }>>
   }
-  scan: {
-    start(payload: { text: string; fileName?: string }): Promise<IpcResult<{ items: ScanItem[]; rejected: number; message: string }>>
-    /**
-     * `categories` bắt buộc cho dự án "insufficient" được thêm: khoá theo name key
-     * (xem `normalizeNameKey`), giá trị là 'event_mmo' | 'airdrop'.
-     */
-    submit(
-      names: string[],
-      categories?: Record<string, 'event_mmo' | 'airdrop'>
-    ): Promise<IpcResult<ProjectImportSummary>>
-    latest(): Promise<IpcResult<ScanLatest | null>>
-    cancel(): Promise<IpcResult<{ canceled: boolean }>>
+  revenueWeeks: {
+    list(limit?: number): Promise<IpcResult<RevenueWeekSummary[]>>
+    get(weekStart?: string, includeZero?: boolean): Promise<IpcResult<RevenueWeekView>>
+    getProjectDays(projectId: string, weekStart: string): Promise<IpcResult<RevenueProjectWeekDays>>
+    saveProjectDays(
+      projectId: string,
+      weekStart: string,
+      days: RevenueDayEntry[]
+    ): Promise<IpcResult<RevenueProjectWeekDays>>
+    setWeekTarget(
+      weekStart: string,
+      targetUsd: number
+    ): Promise<IpcResult<{ weekStart: string; targetUsd: number | null }>>
+    clearWeekTarget(weekStart: string): Promise<IpcResult<{ weekStart: string; targetUsd: number | null }>>
+  }
+  dashboard: {
+    getSummary(): Promise<IpcResult<DashboardSummary>>
+  }
+  activity: {
+    list(limit?: number): Promise<IpcResult<ActivityLogEntry[]>>
+    create(input: { content: string; amountUsd?: number | null }): Promise<IpcResult<ActivityLogEntry>>
+    update(
+      id: string,
+      input: { content?: string; amountUsd?: number | null }
+    ): Promise<IpcResult<ActivityLogEntry>>
+    remove(id: string): Promise<IpcResult<{ id: string }>>
   }
   chat: {
     send(payload: {
       text: string
-      providerId: string
-      modelId: string
+      /** Tương thích ngược: Chat dùng chuỗi trong Settings, hai trường này bị bỏ qua nếu có gửi. */
+      providerId?: string
+      modelId?: string
       /** FIX 4: tệp văn bản đính kèm (≤ 1 MB), chỉ gửi một tệp mỗi tin nhắn. */
       attachment?: { name: string; text: string }
+      context?: ChatContext
     }): Promise<IpcResult<ChatReply>>
     choose(choiceId: string): Promise<IpcResult<ChatReply>>
     newSession(): Promise<IpcResult<{ ok: boolean }>>
-    confirm(actionId: string): Promise<IpcResult<{ message: string; ok: boolean }>>
-    cancelAction(actionId: string): Promise<IpcResult<{ canceled: boolean }>>
     cancelTask(channel?: AiChannel): Promise<IpcResult<{ canceled: boolean }>>
   }
   ai: {
@@ -530,13 +435,7 @@ export interface RendererApi {
     get(): Promise<IpcResult<AppSettings>>
     setAppearance(appearance: AppearanceSettings): Promise<IpcResult<AppSettings>>
     setLastSelection(selection: ModelSelection): Promise<IpcResult<AppSettings>>
-    setTaskSelection(task: AiTask, selection: ModelSelection | null): Promise<IpcResult<AppSettings>>
-    setModelConfig(input: {
-      task: ModelTask
-      chain: ModelChain
-      newsCacheTtlMs?: number
-    }): Promise<IpcResult<AppSettings>>
-    setAiMode(aiMode: AiMode): Promise<IpcResult<AppSettings>>
+    setModelConfig(input: { chain: ModelChain }): Promise<IpcResult<AppSettings>>
     setDataPath(payload: { path: string; copyExisting: boolean }): Promise<IpcResult<AppSettings>>
     chooseDataPath(): Promise<IpcResult<{ canceled: boolean; path: string | null }>>
     openDataFolder(): Promise<IpcResult<{ opened: boolean }>>
@@ -567,8 +466,6 @@ export interface RendererApi {
       baseUrl?: string | null
       apiKey?: string
     }): Promise<IpcResult<WebSearchTestResult>>
-    /** v0.1.4: lưu mode Check News (Daily/Full) và tham số Daily. */
-    saveNewsScan(newsScan: NewsScanSettings): Promise<IpcResult<AppSettings>>
   }
   lock: {
     get(): Promise<IpcResult<LockState>>

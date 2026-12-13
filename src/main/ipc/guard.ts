@@ -1,6 +1,6 @@
 import { BrowserWindow, ipcMain } from 'electron'
 import { ZodError } from 'zod'
-import type { IpcResult } from '@shared/types'
+import type { IpcResult, LockScope } from '@shared/types'
 import { assertUserCanMutate, LockError } from '../services/lockManager'
 import { logError } from '../services/logger'
 import { SecretStoreError } from '../services/secretStore'
@@ -9,14 +9,17 @@ import { LogoError } from '../services/logoService'
 import { ProjectError } from '../services/projectService'
 import { ProviderError } from '../ai/providerService'
 import { AiError } from '../ai/types'
-import { AiDisabledError } from '../ai/aiMode'
-import { RevenueError } from '../services/revenueService'
-import { PendingActionError } from '../ai/pendingActions'
+import { ActivityError } from '../services/activityService'
 import { formatZodError } from './zodErrorMessage'
 
 export interface HandlerOptions<T> {
   channel: string
-  mutating?: boolean
+  /**
+   * true = khóa toàn cục như cũ; 'all' = chặn khi có bất kỳ tác vụ AI nào;
+   * mảng = chỉ chặn khi tác vụ AI khóa giao với các tab này;
+   * hàm = tính scope từ payload đã parse.
+   */
+  mutating?: boolean | 'all' | LockScope[] | ((input: T) => LockScope[] | 'all')
   parse?: (input: unknown) => T
   handler: (input: T) => unknown | Promise<unknown>
 }
@@ -40,13 +43,7 @@ function toIpcError(error: unknown, channel?: string): { code: string; message: 
   if (error instanceof ProviderError) {
     return { code: error.code, message: error.message }
   }
-  if (error instanceof RevenueError) {
-    return { code: error.code, message: error.message }
-  }
-  if (error instanceof PendingActionError) {
-    return { code: error.code, message: error.message }
-  }
-  if (error instanceof AiDisabledError) {
+  if (error instanceof ActivityError) {
     return { code: error.code, message: error.message }
   }
   if (error instanceof AiError) {
@@ -64,10 +61,16 @@ function toIpcError(error: unknown, channel?: string): { code: string; message: 
 export function registerHandler<T = unknown>(options: HandlerOptions<T>): void {
   ipcMain.handle(options.channel, async (_event, rawPayload: unknown): Promise<IpcResult<unknown>> => {
     try {
-      if (options.mutating) {
-        assertUserCanMutate()
+      let input: T
+      if (typeof options.mutating === 'function') {
+        input = options.parse ? options.parse(rawPayload) : (rawPayload as T)
+        assertUserCanMutate(options.mutating(input))
+      } else {
+        if (options.mutating) {
+          assertUserCanMutate(options.mutating === true ? undefined : options.mutating)
+        }
+        input = options.parse ? options.parse(rawPayload) : (rawPayload as T)
       }
-      const input = options.parse ? options.parse(rawPayload) : (rawPayload as T)
       const data = await options.handler(input)
       return { ok: true, data }
     } catch (error) {

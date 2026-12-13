@@ -1,8 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { LOCK_POLICY } from '@shared/constants'
-import { deriveRunningTasks, isChannelBusy } from '@shared/lockView'
-import type { AiChannel, LockState, LockTask } from '@shared/types'
+import { deriveRunningTasks, isChannelBusy, isScopeLocked } from '@shared/lockView'
+import type { AiChannel, LockScope, LockState, LockTask } from '@shared/types'
 
 const idleLock: LockState = {
   owner: 'none',
@@ -20,10 +19,10 @@ interface LockContextValue {
   isAiBusy: boolean
   /** Kênh cụ thể có đang bận không — dùng cho nút bắt đầu tác vụ AI. */
   isBusy: (channel: AiChannel) => boolean
-  canMutate: boolean
+  /** Tab cụ thể có đang bị khóa bởi tác vụ AI không (P6). */
+  isTabLocked: (scope: LockScope) => boolean
   beginUserEditing: () => Promise<boolean>
   endUserEditing: () => Promise<void>
-  isAllowedWhileAiBusy: (action: string) => boolean
 }
 
 const LockContext = createContext<LockContextValue | null>(null)
@@ -65,12 +64,9 @@ export function LockProvider({ children }: { children: ReactNode }): React.JSX.E
     }
   }, [])
 
-  const isAllowedWhileAiBusy = useCallback((action: string): boolean => {
-    return (LOCK_POLICY.allowedWhileAiBusy as readonly string[]).includes(action)
-  }, [])
-
   const runningTasks = useMemo(() => deriveRunningTasks(lock), [lock])
   const isBusy = useCallback((channel: AiChannel) => isChannelBusy(runningTasks, channel), [runningTasks])
+  const isTabLocked = useCallback((scope: LockScope) => isScopeLocked(runningTasks, scope), [runningTasks])
 
   const value = useMemo<LockContextValue>(
     () => ({
@@ -78,12 +74,11 @@ export function LockProvider({ children }: { children: ReactNode }): React.JSX.E
       runningTasks,
       isAiBusy: lock.owner === 'ai',
       isBusy,
-      canMutate: lock.owner !== 'ai',
+      isTabLocked,
       beginUserEditing,
-      endUserEditing,
-      isAllowedWhileAiBusy
+      endUserEditing
     }),
-    [lock, runningTasks, isBusy, beginUserEditing, endUserEditing, isAllowedWhileAiBusy]
+    [lock, runningTasks, isBusy, isTabLocked, beginUserEditing, endUserEditing]
   )
 
   return <LockContext.Provider value={value}>{children}</LockContext.Provider>

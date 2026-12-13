@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { BarChart3, Download, Gift, Newspaper, RefreshCw, ScanSearch, Settings, Trophy } from 'lucide-react'
+import { Bot, Download, LayoutDashboard, RefreshCw, Settings, ShoppingCart, Smartphone, Wallet } from 'lucide-react'
+import { TAB_LABEL } from '@shared/tabs'
 import { useApp } from '../state/AppContext'
 import type { TabId } from '../state/AppContext'
 import { useUpdate } from '../state/UpdateContext'
-import { clearUnseen, useNewsBadge } from '../state/newsBadgeStore'
 import { ThemeToggle } from '../common/ThemeToggle'
 import appIcon from '../assets/new-icon.svg'
 
@@ -15,35 +15,35 @@ interface TabDefinition {
 
 const TABS: TabDefinition[] = [
   {
-    id: 'news',
-    label: 'News',
-    icon: <Newspaper size={20} strokeWidth={1.75} />
+    id: 'dashboard',
+    label: TAB_LABEL.dashboard,
+    icon: <LayoutDashboard size={20} strokeWidth={1.75} />
   },
   {
-    id: 'event_mmo',
-    label: 'Event MMO',
-    icon: <Trophy size={20} strokeWidth={1.75} />
+    id: 'sales',
+    label: TAB_LABEL.sales,
+    icon: <ShoppingCart size={20} strokeWidth={1.75} />
   },
   {
-    id: 'airdrop',
-    label: 'Airdrop',
-    icon: <Gift size={20} strokeWidth={1.75} />
+    id: 'mmo',
+    label: TAB_LABEL.mmo,
+    icon: <Smartphone size={20} strokeWidth={1.75} />
   },
   {
-    id: 'scan',
-    label: 'Scan Project',
-    icon: <ScanSearch size={20} strokeWidth={1.75} />
+    id: 'ai_work',
+    label: TAB_LABEL.ai_work,
+    icon: <Bot size={20} strokeWidth={1.75} />
   },
   {
     id: 'revenue',
-    label: 'Doanh thu',
-    icon: <BarChart3 size={20} strokeWidth={1.75} />
+    label: TAB_LABEL.revenue,
+    icon: <Wallet size={20} strokeWidth={1.75} />
   }
 ]
 
 const settingsTab: TabDefinition = {
   id: 'settings',
-  label: 'Settings',
+  label: TAB_LABEL.settings,
   icon: <Settings size={20} strokeWidth={1.75} />
 }
 
@@ -51,7 +51,6 @@ export function Sidebar(): React.JSX.Element {
   const { route, navigateTab, refreshData } = useApp()
   const { state: updateState, openDialog } = useUpdate()
   const [refreshing, setRefreshing] = useState(false)
-  const { unseen } = useNewsBadge()
 
   useEffect(() => {
     if (!refreshing) {
@@ -72,25 +71,16 @@ export function Sidebar(): React.JSX.Element {
 
   function renderItem(tab: TabDefinition): React.JSX.Element {
     const active = route.tab === tab.id
-    const showDot = tab.id === 'news' && unseen && !active
     return (
       <button
         key={tab.id}
         type="button"
         className={`sidebar__item${active ? ' sidebar__item--active' : ''}`}
         aria-current={active ? 'page' : undefined}
-        title={showDot ? `${tab.label} · có tin mới` : tab.label}
-        onClick={() => {
-          if (tab.id === 'news') {
-            clearUnseen()
-          }
-          navigateTab(tab.id)
-        }}
+        title={tab.label}
+        onClick={() => navigateTab(tab.id)}
       >
-        <span className="sidebar__icon">
-          {tab.icon}
-          {showDot ? <span className="sidebar__dot" aria-label="Có tin mới" /> : null}
-        </span>
+        <span className="sidebar__icon">{tab.icon}</span>
         <span className="sidebar__label">{tab.label}</span>
       </button>
     )
@@ -113,7 +103,7 @@ export function Sidebar(): React.JSX.Element {
         </span>
         <span className="sidebar__brand-text">
           MMO Manager
-          <span className="sidebar__brand-sub">Event · Airdrop · Doanh thu</span>
+          <span className="sidebar__brand-sub">Sales · MMO · AI Work</span>
         </span>
       </div>
       {TABS.map(renderItem)}

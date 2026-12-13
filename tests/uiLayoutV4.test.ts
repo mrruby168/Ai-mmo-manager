@@ -7,12 +7,13 @@ const SRC = join(ROOT, 'src', 'renderer', 'src')
 const COMPONENTS = join(SRC, 'styles', 'components.css')
 const BASE_CSS = join(SRC, 'styles', 'base.css')
 const TOKENS = join(SRC, 'styles', 'tokens.css')
-const PROJECT_ROW = join(SRC, 'features', 'projects', 'ProjectRow.tsx')
+const PROJECT_CARD = join(SRC, 'features', 'projects', 'ProjectCard.tsx')
 const PROJECT_DETAIL = join(SRC, 'features', 'projects', 'ProjectDetailPage.tsx')
 const REVENUE_PAGE = join(SRC, 'features', 'revenue', 'RevenuePage.tsx')
-const REVENUE_DETAIL = join(SRC, 'features', 'revenue', 'RevenueDetailPage.tsx')
+const REVENUE_DETAIL_PAGE = join(SRC, 'features', 'revenue', 'RevenueProjectDetailPage.tsx')
+const PROJECT_HEADER = join(SRC, 'features', 'projects', 'ProjectHeader.tsx')
+const DASHBOARD_PAGE = join(SRC, 'features', 'dashboard', 'DashboardPage.tsx')
 const SETTINGS_PAGE = join(SRC, 'features', 'settings', 'SettingsPage.tsx')
-const AI_MODE_PANEL = join(SRC, 'features', 'settings', 'AiModePanel.tsx')
 const CHAT_PANEL = join(SRC, 'features', 'chat', 'ChatPanel.tsx')
 
 // CI checkouts may use CRLF; normalize so multi-line assertions stay stable.
@@ -23,48 +24,45 @@ const css = readSource(COMPONENTS)
 /** Bỏ khối @media để chỉ xét rule gốc. */
 const baseCss = css.replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/gu, '')
 
-describe('U3: hàng dự án không ẩn dữ liệu khi cửa sổ hẹp', () => {
-  const row = readSource(PROJECT_ROW)
+describe('U3 (v0.2.0): lưới card hạng mục không ẩn dữ liệu khi cửa sổ hẹp', () => {
+  const card = readSource(PROJECT_CARD)
 
-  it('hàng dự án dùng grid-area cho 2 hàng', () => {
-    expect(baseCss).toMatch(/\.project-row\s*\{[^}]*grid-template-areas:/)
-    expect(baseCss).toMatch(/\.project-row__identity\s*\{[^}]*grid-area:\s*id/)
-    expect(baseCss).toMatch(/\.project-row__task\s*\{[^}]*grid-area:\s*task/)
-    expect(baseCss).toMatch(/\.project-row__deadline\s*\{[^}]*grid-area:\s*dl/)
-    expect(baseCss).toMatch(/\.project-row__status\s*\{[^}]*grid-area:\s*st/)
-    expect(baseCss).toMatch(/\.project-row__cost\s*\{[^}]*grid-area:\s*cost/)
+  it('lưới card dùng auto-fill minmax(280px, 1fr)', () => {
+    expect(baseCss).toMatch(/\.project-cards\s*\{[^}]*display:\s*grid/)
+    expect(baseCss).toMatch(/\.project-cards\s*\{[^}]*repeat\(auto-fill, minmax\(280px, 1fr\)\)/)
+    expect(baseCss).toMatch(/\.project-card\s*\{[^}]*cursor:\s*pointer/)
   })
 
-  it('media query 1100px không còn display: none', () => {
-    const narrow = css.slice(css.indexOf('@media (max-width: 1100px)'))
-    const block = narrow.slice(0, narrow.indexOf('}\n\n') + 2)
-    expect(block).not.toContain('display: none')
-    expect(block).toContain("'task task cost'")
+  it('card hiện logo, tên, link web và bước mới nhất', () => {
+    expect(card).toContain('ProjectLogo')
+    expect(card).toContain('project-card__name text-clamp-2')
+    expect(card).toContain('ExternalLink')
+    expect(card).toContain('Tiến trình')
+    expect(card).toContain('latestStep')
+    expect(card).toContain('Chưa có bước nào')
+    expect(card).toContain('Xem chi tiết')
   })
 
-  it('chi phí căn phải và dùng số đều', () => {
-    expect(baseCss).toMatch(/\.project-row__cost\s*\{[^}]*font-variant-numeric:\s*tabular-nums/)
-    expect(baseCss).toMatch(/\.project-row__cost\s*\{[^}]*text-align:\s*right/)
-  })
-
-  it('hàng dự án cao 4.75rem và tên/mô tả tối đa 2 dòng', () => {
-    expect(baseCss).toMatch(/\.project-row\s*\{[^}]*min-height:\s*4\.75rem/)
-    expect(row).toContain('project-row__name text-clamp-2')
-    expect(row).toContain('project-row__task text-clamp-2')
-    expect(row).toContain('project-row__status')
+  it('tên và tiến trình tối đa 2 dòng', () => {
+    expect(card).toContain('text-clamp-2')
+    expect(baseCss).toMatch(/\.project-card__progress p\s*\{[^}]*overflow-wrap:\s*anywhere/)
   })
 })
 
 describe('U4: Project Detail chia vùng và cuộn nội dung dài', () => {
   const detail = readSource(PROJECT_DETAIL)
 
-  it('dùng lưới project-detail với 4 vùng', () => {
-    expect(detail).toContain('className="project-detail"')
-    expect(detail).toContain('project-detail__info')
-    expect(detail).toContain('project-detail__tasks')
-    expect(detail).toContain('project-detail__notes')
-    expect(baseCss).toMatch(/\.project-detail\s*\{[^}]*display:\s*grid/)
-    expect(css).toMatch(/@media \(min-width: 1100px\)[\s\S]*?\.project-detail\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) minmax\(0, 1fr\)/)
+  it('chi tiết đúng 3 card (đợt D): nền tảng, ghi chú, các bước; hết Doanh thu/Thông tin khác', () => {
+    expect(detail).toContain('project-detail-layout')
+    const platform = detail.indexOf('Thông tin nền tảng')
+    const notes = detail.indexOf('<h2>Ghi chú</h2>')
+    expect(platform).toBeGreaterThan(-1)
+    expect(notes).toBeGreaterThan(platform)
+    expect(detail).not.toContain('<h2>Doanh thu</h2>')
+    expect(detail).not.toContain('Thông tin khác')
+    expect(detail).toContain('StepList')
+    expect(detail).toContain('<ProjectHeader')
+    expect(baseCss).toMatch(/\.project-detail-layout\s*\{[^}]*display:\s*grid/)
   })
 
   it('nhiệm vụ và ghi chú cuộn riêng, URL dài xuống dòng', () => {
@@ -74,47 +72,106 @@ describe('U4: Project Detail chia vùng và cuộn nội dung dài', () => {
     expect(baseCss).toMatch(/\.project-detail__notes-input\s*\{[^}]*max-height:\s*18rem/)
   })
 
-  it('trạng thái nằm trong vùng thông tin dự án', () => {
-    const infoStart = detail.indexOf('project-detail__info')
-    const tasksStart = detail.indexOf('project-detail__tasks')
-    expect(detail.indexOf('aria-label="Trạng thái dự án"')).toBeGreaterThan(infoStart)
-    expect(detail.indexOf('aria-label="Trạng thái dự án"')).toBeLessThan(tasksStart)
+  it('trang chi tiết không còn ô nhập doanh thu hay chọn trạng thái (đợt D)', () => {
+    expect(detail).not.toContain('Lưu doanh thu')
+    expect(detail).not.toContain('revenueDraft')
+    expect(detail).not.toContain('aria-label="Trạng thái hạng mục"')
   })
 })
 
-describe('U5: Revenue nổi bật số tiền và không ẩn dữ liệu', () => {
+describe('U5 (v0.2.0): trang Doanh thu tuần và Dashboard', () => {
   const page = readSource(REVENUE_PAGE)
-  const detail = readSource(REVENUE_DETAIL)
+  const dashboard = readSource(DASHBOARD_PAGE)
 
-  it('màu trạng thái cho đang chờ và chi phí', () => {
-    expect(page).toContain('summary-card__value summary-card__value--warning')
-    expect(page).toContain('summary-card__value summary-card__value--cost')
-    expect(baseCss).toMatch(/\.summary-card__value--warning\s*\{[^}]*color:\s*var\(--color-warning\)/)
-    expect(baseCss).toMatch(/\.summary-card__value--cost\s*\{[^}]*color:\s*var\(--color-error\)/)
-    expect(baseCss).toMatch(/\.summary-card__value\s*\{[^}]*font-size:\s*1\.5rem/)
+  it('bảng doanh thu chỉ còn 2 cột Tên | Doanh thu tuần (đợt D)', () => {
+    expect(page).toContain('<th>Tên</th>')
+    expect(page).toContain('<th>Doanh thu tuần</th>')
+    expect(page).not.toContain('<th>Tổng</th>')
+    expect(page.match(/<th>/g)?.length).toBe(2)
+    expect(page).not.toContain('cumulativeUsd')
+    expect(page).toContain('window.api.revenueWeeks.get')
   })
 
-  it('hàng doanh thu không ẩn cột khi hẹp', () => {
-    expect(css).toMatch(/@media \(max-width: 1100px\)[\s\S]*?\.revenue-row\s*\{[^}]*'details details'/)
-    const narrow = css.slice(css.indexOf('.revenue-row__details'))
-    expect(narrow.slice(0, 200)).not.toContain('display: none')
+  it('đợt D: mặc định hiện cả hạng mục 0, cắt tên 18 ký tự, mở chi tiết ngày, panel mục tiêu tuần', () => {
+    expect(page).toContain('const [includeZero, setIncludeZero] = useState(true)')
+    expect(page).toContain('Array.from(name)')
+    expect(page).toContain('slice(0, 17)')
+    expect(page).toContain('openRevenueProject(row.projectId, view.weekStart)')
+    expect(page).toContain('revenue-week-row__amount--positive')
+    expect(page).toContain('Mục tiêu doanh thu tuần')
+    expect(page).toContain('window.api.revenueWeeks.setWeekTarget')
+    expect(baseCss).toContain('--money-positive')
+    expect(baseCss).toMatch(/\.revenue-layout\s*\{[^}]*grid-template-columns/)
   })
 
-  it('Revenue Detail đặt lãi thực tế lên đầu, 2 cột, 1 cột dưới 900px', () => {
-    expect(detail.indexOf('revenue-detail__profit')).toBeLessThan(detail.indexOf('revenue-detail-grid'))
-    expect(css).toMatch(/\.revenue-detail-grid\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) minmax\(0, 1fr\)/)
-    expect(css).toMatch(/@media \(max-width: 900px\)[\s\S]*?\.revenue-detail-grid\s*\{[^}]*grid-template-columns:\s*1fr/)
+  it('có chuyển tuần, chip Tuần này, công tắc hạng mục bằng 0 và trạng thái trống', () => {
+    expect(page).toContain('Tuần này')
+    expect(page).toContain('Hiện cả hạng mục bằng 0')
+    expect(page).toContain('Chưa có doanh thu trong tuần này')
+    expect(page).toContain('aria-label="Tuần trước"')
+    expect(page).toContain('aria-label="Tuần sau"')
   })
 
-  it('Tx Hash dài tự xuống dòng', () => {
-    expect(detail).toContain('mono revenue-detail__tx')
-    expect(baseCss).toMatch(/\.revenue-detail__tx\s*\{[^}]*overflow-wrap:\s*anywhere/)
+  it('khung danh sách doanh thu cuộn riêng như trang dự án', () => {
+    expect(baseCss).toMatch(/\.revenue-page__list\s*\{[^}]*overflow-y:\s*auto/)
+    expect(page).toContain('revenue-page__list')
+  })
+
+  it('đợt D: header trang doanh thu ẩn nút logo (showLogoActions mặc định bật cho 3 tab còn lại)', () => {
+    const header = readSource(PROJECT_HEADER)
+    const revenueDetail = readSource(REVENUE_DETAIL_PAGE)
+    expect(header).toContain('showLogoActions = true')
+    expect(header).toContain('Đổi logo')
+    expect(header).toContain('Làm mới logo')
+    expect(revenueDetail).toContain('showLogoActions={false}')
+  })
+
+  it('Dashboard (đợt D) có 3 card số, biểu đồ tuần, donut tỷ trọng và lịch sử hoạt động; hết target cũ', () => {
+    expect(dashboard).toContain('Doanh thu hôm nay')
+    expect(dashboard).toContain('Doanh thu tuần này')
+    expect(dashboard).toContain('Tiến độ mục tiêu')
+    expect(dashboard).toContain('Doanh thu theo tuần')
+    expect(dashboard).toContain('Doanh thu 8 tuần gần nhất')
+    expect(dashboard).toContain('Tỉ trọng thu nhập')
+    expect(dashboard).not.toContain('Tỷ trọng thu nhập 3 mảng')
+    expect(dashboard).not.toContain('Phân bổ doanh thu theo mảng chính')
+    expect(dashboard).toContain('RevenueBarChart')
+    expect(dashboard).toContain('CategoryDonut')
+    expect(dashboard).toContain('ActivityHistoryCard')
+    expect(dashboard).not.toContain('Target quan trọng')
+    expect(dashboard).not.toContain('Thêm mục tiêu')
+    expect(baseCss).toMatch(/\.revenue-chart__bar\s*\{[^}]*fill:\s*var\(--color-primary\)/)
+    expect(baseCss).toMatch(/\.activity-list\s*\{[^}]*overflow-y:\s*auto/)
+  })
+
+  it('donut (đợt fix): rộng min(10rem, 42%) / ≤1200px min(8.5rem, 44%), legend không còn cột tiền', () => {
+    expect(baseCss).toContain('width: min(10rem, 42%)')
+    expect(css).toContain('width: min(8.5rem, 44%)')
+    expect(baseCss).not.toContain('.revenue-donut__legend-amount')
+  })
+
+  it('chính tả tiêu đề: "Tỉ" là ký tự dựng sẵn U+1EC9', () => {
+    const idx = dashboard.indexOf('Tỉ trọng thu nhập')
+    expect(idx).toBeGreaterThan(-1)
+    expect(dashboard.codePointAt(idx + 1)).toBe(0x1ec9)
+    expect(dashboard[idx + 2]).toBe(' ')
+  })
+
+  it('layout Dashboard một grid: chart span 2, donut span 1, lịch sử full ngang, chỉ lịch sử cuộn', () => {
+    expect(baseCss).toMatch(/\.dashboard-grid\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/)
+    expect(baseCss).toMatch(/\.dashboard-chart-card\s*\{[^}]*grid-column:\s*span 2/)
+    expect(baseCss).toMatch(/\.dashboard-donut-card\s*\{[^}]*grid-column:\s*span 1/)
+    expect(baseCss).toMatch(/\.dashboard-history-card\s*\{[^}]*grid-column:\s*1 \/ -1/)
+    expect(baseCss).not.toMatch(/\.dashboard-chart-card\s*\{[^}]*overflow/)
+    expect(baseCss).not.toMatch(/\.dashboard-donut-card\s*\{[^}]*overflow/)
+    expect(baseCss).not.toMatch(/\.dashboard-page\s*\{[^}]*overflow-y:\s*auto/)
+    expect(baseCss).toMatch(/\.activity-add-btn\s*\{[^}]*white-space:\s*nowrap/)
+    expect(baseCss).toMatch(/\.activity-add-btn\s*\{[^}]*flex-shrink:\s*0/)
   })
 })
 
 describe('U6: Settings tab một hàng và nội dung 2 cột', () => {
   const page = readSource(SETTINGS_PAGE)
-  const mode = readSource(AI_MODE_PANEL)
 
   it('giữ đúng 5 tab, không còn tab cập nhật', () => {
     expect(page.match(/id: '/g)?.length).toBe(5)
@@ -134,10 +191,6 @@ describe('U6: Settings tab một hàng và nội dung 2 cột', () => {
     expect(css).toMatch(/\.settings-panel--models > \.stack\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/)
   })
 
-  it('thanh AI Mode gọn hơn', () => {
-    expect(mode).toContain('ai-mode-bar')
-    expect(baseCss).toMatch(/\.ai-mode-bar\s*\{[^}]*padding:\s*var\(--space-3\) var\(--space-4\)/)
-  })
 })
 
 describe('U7: Chat, Sidebar và Dialog', () => {
@@ -149,11 +202,12 @@ describe('U7: Chat, Sidebar và Dialog', () => {
     expect(baseCss).toMatch(/\.chat-composer\s*\{[^}]*flex:\s*0 0 auto/)
   })
 
-  it('PendingAction: nút xác nhận luôn thấy, JSON dài tự xuống dòng', () => {
-    expect(chat).toContain('pending-action__buttons')
-    expect(baseCss).toMatch(/\.pending-action__buttons\s*\{[^}]*position:\s*sticky/)
-    expect(baseCss).toMatch(/\.pending-action__block\s*\{[^}]*max-height:\s*9rem/)
-    expect(baseCss).toMatch(/\.pending-action__block\s*\{[^}]*overflow-wrap:\s*anywhere/)
+  it('Chat chỉ đọc (đợt D): không còn thẻ PendingAction, có form Tra cứu', () => {
+    expect(chat).not.toContain('PendingActionCard')
+    expect(chat).not.toContain('pending-action__buttons')
+    expect(chat).toContain('Check doanh thu hôm nay')
+    expect(chat).toContain('Vấn đề tra cứu:')
+    expect(chat).toContain('Gửi tra cứu')
   })
 
   it('Sidebar active rõ hơn nhưng vẫn 48px và icon 20px', () => {
@@ -181,8 +235,6 @@ describe('U8: khoá overflow và giữ bảng màu nút', () => {
 
   it('tên/URL/nhãn dài tự xuống dòng', () => {
     expect(baseCss).toMatch(/\.definition-list dd[\s\S]*?overflow-wrap:\s*anywhere/)
-    expect(baseCss).toMatch(/\.scan-table__note\s*\{[^}]*overflow-wrap:\s*anywhere/)
-    expect(baseCss).toMatch(/\.pending-action__block\s*\{[^}]*overflow-wrap:\s*anywhere/)
   })
 
   it('giữ text-clamp-2 và primary #5b8def', () => {

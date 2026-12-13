@@ -22,13 +22,13 @@ beforeEach(() => {
 
 describe('bộ đệm Activity Log', () => {
   it('bắt đầu tác vụ mới: xóa log cũ và phát sự kiện reset', () => {
-    appendAiLog('news', 'step', 'dòng cũ')
-    beginAiLog('news')
+    appendAiLog('chat', 'step', 'dòng cũ')
+    beginAiLog('chat')
 
-    expect(getAiLog('news').entries).toEqual([])
-    expect(getAiLog('news').progress).toEqual({ done: 0, total: 0, running: true })
+    expect(getAiLog('chat').entries).toEqual([])
+    expect(getAiLog('chat').progress).toEqual({ done: 0, total: 0, running: true })
     expect(broadcastToRenderers).toHaveBeenLastCalledWith('ai:log', {
-      channel: 'news',
+      channel: 'chat',
       reset: true,
       entry: null,
       progress: { done: 0, total: 0, running: true }
@@ -36,20 +36,20 @@ describe('bộ đệm Activity Log', () => {
   })
 
   it('ghi thêm dòng và phát sự kiện kèm entry', () => {
-    beginAiLog('news')
-    appendAiLog('news', 'success', 'Lô 1: nhận 2 tin mới')
+    beginAiLog('chat')
+    appendAiLog('chat', 'success', 'Lô 1: nhận 2 tin mới')
 
-    const snapshot = getAiLog('news')
+    const snapshot = getAiLog('chat')
     expect(snapshot.entries).toHaveLength(1)
     expect(snapshot.entries[0]).toMatchObject({
-      channel: 'news',
+      channel: 'chat',
       level: 'success',
       text: 'Lô 1: nhận 2 tin mới'
     })
     expect(broadcastToRenderers).toHaveBeenLastCalledWith(
       'ai:log',
       expect.objectContaining({
-        channel: 'news',
+        channel: 'chat',
         reset: false,
         entry: expect.objectContaining({ level: 'success', text: 'Lô 1: nhận 2 tin mới' })
       })
@@ -57,22 +57,22 @@ describe('bộ đệm Activity Log', () => {
   })
 
   it('bộ đệm vòng chỉ giữ 200 dòng mới nhất', () => {
-    beginAiLog('scan')
+    beginAiLog('chat')
     for (let index = 0; index < AI_LOG_MAX_ENTRIES + 5; index += 1) {
-      appendAiLog('scan', 'step', `dòng ${index}`)
+      appendAiLog('chat', 'step', `dòng ${index}`)
     }
 
-    const entries = getAiLog('scan').entries
+    const entries = getAiLog('chat').entries
     expect(entries).toHaveLength(AI_LOG_MAX_ENTRIES)
     expect(entries[0].text).toBe('dòng 5')
     expect(entries[entries.length - 1].text).toBe(`dòng ${AI_LOG_MAX_ENTRIES + 4}`)
   })
 
   it('cập nhật tiến trình và giữ trạng thái đang chạy', () => {
-    beginAiLog('news')
-    setAiLogProgress('news', 9, 12)
+    beginAiLog('chat')
+    setAiLogProgress('chat', 9, 12)
 
-    expect(getAiLog('news').progress).toEqual({ done: 9, total: 12, running: true })
+    expect(getAiLog('chat').progress).toEqual({ done: 9, total: 12, running: true })
     expect(broadcastToRenderers).toHaveBeenLastCalledWith(
       'ai:log',
       expect.objectContaining({ reset: false, entry: null, progress: { done: 9, total: 12, running: true } })
@@ -80,12 +80,12 @@ describe('bộ đệm Activity Log', () => {
   })
 
   it('kết thúc tác vụ thì tắt trạng thái đang chạy nhưng giữ log', () => {
-    beginAiLog('scan')
-    appendAiLog('scan', 'success', 'Hoàn tất 4 dự án')
-    finishAiLog('scan')
+    beginAiLog('chat')
+    appendAiLog('chat', 'success', 'Hoàn tất 4 dự án')
+    finishAiLog('chat')
 
-    expect(getAiLog('scan').progress.running).toBe(false)
-    expect(getAiLog('scan').entries).toHaveLength(1)
+    expect(getAiLog('chat').progress.running).toBe(false)
+    expect(getAiLog('chat').entries).toHaveLength(1)
   })
 
   it('không rò API key hoặc token vào log', () => {
@@ -102,13 +102,12 @@ describe('bộ đệm Activity Log', () => {
     expect(text).toContain('Bearer ***')
   })
 
-  it('mỗi kênh có bộ đệm riêng', () => {
-    beginAiLog('news')
-    beginAiLog('scan')
-    appendAiLog('news', 'step', 'tin')
-    appendAiLog('scan', 'step', 'quét')
+  it('begin lại xóa log cũ của kênh chat', () => {
+    beginAiLog('chat')
+    appendAiLog('chat', 'step', 'dòng cũ')
+    beginAiLog('chat')
+    appendAiLog('chat', 'step', 'dòng mới')
 
-    expect(getAiLog('news').entries.map((entry) => entry.text)).toEqual(['tin'])
-    expect(getAiLog('scan').entries.map((entry) => entry.text)).toEqual(['quét'])
+    expect(getAiLog('chat').entries.map((entry) => entry.text)).toEqual(['dòng mới'])
   })
 })

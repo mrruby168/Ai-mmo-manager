@@ -3,9 +3,9 @@ import {
   appSearchConfigured,
   chainSlot,
   chainWarnings,
-  effectiveChain,
-  firstRunnable,
+  firstUnusedModelSelection,
   listModelChoices,
+  modelsOfProvider,
   selectionFromKey,
   selectionKey,
   setChainSlot
@@ -47,6 +47,21 @@ describe('listModelChoices', () => {
     expect(choices.map((choice) => choice.key)).toEqual(['p1::m1', 'p1::m2', 'p2::m3'])
     expect(choices.map((choice) => choice.label)).toEqual(['Provider 1 · Một', 'Provider 1 · Hai', 'Provider 2 · Ba'])
     expect(choices[2]).toMatchObject({ supportsTools: true, supportsWebSearch: false, costTier: 'paid' })
+  })
+})
+
+describe('provider/model split helpers (đợt D)', () => {
+  it('modelsOfProvider chỉ trả model của Provider đã chọn', () => {
+    expect(modelsOfProvider(providers, 'p1').map((model) => model.id)).toEqual(['m1', 'm2'])
+    expect(modelsOfProvider(providers, 'p2').map((model) => model.id)).toEqual(['m3'])
+    expect(modelsOfProvider(providers, 'khong-ton-tai')).toEqual([])
+  })
+
+  it('đổi Provider đặt lại model đầu tiên chưa dùng; tất cả đã dùng thì null', () => {
+    expect(firstUnusedModelSelection(providers, 'p1', new Set())).toEqual(m1)
+    expect(firstUnusedModelSelection(providers, 'p1', new Set(['p1::m1']))).toEqual(m2)
+    expect(firstUnusedModelSelection(providers, 'p1', new Set(['p1::m1', 'p1::m2']))).toBeNull()
+    expect(firstUnusedModelSelection(providers, 'p2', new Set())).toEqual(m3)
   })
 })
 
@@ -111,60 +126,16 @@ describe('appSearchConfigured', () => {
 })
 
 describe('chainWarnings', () => {
-  it('cảnh báo model không hỗ trợ tool calling ở mọi tác vụ', () => {
-    const warnings = chainWarnings('chat', [m1, m2], choices, false)
+  it('cảnh báo model không hỗ trợ tool calling', () => {
+    const warnings = chainWarnings([m1, m2], choices)
     expect(warnings).toEqual([{ index: 1, message: 'A2 "Provider 1 · Hai" không hỗ trợ tool calling nên sẽ bị bỏ qua.' }])
   })
 
-  it('Scan chỉ cảnh báo thiếu Web Search khi app chưa cấu hình Web Search', () => {
-    expect(chainWarnings('scan', [m3], choices, false)).toEqual([
-      {
-        index: 0,
-        message:
-          'A1 "Provider 2 · Ba" không có Web Search gốc và app chưa cấu hình Web Search (Tavily / Brave / SearXNG) nên sẽ bị bỏ qua.'
-      }
-    ])
-    expect(chainWarnings('scan', [m3], choices, true)).toEqual([])
-  })
-
-  it('News chỉ cảnh báo thiếu Web Search khi app chưa cấu hình Web Search', () => {
-    expect(chainWarnings('news', [m3], choices, false)).toHaveLength(1)
-    expect(chainWarnings('news', [m3], choices, true)).toEqual([])
+  it('không cảnh báo model thiếu Web Search (Chat không bắt buộc Web Search gốc)', () => {
+    expect(chainWarnings([m3], choices)).toEqual([])
   })
 
   it('không cảnh báo model đã bị xóa khỏi danh sách', () => {
-    expect(chainWarnings('news', [{ providerId: 'gone', modelId: 'x' }], choices, false)).toEqual([])
-  })
-})
-
-describe('effectiveChain', () => {
-  it('gi? chu?i �? l�u khi c� model', () => {
-    expect(effectiveChain('news', [m1], m3)).toEqual([m1])
-  })
-
-  it('chu?i tr?ng th? News/Scan r�i v? model Chat, Chat th? kh�ng', () => {
-    expect(effectiveChain('news', [], m3)).toEqual([m3])
-    expect(effectiveChain('scan', [], m3)).toEqual([m3])
-    expect(effectiveChain('chat', [], m3)).toEqual([])
-    expect(effectiveChain('news', [], null)).toEqual([])
-  })
-})
-
-describe('firstRunnable', () => {
-  it('tr? model A1 khi d�ng ��?c, b? qua model l?i v� l?y model k? ti?p', () => {
-    expect(firstRunnable('chat', [m1, m2], choices, false)).toMatchObject({ key: 'p1::m1' })
-    // A1 thi?u tool calling ? A2 (m3) d�ng ��?c cho Chat/News.
-    expect(firstRunnable('chat', [m2, m3], choices, false)).toMatchObject({ key: 'p2::m3' })
-  })
-
-  it('Scan và News chấp nhận Web Search của app', () => {
-    expect(firstRunnable('scan', [m3], choices, false)).toBeNull()
-    expect(firstRunnable('scan', [m3], choices, true)).toMatchObject({ key: 'p2::m3' })
-    expect(firstRunnable('news', [m3], choices, false)).toBeNull()
-    expect(firstRunnable('news', [m3], choices, true)).toMatchObject({ key: 'p2::m3' })
-  })
-
-  it('tr? null khi chu?i r?ng', () => {
-    expect(firstRunnable('news', [], choices, true)).toBeNull()
+    expect(chainWarnings([{ providerId: 'gone', modelId: 'x' }], choices)).toEqual([])
   })
 })

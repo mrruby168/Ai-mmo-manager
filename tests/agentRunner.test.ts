@@ -1,17 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { AgentTool } from '../src/main/ai/agentRunner'
-import { AgentStepLimitError, haltWithChoice, haltWithPendingAction, runAgent } from '../src/main/ai/agentRunner'
+import { AgentStepLimitError, haltWithChoice, runAgent } from '../src/main/ai/agentRunner'
 import type { AiMessage, AiRequest, ModelClient } from '../src/main/ai/types'
-import type { PendingAction } from '../src/shared/types'
-
-const action: PendingAction = {
-  id: 'act-1',
-  type: 'add',
-  summary: 'Thêm 1 dự án',
-  details: ['+ Alpha'],
-  before: null,
-  after: null
-}
 
 /**
  * OpenAI/Anthropic/Gemini all reject a follow-up request where an assistant
@@ -60,7 +50,7 @@ describe('agentRunner tool_call bookkeeping', () => {
       {
         text: '',
         toolCalls: [
-          { id: 'call_add', name: 'propose_add_projects', arguments: {} },
+          { id: 'call_ask', name: 'ask_user_choice', arguments: {} },
           { id: 'call_fetch', name: 'web_fetch', arguments: { url: 'https://example.com' } }
         ]
       },
@@ -72,16 +62,17 @@ describe('agentRunner tool_call bookkeeping', () => {
       system: 'test',
       messages: [{ role: 'user', content: 'thêm dự án Alpha' }],
       tools: [
-        tool('propose_add_projects', () => haltWithPendingAction(action)),
+        tool('ask_user_choice', () => haltWithChoice('Chọn dự án?', [{ id: 'c1', label: 'Alpha' }])),
         tool('web_fetch', fetchHandler)
       ],
       signal: new AbortController().signal
     })
 
-    expect(result.outcome).toBe('pending_action')
-    if (result.outcome !== 'pending_action') {
+    expect(result.outcome).toBe('choice')
+    if (result.outcome !== 'choice') {
       throw new Error('unexpected outcome')
     }
+    expect(result.choices).toEqual([{ id: 'c1', label: 'Alpha' }])
 
     const toolMessages = result.messages.filter((message) => message.role === 'tool')
     expect(toolMessages).toHaveLength(2)

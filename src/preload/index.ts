@@ -29,38 +29,36 @@ const api: RendererApi = {
     importJson: (payload) => invoke(IPC.projectsImport, payload),
     export: (payload) => invoke(IPC.projectsExport, payload)
   },
-  revenue: {
-    list: (projectId) => invoke(IPC.revenueList, projectId ? { projectId } : {}),
-    get: (id) => invoke(IPC.revenueGet, { id }),
-    summary: () => invoke(IPC.revenueSummary),
-    save: (input, id) => invoke(IPC.revenueSave, id === undefined ? { input } : { input, id }),
-    remove: (id) => invoke(IPC.revenueDelete, { id }),
-    attachEvidence: (payload) => invoke(IPC.revenueAttachEvidence, payload)
+  steps: {
+    list: (projectId) => invoke(IPC.stepsList, { projectId }),
+    create: (projectId, input) => invoke(IPC.stepsCreate, { projectId, input }),
+    update: (id, input) => invoke(IPC.stepsUpdate, { id, input }),
+    remove: (id) => invoke(IPC.stepsDelete, { id })
   },
-  news: {
-    list: () => invoke(IPC.newsList),
-    deadlines: () => invoke(IPC.newsDeadlines),
-    toggleTodo: (id, isDone) => invoke(IPC.newsToggleTodo, { id, isDone }),
-    check: (mode) => invoke(IPC.newsCheck, mode ? { mode } : undefined),
-    buildPrompt: () => invoke(IPC.newsBuildPrompt),
-    importPreview: () => invoke(IPC.newsImportPreview),
-    importConfirm: (token) => invoke(IPC.newsImportConfirm, { token }),
-    create: (input) => invoke(IPC.newsCreate, { input }),
-    update: (id, input) => invoke(IPC.newsUpdate, { id, input }),
-    remove: (id) => invoke(IPC.newsDelete, { id })
+  revenueWeeks: {
+    list: (limit) => invoke(IPC.revenueWeeksList, limit === undefined ? {} : { limit }),
+    get: (weekStart, includeZero) =>
+      invoke(IPC.revenueWeeksGet, weekStart === undefined && includeZero === undefined ? {} : { weekStart, includeZero }),
+    getProjectDays: (projectId, weekStart) =>
+      invoke(IPC.revenueWeeksGetProjectDays, { projectId, weekStart }),
+    saveProjectDays: (projectId, weekStart, days) =>
+      invoke(IPC.revenueWeeksSaveProjectDays, { projectId, weekStart, days }),
+    setWeekTarget: (weekStart, targetUsd) => invoke(IPC.revenueWeeksSetTarget, { weekStart, targetUsd }),
+    clearWeekTarget: (weekStart) => invoke(IPC.revenueWeeksClearTarget, { weekStart })
   },
-  scan: {
-    start: (payload) => invoke(IPC.scanStart, payload),
-    submit: (names, categories) => invoke(IPC.scanSubmit, categories ? { names, categories } : { names }),
-    latest: () => invoke(IPC.scanGetLatest),
-    cancel: () => invoke(IPC.scanCancel)
+  dashboard: {
+    getSummary: () => invoke(IPC.dashboardGetSummary)
+  },
+  activity: {
+    list: (limit) => invoke(IPC.activityList, limit === undefined ? {} : { limit }),
+    create: (input) => invoke(IPC.activityCreate, { input }),
+    update: (id, input) => invoke(IPC.activityUpdate, { id, input }),
+    remove: (id) => invoke(IPC.activityDelete, { id })
   },
   chat: {
     send: (payload) => invoke(IPC.chatSend, payload),
     choose: (choiceId) => invoke(IPC.chatSend, { choiceId }),
     newSession: () => invoke(IPC.chatNewSession),
-    confirm: (actionId) => invoke(IPC.chatConfirm, { actionId }),
-    cancelAction: (actionId) => invoke(IPC.chatCancelAction, { actionId }),
     cancelTask: (channel) => invoke(IPC.aiCancel, channel ? { channel } : undefined)
   },
   ai: {
@@ -69,10 +67,8 @@ const api: RendererApi = {
   settings: {
     get: () => invoke(IPC.settingsGet),
     setLastSelection: (selection) => invoke(IPC.settingsSetLastSelection, selection),
-    setTaskSelection: (task, selection) => invoke(IPC.settingsSetTaskSelection, { task, selection }),
     setModelConfig: (input) => invoke(IPC.settingsSetModelConfig, input),
     setAppearance: (appearance) => invoke(IPC.settingsSetAppearance, { appearance }),
-    setAiMode: (aiMode) => invoke(IPC.settingsSetAiMode, { aiMode }),
     setDataPath: (payload) => invoke(IPC.settingsSetDataPath, payload),
     chooseDataPath: () => invoke(IPC.settingsSetDataPath, { choose: true }),
     openDataFolder: () => invoke(IPC.settingsOpenDataFolder),
@@ -84,8 +80,7 @@ const api: RendererApi = {
     exportConfig: () => invoke(IPC.providersExportConfig),
     webSearch: () => invoke(IPC.settingsGetWebSearch),
     saveWebSearch: (input) => invoke(IPC.settingsSaveWebSearch, input),
-    testWebSearch: (input) => invoke(IPC.settingsTestWebSearch, input ?? {}),
-    saveNewsScan: (newsScan) => invoke(IPC.settingsSaveNewsScan, { newsScan })
+    testWebSearch: (input) => invoke(IPC.settingsTestWebSearch, input ?? {})
   },
   lock: {
     get: () => invoke(IPC.lockGet),

@@ -77,3 +77,15 @@ Tính năng "thông báo và cập nhật app" được bắt đầu từ bản 
 - Animation nhẹ cho tab, nút và card; tôn trọng `prefers-reduced-motion`.
 - Phạm vi: không đổi schema/migration SQLite, không thêm dependency npm, không đổi màu thương hiệu.
 - Đã kiểm chứng: `npm run typecheck`, `npm test` (82 file / 924 test), `npm run build`; người dùng kiểm thử tay trong `npm run dev` và xác nhận OK.
+
+### v0.2.0 — Đơn giản hóa
+
+- Tab mới: Dashboard / Sales / MMO / AI Work / Doanh thu / Settings. Sales dùng category cũ `event_mmo`, MMO dùng `airdrop`; thêm loại `ai_work`.
+- Hạng mục: lưới card; trang chi tiết Sales/MMO/AI Work đúng 3 card (Thông tin nền tảng, Ghi chú, Các bước theo thứ tự cũ → mới, bước mới nhất ở cuối và được nổi bật).
+- Doanh thu theo ngày: nhập từng ngày Thứ Hai–Chủ nhật (GMT+7) ở trang chi tiết doanh thu trong tab Doanh thu; tuần tự chốt hết Chủ nhật, tuần đã chốt bất biến từ ảnh chụp; mục tiêu tuần đặt ở tab Doanh thu và tự kế thừa sang các tuần sau.
+- Dashboard mới: 3 card số (hôm nay / tuần này / tiến độ mục tiêu), biểu đồ doanh thu 5 tuần (cột + đường), biểu đồ tỷ trọng 3 mảng và lịch sử hoạt động nhập tay (chỉ ghi nhớ, không cộng doanh thu).
+- Chat AI **chỉ đọc** ở mọi tab (thay đổi so với trước v0.2.0: không còn ghi/sửa/xóa dữ liệu qua chat, không thẻ xác nhận OK): đọc dữ liệu app, tìm web, “Check doanh thu hôm nay” do code tính và form “Tra cứu” theo mẫu báo cáo. Đầu ra văn bản thường. Chat chạy không khóa tab nào.
+- Settings: Model Configuration đúng 3 dòng tách khung Provider / Model (AI chính/dự phòng 1/dự phòng 2, lưu ngay), Web Search thêm Serper/Exa/Firecrawl.
+- Đã gỡ: News/Check News, Scan Project, chế độ No AI, chọn dự án ưu tiên, cache AI. Bảng cũ trong DB giữ nguyên, không còn hiển thị.
+- Dữ liệu: nâng cấp tự chạy migration v3 (sao lưu `.bak-v2` khi nâng từ v2) và v4 (sao lưu `.bak-v3` khi nâng từ v3): thêm doanh thu theo ngày, mục tiêu tuần và lịch sử hoạt động; cột doanh thu tổng cũ giữ trong DB nhưng không còn là nguồn sự thật.
+- Lưu ý tương thích JSON: alias `mmo` bị bỏ vì mơ hồ; file JSON viết tay dùng `mmo` phải đổi thành event_mmo/sales hoặc airdrop. File export chính thức không ảnh hưởng.

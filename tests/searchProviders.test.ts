@@ -251,3 +251,145 @@ describe('normaliseSearchResults', () => {
     expect(results[0].publishedAt).toBeNull()
   })
 })
+
+describe('Serper adapter', () => {
+  it('posts to google.serper.dev with X-API-KEY and tbs, maps organic results', async () => {
+    const recorder = recordingFetch(() =>
+      jsonResponse({
+        organic: [
+          { title: 'Alpha snapshot', link: 'https://alpha.example.com/a', snippet: 'Snapshot soon', date: 'Nov 8, 2026' },
+          { title: 'Bad scheme', link: 'javascript:alert(1)', snippet: 'x' }
+        ]
+      })
+    )
+    const provider = createSearchProvider(
+      { provider: 'serper', baseUrl: null, apiKey: 'serper-secret' },
+      recorder.fetchImpl
+    )
+
+    expect(provider).not.toBeNull()
+    const results = await provider!.search('alpha drop', { maxResults: 5, recencyDays: 7 })
+
+    expect(recorder.calls).toHaveLength(1)
+    expect(recorder.calls[0].url).toBe('https://google.serper.dev/search')
+    expect(recorder.calls[0].init.method).toBe('POST')
+    const headers = recorder.calls[0].init.headers as Record<string, string>
+    expect(headers['x-api-key']).toBe('serper-secret')
+    const body = JSON.parse(String(recorder.calls[0].init.body)) as Record<string, unknown>
+    expect(body).toMatchObject({ q: 'alpha drop', num: 5, tbs: 'qdr:w' })
+    expect(results).toEqual([
+      {
+        title: 'Alpha snapshot',
+        url: 'https://alpha.example.com/a',
+        snippet: 'Snapshot soon',
+        publishedAt: 'Nov 8, 2026'
+      }
+    ])
+  })
+})
+
+describe('Exa adapter', () => {
+  it('posts to api.exa.ai with x-api-key and maps highlights or text fallback', async () => {
+    const recorder = recordingFetch(() =>
+      jsonResponse({
+        results: [
+          {
+            title: 'Alpha snapshot',
+            url: 'https://alpha.example.com/a',
+            publishedDate: '2026-11-01',
+            highlights: ['Alpha snapshot', 'on Nov 8']
+          },
+          { title: 'Beta page', url: 'https://beta.example.com/b', text: 'y'.repeat(400) }
+        ]
+      })
+    )
+    const provider = createSearchProvider({ provider: 'exa', baseUrl: null, apiKey: 'exa-secret' }, recorder.fetchImpl)
+
+    expect(provider).not.toBeNull()
+    const results = await provider!.search('alpha drop', { maxResults: 5, recencyDays: 7 })
+
+    expect(recorder.calls).toHaveLength(1)
+    expect(recorder.calls[0].url).toBe('https://api.exa.ai/search')
+    expect(recorder.calls[0].init.method).toBe('POST')
+    const headers = recorder.calls[0].init.headers as Record<string, string>
+    expect(headers['x-api-key']).toBe('exa-secret')
+    const body = JSON.parse(String(recorder.calls[0].init.body)) as Record<string, unknown>
+    expect(body).toMatchObject({
+      query: 'alpha drop',
+      numResults: 5,
+      type: 'auto',
+      contents: { highlights: { maxCharacters: 500 } }
+    })
+    expect(typeof body.startPublishedDate).toBe('string')
+    expect(results).toHaveLength(2)
+    expect(results[0]).toEqual({
+      title: 'Alpha snapshot',
+      url: 'https://alpha.example.com/a',
+      snippet: 'Alpha snapshot on Nov 8',
+      publishedAt: '2026-11-01'
+    })
+    expect(results[1]?.snippet).toHaveLength(300)
+  })
+})
+
+describe('Firecrawl adapter', () => {
+  it('posts to /v2/search with Bearer token and maps data.web results', async () => {
+    const recorder = recordingFetch(() =>
+      jsonResponse({
+        success: true,
+        data: {
+          web: [
+            { title: 'Alpha snapshot', url: 'https://alpha.example.com/a', description: 'Snapshot soon' },
+            { title: 'Bad scheme', url: 'javascript:alert(1)', description: 'x' }
+          ]
+        }
+      })
+    )
+    const provider = createSearchProvider(
+      { provider: 'firecrawl', baseUrl: null, apiKey: 'fc-secret' },
+      recorder.fetchImpl
+    )
+
+    expect(provider).not.toBeNull()
+    const results = await provider!.search('alpha drop', { maxResults: 5, recencyDays: 1 })
+
+    expect(recorder.calls).toHaveLength(1)
+    expect(recorder.calls[0].url).toBe('https://api.firecrawl.dev/v2/search')
+    expect(recorder.calls[0].init.method).toBe('POST')
+    const headers = recorder.calls[0].init.headers as Record<string, string>
+    expect(headers.authorization).toBe('Bearer fc-secret')
+    const body = JSON.parse(String(recorder.calls[0].init.body)) as Record<string, unknown>
+    expect(body).toMatchObject({ query: 'alpha drop', limit: 5, tbs: 'qdr:d' })
+    expect(results).toEqual([
+      {
+        title: 'Alpha snapshot',
+        url: 'https://alpha.example.com/a',
+        snippet: 'Snapshot soon',
+        publishedAt: null
+      }
+    ])
+  })
+})
+
+describe('new providers error mapping', () => {
+  for (const [provider, key] of [
+    ['serper', 'serper-secret'],
+    ['exa', 'exa-secret'],
+    ['firecrawl', 'fc-secret']
+  ] as const) {
+    it(`${provider}: 401/403 -> AUTH, 429/500 -> HTTP, không lộ key`, async () => {
+      for (const [status, code] of [
+        [401, 'AUTH'],
+        [403, 'AUTH'],
+        [429, 'HTTP'],
+        [500, 'HTTP']
+      ] as const) {
+        const recorder = recordingFetch(() => textResponse('error body', status))
+        const failing = createSearchProvider({ provider, baseUrl: null, apiKey: key }, recorder.fetchImpl)
+        const error = await captureError(failing!.search('q'))
+        expect(error.code).toBe(code)
+        expect(error.message).not.toContain(key)
+      }
+    })
+  }
+})

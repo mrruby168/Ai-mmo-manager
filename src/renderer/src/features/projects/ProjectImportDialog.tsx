@@ -38,7 +38,7 @@ export function ProjectImportDialog({
     if (result.data.addedCount > 0) {
       onImported()
     }
-    pushToast(`Đã nhập ${result.data.addedCount} dự án`, result.data.failedCount > 0 ? 'info' : 'success')
+    pushToast(`Đã nhập ${result.data.addedCount} hạng mục`, result.data.failedCount > 0 ? 'info' : 'success')
   }
 
   function handleClose(): void {
@@ -55,7 +55,7 @@ export function ProjectImportDialog({
       open={open}
       wide
       closeDisabled={busy}
-      title="Import dự án từ JSON"
+      title="Import hạng mục từ JSON"
       onClose={handleClose}
       footer={
         <>
@@ -83,7 +83,7 @@ export function ProjectImportDialog({
       ) : null}
 
       <div className="banner banner--info">
-        Dự án hợp lệ sẽ được thêm ngay, dự án lỗi được liệt kê bên dưới kèm lý do. Chấp nhận{' '}
+        Hạng mục hợp lệ sẽ được thêm ngay, hạng mục lỗi được liệt kê bên dưới kèm lý do. Chấp nhận{' '}
         <span className="mono">{`{ "projects": [ … ] }`}</span>, mảng thuần hoặc <span className="mono">{`{ "items": [ … ] }`}</span>.
         Không bắt buộc <span className="mono">schemaVersion</span>.
       </div>
@@ -93,7 +93,7 @@ export function ProjectImportDialog({
           value={json}
           spellCheck={false}
           className="mono"
-          placeholder={'{\n  "projects": [\n    { "category": "airdrop", "name": "Tên dự án", "website": "abc.com" }\n  ]\n}'}
+          placeholder={'{\n  "projects": [\n    { "category": "airdrop", "name": "Tên hạng mục", "website": "abc.com" }\n  ]\n}'}
           onChange={(event) => setJson(event.target.value)}
         />
       </Field>
@@ -106,7 +106,7 @@ export function ProjectImportDialog({
           <table className="table">
             <thead>
               <tr>
-                <th>Tên dự án</th>
+                <th>Tên hạng mục</th>
                 <th>Kết quả</th>
               </tr>
             </thead>

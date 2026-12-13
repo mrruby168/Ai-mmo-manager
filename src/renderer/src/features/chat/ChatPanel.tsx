@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Paperclip } from 'lucide-react'
-import type { AppSettings, ChatChoice, ModelSelection, PendingAction } from '@shared/types'
+import type { AppSettings, ChatChoice } from '@shared/types'
 import { chatRoleLabel, formatChatTime } from '@shared/chatView'
 import type { ChatRole } from '@shared/chatView'
 import {
@@ -8,8 +8,8 @@ import {
   formatAttachmentSize,
   validateChatAttachment
 } from '@shared/chatAttachment'
+import { toPlainChatText } from '@shared/plainChatText'
 import { Button } from '../../common/Button'
-import { ModelPicker } from '../../common/ModelPicker'
 import { useApp } from '../../state/AppContext'
 import { useLock } from '../../state/LockContext'
 import { useToast } from '../../state/ToastContext'
@@ -20,7 +20,6 @@ interface ChatMessage {
   text: string
   at: string
   choices?: ChatChoice[]
-  pendingAction?: PendingAction | null
   /** FIX 4: chip tệp đã gửi kèm tin nhắn này. */
   attachment?: { name: string; size: number }
 }
@@ -31,7 +30,7 @@ interface ChatAttachment {
   size: number
 }
 
-const QUICK_ACTIONS = ['Thêm dự án', 'Sửa dự án', 'Xóa dự án'] as const
+const QUICK_ACTIONS = ['Check doanh thu hôm nay', 'Tra cứu'] as const
 
 interface ChatIconProps {
   size?: number
@@ -88,17 +87,6 @@ function PaperclipIcon({ size = 16 }: ChatIconProps): React.JSX.Element {
   )
 }
 
-function TrashIcon({ size = 16 }: ChatIconProps): React.JSX.Element {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-      <path d="M4 7h16" />
-      <path d="M9 7V5h6v2" />
-      <path d="M6.5 7l1 13h9l1-13" />
-      <path d="M10 11v5M14 11v5" />
-    </svg>
-  )
-}
-
 function SendIcon({ size = 18 }: ChatIconProps): React.JSX.Element {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
@@ -115,39 +103,18 @@ function StopIcon({ size = 20 }: ChatIconProps): React.JSX.Element {
   )
 }
 
-function WarningIcon({ size = 18 }: ChatIconProps): React.JSX.Element {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-      <path d="M12 3.5L21 20H3l9-16.5z" />
-      <path d="M12 9.5v5" />
-      <path d="M12 17.2v.3" />
-    </svg>
-  )
-}
-
-interface ChatPanelProps {
-  /**
-   * Ẩn toàn bộ giao diện chat (panel + nút nổi) bằng CSS mà không gỡ component
-   * khỏi cây React, để lịch sử hội thoại và lượt đang gửi không bị mất.
-   */
-  hidden?: boolean
-}
-
-export function ChatPanel({ hidden = false }: ChatPanelProps = {}): React.JSX.Element {
-  const { refreshData, isAiEnabled } = useApp()
+export function ChatPanel(): React.JSX.Element {
+  const { route } = useApp()
   const { isBusy } = useLock()
   const { pushToast } = useToast()
   const nextId = useRef(1)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
   const dragDepth = useRef(0)
-
-  const AI_DISABLED_MESSAGE = 'Vui lòng bật AI Mode trong Settings để sử dụng Chat Box.'
 
   const [open, setOpen] = useState(false)
   const [settings, setSettings] = useState<AppSettings | null>(null)
-  const [providerId, setProviderId] = useState('')
-  const [modelId, setModelId] = useState('')
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [input, setInput] = useState('')
   const [attachment, setAttachment] = useState<ChatAttachment | null>(null)
@@ -155,32 +122,17 @@ export function ChatPanel({ hidden = false }: ChatPanelProps = {}): React.JSX.El
   const [quickHint, setQuickHint] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [confirmingActionId, setConfirmingActionId] = useState<string | null>(null)
+  const [researchOpen, setResearchOpen] = useState(false)
+  const [researchProblem, setResearchProblem] = useState('')
+  const [researchMode, setResearchMode] = useState<'default' | 'custom'>('default')
+  const [researchCustom, setResearchCustom] = useState('')
 
   useEffect(() => {
     void window.api.settings.get().then((result) => {
       if (!result.ok) {
         return
       }
-      const data = result.data
-      setSettings(data)
-      const selection = data.ai.lastSelection
-      const providerExists = selection && data.ai.providers.some((provider) => provider.id === selection.providerId)
-      const modelExists =
-        providerExists &&
-        data.ai.providers
-          .find((provider) => provider.id === selection!.providerId)
-          ?.models.some((model) => model.id === selection!.modelId)
-      const provider = providerExists
-        ? data.ai.providers.find((entry) => entry.id === selection!.providerId)!
-        : data.ai.providers[0]
-      const model = provider
-        ? modelExists
-          ? provider.models.find((entry) => entry.id === selection!.modelId)!
-          : provider.models[0]
-        : null
-      setProviderId(provider?.id ?? '')
-      setModelId(model?.id ?? '')
+      setSettings(result.data)
     })
   }, [])
 
@@ -188,33 +140,19 @@ export function ChatPanel({ hidden = false }: ChatPanelProps = {}): React.JSX.El
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, open])
 
-  useEffect(() => {
-    if (!isAiEnabled) {
-      setOpen(false)
-    }
-  }, [isAiEnabled])
-
   const providers = settings?.ai.providers ?? []
-  const currentProvider = providers.find((provider) => provider.id === providerId) ?? null
-  const models = currentProvider?.models ?? []
-  const currentModel = models.find((model) => model.id === modelId) ?? null
+  const a1 = settings?.ai.taskModels.chat[0] ?? null
+  const a1Provider = a1 ? providers.find((provider) => provider.id === a1.providerId) : undefined
+  const a1Model = a1Provider?.models.find((model) => model.id === a1?.modelId)
+  const a1Label = a1 && a1Provider && a1Model ? `${a1Provider.name} · ${a1Model.label}` : null
+  const hasAi = Boolean(a1Label)
   const chatBusy = isBusy('chat')
-  const canChat = isAiEnabled && Boolean(currentProvider && currentModel) && !chatBusy && !sending
-
-  const selection: ModelSelection | null =
-    providerId && modelId ? { providerId, modelId } : null
+  const canChat = hasAi && !chatBusy && !sending
 
   function id(): number {
     const value = nextId.current
     nextId.current += 1
     return value
-  }
-
-  async function persistSelection(nextProviderId: string, nextModelId: string): Promise<void> {
-    const result = await window.api.settings.setLastSelection({ providerId: nextProviderId, modelId: nextModelId })
-    if (result.ok) {
-      setSettings(result.data)
-    }
   }
 
   function appendMessage(message: Omit<ChatMessage, 'id' | 'at'>): void {
@@ -227,6 +165,10 @@ export function ChatPanel({ hidden = false }: ChatPanelProps = {}): React.JSX.El
     setError(null)
     setAttachment(null)
     setQuickHint(null)
+    setResearchOpen(false)
+    setResearchProblem('')
+    setResearchCustom('')
+    setResearchMode('default')
     pushToast('Đã bắt đầu cuộc trò chuyện mới', 'success')
   }
 
@@ -280,16 +222,10 @@ export function ChatPanel({ hidden = false }: ChatPanelProps = {}): React.JSX.El
     }
   }
 
-  async function handleSend(): Promise<void> {
-    const trimmed = input.trim()
-    if (!isAiEnabled) {
-      pushToast(AI_DISABLED_MESSAGE, 'info')
+  async function sendText(trimmed: string, sent: ChatAttachment | null): Promise<void> {
+    if (!canChat || (trimmed.length === 0 && !sent)) {
       return
     }
-    if (!canChat || (trimmed.length === 0 && !attachment)) {
-      return
-    }
-    const sent = attachment
     appendMessage({
       role: 'user',
       text: trimmed,
@@ -302,9 +238,8 @@ export function ChatPanel({ hidden = false }: ChatPanelProps = {}): React.JSX.El
     setSending(true)
     const result = await window.api.chat.send({
       text: trimmed,
-      providerId,
-      modelId,
-      attachment: sent ? { name: sent.name, text: sent.text } : undefined
+      attachment: sent ? { name: sent.name, text: sent.text } : undefined,
+      context: { tab: route.tab, projectId: route.projectId }
     })
     setSending(false)
     if (!result.ok) {
@@ -314,9 +249,12 @@ export function ChatPanel({ hidden = false }: ChatPanelProps = {}): React.JSX.El
     appendMessage({
       role: 'assistant',
       text: result.data.message,
-      choices: result.data.choices,
-      pendingAction: result.data.pendingAction
+      choices: result.data.choices
     })
+  }
+
+  async function handleSend(): Promise<void> {
+    await sendText(input.trim(), attachment)
   }
 
   async function handleStop(): Promise<void> {
@@ -327,7 +265,7 @@ export function ChatPanel({ hidden = false }: ChatPanelProps = {}): React.JSX.El
     }
     appendMessage({
       role: 'system',
-      text: result.data.canceled ? 'Đã yêu cầu dừng AI. Khoá sẽ được giải phóng ngay khi lượt này kết thúc.' : 'Không có tác vụ AI nào đang chạy.'
+      text: result.data.canceled ? 'Đã yêu cầu dừng AI.' : 'Không có tác vụ AI nào đang chạy.'
     })
   }
 
@@ -347,63 +285,49 @@ export function ChatPanel({ hidden = false }: ChatPanelProps = {}): React.JSX.El
     appendMessage({
       role: 'assistant',
       text: result.data.message,
-      choices: result.data.choices,
-      pendingAction: result.data.pendingAction
+      choices: result.data.choices
     })
   }
 
-  async function handleConfirm(actionId: string): Promise<void> {
-    setConfirmingActionId(actionId)
-    const result = await window.api.chat.confirm(actionId)
-    setConfirmingActionId(null)
-    if (!result.ok) {
-      appendMessage({ role: 'system', text: result.error.message })
-      return
-    }
-    appendMessage({ role: 'system', text: result.data.message })
-    refreshData()
-  }
-
-  async function handleCancelAction(actionId: string): Promise<void> {
-    const result = await window.api.chat.cancelAction(actionId)
-    if (!result.ok) {
-      appendMessage({ role: 'system', text: result.error.message })
-      return
-    }
-    appendMessage({ role: 'system', text: 'Đã hủy hành động, không có gì thay đổi.' })
-  }
-
   function handleQuick(action: (typeof QUICK_ACTIONS)[number]): void {
-    if (action === 'Thêm dự án') {
-      setInput('Thêm dự án: ')
-      setQuickHint('Dán JSON vào ô hoặc bấm đính kèm để tải tệp .json lên — app sẽ hiện thẻ xác nhận trước khi thêm.')
-    } else if (action === 'Sửa dự án') {
-      setInput('Tôi muốn sửa dự án: ')
-      setQuickHint(null)
-    } else {
-      setInput('Tôi muốn xóa dự án: ')
-      setQuickHint(null)
+    if (action === 'Check doanh thu hôm nay') {
+      void sendText('Check doanh thu hôm nay', null)
+      return
     }
+    setResearchOpen(true)
+  }
+
+  async function handleResearchSubmit(): Promise<void> {
+    const problem = researchProblem.trim()
+    if (!problem) {
+      pushToast('Hãy nhập vấn đề tra cứu', 'error')
+      return
+    }
+    if (researchMode === 'custom' && !researchCustom.trim()) {
+      pushToast('Hãy nhập yêu cầu báo cáo khác', 'error')
+      return
+    }
+    const requirement = researchMode === 'default' ? 'Mặc định' : researchCustom.trim()
+    setResearchOpen(false)
+    await sendText(`Tra cứu: ${problem}\nYêu cầu báo cáo: ${requirement}`, null)
   }
 
   const hasAttachment = attachment !== null
   const sendDisabled = sending || (input.trim().length === 0 && !hasAttachment) || !canChat
-  const sendBlockedReason = !isAiEnabled
-    ? AI_DISABLED_MESSAGE
-    : !currentProvider || !currentModel
-      ? 'Chưa cấu hình Provider/Model trong Settings.'
-      : chatBusy
-        ? 'AI đang thực thi…'
-        : sending
-          ? 'Đang gửi…'
-          : input.trim().length === 0 && !hasAttachment
-            ? 'Nhập nội dung hoặc đính kèm tệp để gửi.'
-            : null
+  const sendBlockedReason = !hasAi
+    ? 'Chưa chọn AI chính trong Settings → Model Configuration.'
+    : chatBusy
+      ? 'AI đang thực thi…'
+      : sending
+        ? 'Đang gửi…'
+        : input.trim().length === 0 && !hasAttachment
+          ? 'Nhập nội dung hoặc đính kèm tệp để gửi.'
+          : null
 
   return (
-    <div className="chat-host" style={{ display: hidden ? 'none' : 'contents' }} data-lock-allow="true">
+    <div className="chat-host">
       <>
-        {open && isAiEnabled ? (
+        {open ? (
         <div className="chat-panel" role="dialog" aria-modal="false" aria-label="AI Chat Box">
           <div className="chat-panel__header">
             <span className="chat-panel__badge" aria-hidden="true">
@@ -426,29 +350,21 @@ export function ChatPanel({ hidden = false }: ChatPanelProps = {}): React.JSX.El
             </button>
           </div>
 
-          <div className="chat-selectors" role="group" aria-label="Chọn Provider và Model">
-            <ModelPicker
-              className="chat-model-picker"
-              label="AI Chat"
-              providers={providers}
-              value={selection}
-              disabled={sending}
-              onChange={(next) => {
-                setProviderId(next.providerId)
-                setModelId(next.modelId)
-                void persistSelection(next.providerId, next.modelId)
-              }}
-            />
+          <div className="chat-selectors" role="group" aria-label="AI chính">
+            {a1Label ? (
+              <span className="muted">AI chính: {a1Label}</span>
+            ) : (
+              <span className="muted">Chưa chọn AI chính — chọn trong Settings → Model Configuration</span>
+            )}
           </div>
 
           <div className="chat-quick-actions">
             {QUICK_ACTIONS.map((action) => {
-              const icon =
-                action === 'Thêm dự án' ? <PlusIcon /> : action === 'Sửa dự án' ? <PencilIcon /> : <TrashIcon />
+              const icon = action === 'Check doanh thu hôm nay' ? <SparkleIcon /> : <PencilIcon />
               return (
                 <Button
                   key={action}
-                  className={`chat-quick${action === 'Xóa dự án' ? ' chat-quick--danger' : ''}`}
+                  className="chat-quick"
                   variant="secondary"
                   disabled={!canChat}
                   onClick={() => handleQuick(action)}
@@ -462,6 +378,70 @@ export function ChatPanel({ hidden = false }: ChatPanelProps = {}): React.JSX.El
             })}
           </div>
 
+          {researchOpen ? (
+            <form
+              className="chat-research-form"
+              onSubmit={(event) => {
+                event.preventDefault()
+                void handleResearchSubmit()
+              }}
+            >
+              <label className="chat-research-form__field">
+                <span>Vấn đề tra cứu:</span>
+                <input
+                  className="field__control"
+                  value={researchProblem}
+                  maxLength={300}
+                  placeholder="Ví dụ: JumpTask có uy tín không?"
+                  aria-label="Vấn đề tra cứu"
+                  onChange={(event) => setResearchProblem(event.target.value)}
+                />
+              </label>
+              <fieldset className="chat-research-form__radios">
+                <legend>Yêu cầu báo cáo:</legend>
+                <label>
+                  <input
+                    type="radio"
+                    name="research-mode"
+                    checked={researchMode === 'default'}
+                    onChange={() => setResearchMode('default')}
+                  />{' '}
+                  Mặc định
+                </label>
+                <label>
+                  <input
+                    type="radio"
+                    name="research-mode"
+                    checked={researchMode === 'custom'}
+                    onChange={() => setResearchMode('custom')}
+                  />{' '}
+                  Khác
+                </label>
+              </fieldset>
+              {researchMode === 'custom' ? (
+                <label className="chat-research-form__field">
+                  <span>Yêu cầu báo cáo khác:</span>
+                  <input
+                    className="field__control"
+                    value={researchCustom}
+                    maxLength={500}
+                    placeholder="Mô tả định dạng báo cáo bạn muốn…"
+                    aria-label="Yêu cầu báo cáo khác"
+                    onChange={(event) => setResearchCustom(event.target.value)}
+                  />
+                </label>
+              ) : null}
+              <div className="row chat-research-form__actions">
+                <Button type="submit" variant="primary" size="sm" disabled={!canChat}>
+                  Gửi tra cứu
+                </Button>
+                <Button variant="ghost" size="sm" onClick={() => setResearchOpen(false)}>
+                  Huỷ
+                </Button>
+              </div>
+            </form>
+          ) : null}
+
           <div className="chat-messages" aria-live="polite">
             {messages.length === 0 ? (
               <div className="chat-empty">
@@ -469,7 +449,7 @@ export function ChatPanel({ hidden = false }: ChatPanelProps = {}): React.JSX.El
                   <SparkleIcon size={40} />
                 </span>
                 <p className="chat-empty__title">Mình giúp gì cho dự án của bạn?</p>
-                <p className="chat-empty__hint">Mọi thay đổi dữ liệu đều cần bạn bấm OK trước khi thực hiện.</p>
+                <p className="chat-empty__hint">Chat chỉ đọc dữ liệu và tra cứu — việc sửa dữ liệu làm trực tiếp trên giao diện.</p>
               </div>
             ) : null}
             {messages.map((message) =>
@@ -499,7 +479,9 @@ export function ChatPanel({ hidden = false }: ChatPanelProps = {}): React.JSX.El
                       </span>
                     ) : null}
                     {message.text.length > 0 ? (
-                      <div className={`chat-bubble chat-bubble--${message.role}`}>{message.text}</div>
+                      <div className={`chat-bubble chat-bubble--${message.role}`}>
+                        {message.role === 'assistant' ? toPlainChatText(message.text) : message.text}
+                      </div>
                     ) : null}
                     {message.choices && message.choices.length > 0 ? (
                       <div className="chat-choices">
@@ -515,14 +497,6 @@ export function ChatPanel({ hidden = false }: ChatPanelProps = {}): React.JSX.El
                           </Button>
                         ))}
                       </div>
-                    ) : null}
-                    {message.pendingAction ? (
-                      <PendingActionCard
-                        action={message.pendingAction}
-                        busy={confirmingActionId === message.pendingAction.id}
-                        onConfirm={() => void handleConfirm(message.pendingAction!.id)}
-                        onCancel={() => void handleCancelAction(message.pendingAction!.id)}
-                      />
                     ) : null}
                   </div>
                 </div>
@@ -568,15 +542,16 @@ export function ChatPanel({ hidden = false }: ChatPanelProps = {}): React.JSX.El
                   </div>
                 ) : null}
                 <textarea
+                  ref={inputRef}
                   className="chat-composer__input"
                   value={input}
                   onChange={(event) => setInput(event.target.value)}
                   placeholder={
-                    currentModel
+                    hasAi
                       ? attachment
                         ? 'Thêm lời nhắn cho tệp (không bắt buộc)…'
                         : 'Nhập tin nhắn…'
-                      : 'Chưa có Model, vào Settings để cấu hình'
+                      : 'Chưa chọn AI chính, vào Settings → Model Configuration'
                   }
                   rows={1}
                   aria-label="Nội dung tin nhắn"
@@ -642,71 +617,16 @@ export function ChatPanel({ hidden = false }: ChatPanelProps = {}): React.JSX.El
       ) : null}
       <button
         type="button"
-        className={`chat-fab${chatBusy ? ' chat-fab--busy' : ''}${isAiEnabled ? '' : ' chat-fab--disabled'}`}
-        onClick={() => {
-          if (!isAiEnabled) {
-            pushToast(AI_DISABLED_MESSAGE, 'info')
-            return
-          }
-          setOpen((current) => !current)
-        }}
+        className={`chat-fab${chatBusy ? ' chat-fab--busy' : ''}`}
+        onClick={() => setOpen((current) => !current)}
         aria-label={open ? 'Đóng AI Chat' : 'Mở AI Chat'}
         aria-expanded={open}
-        title={isAiEnabled ? (open ? 'Đóng AI Chat' : 'Mở AI Chat') : AI_DISABLED_MESSAGE}
+        title={open ? 'Đóng AI Chat' : 'Mở AI Chat'}
       >
-        {open && isAiEnabled ? <CloseIcon size={26} /> : <SparkleIcon size={26} />}
+        {open ? <CloseIcon size={26} /> : <SparkleIcon size={26} />}
       </button>
       </>
     </div>
   )
 }
 
-function PendingActionCard({
-  action,
-  busy,
-  onConfirm,
-  onCancel
-}: {
-  action: PendingAction
-  busy: boolean
-  onConfirm: () => void
-  onCancel: () => void
-}): React.JSX.Element {
-  return (
-    <div className="pending-action" role="group" aria-label="Xác nhận hành động">
-      <div className="pending-action__heading">
-        <span className="pending-action__icon" aria-hidden="true">
-          <WarningIcon />
-        </span>
-        <span className="pending-action__label">PendingAction</span>
-      </div>
-      <div className="pending-action__title">{action.summary}</div>
-      <div className="pending-action__details">
-        {action.details.map((detail, index) => (
-          <span key={index}>{detail}</span>
-        ))}
-      </div>
-      {action.before ? (
-        <div>
-          <div className="muted" style={{ fontSize: '0.75rem', marginBottom: '0.25rem' }}>Trước</div>
-          <pre className="pending-action__block">{action.before}</pre>
-        </div>
-      ) : null}
-      {action.after ? (
-        <div>
-          <div className="muted" style={{ fontSize: '0.75rem', marginBottom: '0.25rem' }}>Sau</div>
-          <pre className="pending-action__block">{action.after}</pre>
-        </div>
-      ) : null}
-      <div className="pending-action__buttons">
-        <Button size="sm" variant="primary" loading={busy} onClick={onConfirm}>
-          OK
-        </Button>
-        <Button size="sm" variant="secondary" disabled={busy} onClick={onCancel}>
-          Cancel
-        </Button>
-      </div>
-      <span className="muted" style={{ fontSize: '0.75rem' }}>Mọi thay đổi cần OK của bạn · Hết hạn sau 30 phút</span>
-    </div>
-  )
-}

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { CostType, ProjectCategory, ProjectStatus } from '@shared/constants'
 import { normalizeNameKey } from '@shared/normalize'
+import { CATEGORY_LABEL, categoryTab } from '@shared/tabs'
 import type { Project } from '@shared/types'
 import { Button } from '../../common/Button'
 import { Field, Select, TextInput, Textarea } from '../../common/Field'
@@ -14,6 +15,8 @@ interface FormState {
   category: ProjectCategory
   name: string
   website: string
+  platformInfo: string
+  notes: string
   x: string
   discord: string
   telegram: string
@@ -32,6 +35,8 @@ function emptyForm(category: ProjectCategory): FormState {
     category,
     name: '',
     website: '',
+    platformInfo: '',
+    notes: '',
     x: '',
     discord: '',
     telegram: '',
@@ -51,6 +56,8 @@ function fromProject(project: Project): FormState {
     category: project.category,
     name: project.name,
     website: project.website ?? '',
+    platformInfo: project.platformInfo,
+    notes: project.notes,
     x: project.socials.x ?? '',
     discord: project.socials.discord ?? '',
     telegram: project.socials.telegram ?? '',
@@ -75,6 +82,8 @@ function buildPayload(form: FormState): Record<string, unknown> {
     category: form.category,
     name: form.name.trim(),
     website: form.website.trim() || null,
+    platformInfo: form.platformInfo.trim(),
+    notes: form.notes.trim(),
     socials: {
       x: form.x.trim() || undefined,
       discord: form.discord.trim() || undefined,
@@ -106,7 +115,7 @@ export function ProjectFormDialog({
   onClose: () => void
   onSaved: (project: Project) => void
 }): React.JSX.Element {
-  const { beginUserEditing, endUserEditing, isAiBusy } = useLock()
+  const { beginUserEditing, endUserEditing, isTabLocked } = useLock()
   const { pushToast } = useToast()
   const [form, setForm] = useState<FormState>(() => emptyForm(defaultCategory))
   const [otherProjects, setOtherProjects] = useState<Project[]>([])
@@ -164,11 +173,11 @@ export function ProjectFormDialog({
 
   async function handleSave(): Promise<void> {
     if (!form.name.trim()) {
-      setError('Tên dự án không được rỗng')
+      setError('Tên hạng mục không được rỗng')
       return
     }
-    if (form.costType === 'paid' && (!form.costAmountUsd || Number(form.costAmountUsd) < 0)) {
-      setError('Dự án có phí phải nhập số tiền USD hợp lệ')
+    if (mode === 'create' && form.costType === 'paid' && (!form.costAmountUsd || Number(form.costAmountUsd) < 0)) {
+      setError('Hạng mục có phí phải nhập số tiền USD hợp lệ')
       return
     }
     if (form.startDate && form.endDate && form.startDate > form.endDate) {
@@ -190,7 +199,7 @@ export function ProjectFormDialog({
       return
     }
 
-    pushToast(mode === 'edit' ? 'Đã lưu dự án' : 'Đã thêm dự án', 'success')
+    pushToast(mode === 'edit' ? 'Đã lưu hạng mục' : 'Đã thêm hạng mục', 'success')
     onSaved(result.data)
     onClose()
   }
@@ -200,15 +209,20 @@ export function ProjectFormDialog({
       open={open}
       wide
       closeDisabled={saving}
-      title={mode === 'edit' ? 'Sửa dự án' : 'Thêm dự án'}
+      title={mode === 'edit' ? 'Sửa hạng mục' : 'Thêm hạng mục'}
       onClose={onClose}
       footer={
         <>
           <Button variant="ghost" onClick={onClose} disabled={saving}>
             Hủy
           </Button>
-          <Button variant="primary" onClick={() => void handleSave()} loading={saving} disabled={isAiBusy}>
-            {mode === 'edit' ? 'Lưu thay đổi' : 'Thêm dự án'}
+          <Button
+            variant="primary"
+            onClick={() => void handleSave()}
+            loading={saving}
+            disabled={isTabLocked(categoryTab(form.category))}
+          >
+            {mode === 'edit' ? 'Lưu thay đổi' : 'Thêm hạng mục'}
           </Button>
         </>
       }
@@ -220,68 +234,87 @@ export function ProjectFormDialog({
       ) : null}
 
       <div className="form-grid">
-        <Field label="Loại dự án">
+        <Field label="Loại hạng mục">
           <Select value={form.category} onChange={(event) => update('category', event.target.value as ProjectCategory)}>
-            <option value="event_mmo">Event MMO</option>
-            <option value="airdrop">Airdrop</option>
+            <option value="event_mmo">{CATEGORY_LABEL.event_mmo}</option>
+            <option value="airdrop">{CATEGORY_LABEL.airdrop}</option>
+            <option value="ai_work">{CATEGORY_LABEL.ai_work}</option>
           </Select>
         </Field>
-        <Field label="Tên dự án" error={duplicateName ? `Trùng tên với dự án đã có: ${duplicateName.name}` : null}>
+        <Field label="Tên hạng mục" error={duplicateName ? `Trùng tên với hạng mục đã có: ${duplicateName.name}` : null}>
           <TextInput value={form.name} maxLength={200} onChange={(event) => update('name', event.target.value)} />
         </Field>
         <Field label="Website" hint="Có thể nhập abc.com, app tự thêm https://" className="form-grid__full">
           <TextInput value={form.website} onChange={(event) => update('website', event.target.value)} />
         </Field>
-        <Field label="X (Twitter)">
-          <TextInput value={form.x} onChange={(event) => update('x', event.target.value)} />
-        </Field>
-        <Field label="Discord">
-          <TextInput value={form.discord} onChange={(event) => update('discord', event.target.value)} />
-        </Field>
-        <Field label="Telegram">
-          <TextInput value={form.telegram} onChange={(event) => update('telegram', event.target.value)} />
-        </Field>
-        <Field label="Mạng xã hội khác" hint="Mỗi dòng một link, có thể nhập link trần như abc.com">
-          <Textarea value={form.other} onChange={(event) => update('other', event.target.value)} />
-        </Field>
-        <Field label="Nội dung nhiệm vụ" className="form-grid__full">
-          <Textarea value={form.taskSummary} onChange={(event) => update('taskSummary', event.target.value)} />
-        </Field>
-        <Field label="Cách tham gia" className="form-grid__full">
-          <Textarea value={form.howToJoin} onChange={(event) => update('howToJoin', event.target.value)} />
-        </Field>
-        <Field label="Ngày bắt đầu">
-          <TextInput type="date" value={form.startDate} onChange={(event) => update('startDate', event.target.value)} />
-        </Field>
-        <Field label="Ngày kết thúc">
-          <TextInput type="date" value={form.endDate} onChange={(event) => update('endDate', event.target.value)} />
-        </Field>
-        <Field label="Chi phí">
-          <Select value={form.costType} onChange={(event) => update('costType', event.target.value as CostType)}>
-            <option value="unverified">Chưa xác minh</option>
-            <option value="free">FREE</option>
-            <option value="paid">Có phí</option>
-          </Select>
-        </Field>
-        {form.costType === 'paid' ? (
-          <Field label="Số tiền (USD)">
-            <TextInput
-              type="number"
-              min="0"
-              step="0.01"
-              value={form.costAmountUsd}
-              onChange={(event) => update('costAmountUsd', event.target.value)}
-            />
-          </Field>
+        {mode === 'create' ? (
+          <>
+            <Field label="Thông tin nền tảng" className="form-grid__full">
+              <Textarea value={form.platformInfo} onChange={(event) => update('platformInfo', event.target.value)} />
+            </Field>
+            <Field label="Ghi chú" className="form-grid__full">
+              <Textarea value={form.notes} onChange={(event) => update('notes', event.target.value)} />
+            </Field>
+          </>
         ) : null}
-        <Field label="Trạng thái">
-          <Select value={form.status} onChange={(event) => update('status', event.target.value as ProjectStatus)}>
-            <option value="not_joined">Chưa tham gia</option>
-            <option value="in_progress">Đang thực hiện</option>
-            <option value="completed">Hoàn thành</option>
-          </Select>
-        </Field>
       </div>
+
+      {mode === 'create' ? (
+      <details className="form-advanced">
+        <summary>Nâng cao</summary>
+        <div className="form-grid">
+          <Field label="X (Twitter)">
+            <TextInput value={form.x} onChange={(event) => update('x', event.target.value)} />
+          </Field>
+          <Field label="Discord">
+            <TextInput value={form.discord} onChange={(event) => update('discord', event.target.value)} />
+          </Field>
+          <Field label="Telegram">
+            <TextInput value={form.telegram} onChange={(event) => update('telegram', event.target.value)} />
+          </Field>
+          <Field label="Mạng xã hội khác" hint="Mỗi dòng một link, có thể nhập link trần như abc.com">
+            <Textarea value={form.other} onChange={(event) => update('other', event.target.value)} />
+          </Field>
+          <Field label="Nội dung nhiệm vụ" className="form-grid__full">
+            <Textarea value={form.taskSummary} onChange={(event) => update('taskSummary', event.target.value)} />
+          </Field>
+          <Field label="Cách tham gia" className="form-grid__full">
+            <Textarea value={form.howToJoin} onChange={(event) => update('howToJoin', event.target.value)} />
+          </Field>
+          <Field label="Ngày bắt đầu">
+            <TextInput type="date" value={form.startDate} onChange={(event) => update('startDate', event.target.value)} />
+          </Field>
+          <Field label="Ngày kết thúc">
+            <TextInput type="date" value={form.endDate} onChange={(event) => update('endDate', event.target.value)} />
+          </Field>
+          <Field label="Chi phí">
+            <Select value={form.costType} onChange={(event) => update('costType', event.target.value as CostType)}>
+              <option value="unverified">Chưa xác minh</option>
+              <option value="free">FREE</option>
+              <option value="paid">Có phí</option>
+            </Select>
+          </Field>
+          {form.costType === 'paid' ? (
+            <Field label="Số tiền (USD)">
+              <TextInput
+                type="number"
+                min="0"
+                step="0.01"
+                value={form.costAmountUsd}
+                onChange={(event) => update('costAmountUsd', event.target.value)}
+              />
+            </Field>
+          ) : null}
+          <Field label="Trạng thái">
+            <Select value={form.status} onChange={(event) => update('status', event.target.value as ProjectStatus)}>
+              <option value="not_joined">Chưa tham gia</option>
+              <option value="in_progress">Đang thực hiện</option>
+              <option value="completed">Hoàn thành</option>
+            </Select>
+          </Field>
+        </div>
+      </details>
+      ) : null}
     </Modal>
   )
 }

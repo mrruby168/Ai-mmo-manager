@@ -28,6 +28,8 @@ import {
   updateProjectById,
   updateProjectWithChanges
 } from '../src/main/services/projectService'
+import { getProjectWeekDetail, saveProjectDays } from '../src/main/services/revenueWeekService'
+import { addDays, weekStartOf } from '../src/shared/week'
 
 openDatabase(':memory:')
 
@@ -225,6 +227,8 @@ describe('projectService chat update (partial changes)', () => {
         'howToJoin',
         'name',
         'notes',
+        'platformInfo',
+        'revenueUsd',
         'socials',
         'sources',
         'startDate',
@@ -359,5 +363,104 @@ describe('projectService import', () => {
 
     expect(() => importProjects({ projects })).toThrow(/Tối đa 5000 dự án/)
     expect(listProjects()).toHaveLength(0)
+  })
+})
+
+// Đợt D nhóm 1: đường ghi legacy `revenueUsd` qua projectService phải an toàn.
+// Describe này đặt cuối file: test tuần-đã-chốt chèn bản ghi vào DB dùng chung.
+describe('projectService legacy revenueUsd write (đợt D)', () => {
+  const monday = weekStartOf(new Date())
+
+  function seedCurrentWeek(id: string, entries: Array<{ offset: number; amountUsd: number; note?: string }>): void {
+    saveProjectDays(
+      id,
+      monday,
+      entries.map((entry) => ({
+        day: addDays(monday, entry.offset),
+        amountUsd: entry.amountUsd,
+        note: entry.note ?? ''
+      }))
+    )
+  }
+
+  function mondayEntry(id: string): { amountUsd: number; note: string } {
+    const day = getProjectWeekDetail(id, monday).days[0]
+    return { amountUsd: day.amountUsd, note: day.note }
+  }
+
+  it('gửi lại đúng tổng hiện tại thì không ghi ngày (giữ nguyên Thứ Hai và ghi chú)', () => {
+    const project = createProject(baseInput())
+    seedCurrentWeek(project.id, [
+      { offset: 0, amountUsd: 10, note: 'giữ nguyên' },
+      { offset: 1, amountUsd: 5 }
+    ])
+    const stored = getProject(project.id)
+    expect(stored?.revenueUsd).toBe(15)
+
+    const updated = updateProjectById(
+      project.id,
+      { ...projectToInput(stored!), notes: 'ghi chú mới' },
+      stored!.rowVersion
+    )
+
+    expect(updated.notes).toBe('ghi chú mới')
+    expect(mondayEntry(project.id)).toEqual({ amountUsd: 10, note: 'giữ nguyên' })
+    expect(getProject(project.id)?.revenueUsd).toBe(15)
+  })
+
+  it('tổng mới khác: Thứ Hai gánh phần chênh lệch so với 6 ngày còn lại', () => {
+    const project = createProject(baseInput())
+    seedCurrentWeek(project.id, [
+      { offset: 0, amountUsd: 10 },
+      { offset: 1, amountUsd: 5 }
+    ])
+    const stored = getProject(project.id)
+
+    const updated = updateProjectById(
+      project.id,
+      { ...projectToInput(stored!), revenueUsd: 20 },
+      stored!.rowVersion
+    )
+
+    expect(updated.revenueUsd).toBe(20)
+    expect(mondayEntry(project.id).amountUsd).toBe(15)
+  })
+
+  it('tổng mới nhỏ hơn tổng 6 ngày còn lại: Thứ Hai về 0, không lỗi', () => {
+    const project = createProject(baseInput())
+    seedCurrentWeek(project.id, [
+      { offset: 0, amountUsd: 10 },
+      { offset: 1, amountUsd: 5 },
+      { offset: 2, amountUsd: 3 }
+    ])
+    const stored = getProject(project.id)
+
+    const updated = updateProjectById(
+      project.id,
+      { ...projectToInput(stored!), revenueUsd: 3 },
+      stored!.rowVersion
+    )
+
+    expect(mondayEntry(project.id).amountUsd).toBe(0)
+    expect(updated.revenueUsd).toBe(8)
+  })
+
+  it('tuần hiện tại đã chốt: bỏ qua ghi doanh thu lặng, vẫn lưu trường khác', () => {
+    const project = createProject(baseInput())
+    seedCurrentWeek(project.id, [{ offset: 0, amountUsd: 10 }])
+    getDatabase()
+      .prepare('INSERT INTO revenue_weeks (week_start, week_end, total_usd, closed_at) VALUES (?, ?, ?, ?)')
+      .run(monday, addDays(monday, 6), 10, '2026-01-01T00:00:00.000Z')
+    const stored = getProject(project.id)
+
+    const updated = updateProjectById(
+      project.id,
+      { ...projectToInput(stored!), revenueUsd: 99, notes: 'vẫn lưu ghi chú' },
+      stored!.rowVersion
+    )
+
+    expect(updated.notes).toBe('vẫn lưu ghi chú')
+    expect(mondayEntry(project.id).amountUsd).toBe(10)
+    expect(updated.revenueUsd).toBe(10)
   })
 })

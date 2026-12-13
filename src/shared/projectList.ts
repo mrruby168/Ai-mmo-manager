@@ -34,6 +34,10 @@ export interface ProjectListItem {
   status: ProjectStatus
   verification: VerificationState
   logoPath: string | null
+  website: string | null
+  /** Tiêu đề bước mới nhất của hạng mục, null khi chưa có bước nào. */
+  latestStep: string | null
+  revenueUsd: number
   rowVersion: number
 }
 

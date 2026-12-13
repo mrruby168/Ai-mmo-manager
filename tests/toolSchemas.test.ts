@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { COST_TYPES, PROJECT_CATEGORIES, PROJECT_STATUSES, VERIFICATION_STATES } from '../src/shared/constants'
-import { getChatTools, getNewsTools, getScanTools } from '../src/main/ai/tools'
+import { PROJECT_CATEGORIES } from '../src/shared/constants'
+import { createWebSearchTool, getChatTools } from '../src/main/ai/tools'
 import type { AgentTool } from '../src/main/ai/agentRunner'
 import { toGoogleTools } from '../src/main/ai/providers/google'
 
@@ -30,7 +30,7 @@ function collectSchemaIssues(schema: unknown, path: string, issues: string[]): v
   }
 }
 
-const allTools: AgentTool[] = [...getChatTools(), ...getScanTools(), ...getNewsTools()]
+const allTools: AgentTool[] = [...getChatTools()]
 
 function findTool(name: string): AgentTool {
   const tool = allTools.find((entry) => entry.name === name)
@@ -41,21 +41,18 @@ function findTool(name: string): AgentTool {
 }
 
 describe('tool JSON schemas', () => {
-  it('registers at least the chat, scan and news tools', () => {
+  it('registers at least the chat tools', () => {
     const names = allTools.map((tool) => tool.name)
     expect(names).toEqual(
       expect.arrayContaining([
         'list_projects',
         'get_project',
         'web_fetch',
-        'propose_add_projects',
-        'propose_update_project',
-        'propose_delete_projects',
-        'ask_user_choice',
-        'submit_scan_result',
-        'submit_news'
+        'get_today_revenue_report',
+        'ask_user_choice'
       ])
     )
+    expect(names.some((name) => name.startsWith('propose_'))).toBe(false)
   })
 
   it.each(allTools.map((tool) => [tool.name, tool] as const))(
@@ -67,88 +64,42 @@ describe('tool JSON schemas', () => {
     }
   )
 
-  it('describes project items with the same enums as the shared constants', () => {
-    const add = findTool('propose_add_projects').parameters as Record<string, unknown>
-    const projects = (add.properties as Record<string, unknown>).projects as Record<string, unknown>
-    const item = projects.items as Record<string, unknown>
-    const properties = item.properties as Record<string, Record<string, unknown>>
-
-    expect(item.required).toEqual(['name'])
-    expect(properties.category.enum).toEqual([...PROJECT_CATEGORIES])
-    expect(properties.costType.enum).toEqual([...COST_TYPES])
-    expect(properties.status.enum).toEqual([...PROJECT_STATUSES])
-    expect(properties.verification.enum).toEqual([...VERIFICATION_STATES])
-    expect((properties.socials.properties as Record<string, Record<string, unknown>>).other.items).toEqual({
-      type: 'string'
-    })
-    expect((properties.sources as Record<string, unknown>).items).toEqual({ type: 'string' })
+  it('createWebSearchTool declares a valid schema requiring query', () => {
+    const searchTool = createWebSearchTool({ provider: 'tavily', search: async () => [] })
+    expect(searchTool.name).toBe('web_search')
+    const issues: string[] = []
+    collectSchemaIssues(searchTool.parameters, 'web_search.parameters', issues)
+    expect(issues).toEqual([])
+    expect(searchTool.parameters.required).toEqual(['query'])
   })
 
-  it('describes the fields accepted by the update tool', () => {
-    const update = findTool('propose_update_project').parameters as Record<string, unknown>
-    const changes = (update.properties as Record<string, unknown>).changes as Record<string, unknown>
-    const properties = changes.properties as Record<string, unknown>
-
-    expect(Object.keys(properties)).toEqual(
+  it('registers the read tools (đợt D chỉ đọc)', () => {
+    const names = allTools.map((tool) => tool.name)
+    expect(names).toEqual(
       expect.arrayContaining([
-        'category',
-        'name',
-        'website',
-        'socials',
-        'taskSummary',
-        'howToJoin',
-        'startDate',
-        'endDate',
-        'costType',
-        'costAmountUsd',
-        'status',
-        'verification',
-        'sources',
-        'notes'
+        'get_revenue_summary',
+        'get_today_revenue_report',
+        'get_dashboard',
+        'find_deadline_candidates'
       ])
     )
+    expect(names.some((name) => name.startsWith('propose_'))).toBe(false)
   })
 
-  it('adds web_search only when a search provider is supplied', () => {
-    expect(getNewsTools().map((tool) => tool.name)).not.toContain('web_search')
-
-    const withSearch = getNewsTools({
-      search: { provider: 'tavily', search: async () => [] }
-    })
-    const names = withSearch.map((tool) => tool.name)
-
-    expect(names).toEqual(expect.arrayContaining(['web_fetch', 'web_search', 'list_projects', 'get_project', 'submit_news']))
-
-    const searchTool = withSearch.find((tool) => tool.name === 'web_search')!
-    const issues: string[] = []
-    collectSchemaIssues(searchTool.parameters, 'web_search.parameters', issues)
-    expect(issues).toEqual([])
-    expect(searchTool.parameters.required).toEqual(['query'])
+  it('find_deadline_candidates describes category with the shared enum', () => {
+    const tool = findTool('find_deadline_candidates')
+    const properties = (tool.parameters as { properties: Record<string, { enum?: string[] }> }).properties
+    expect(properties.category?.enum).toEqual([...PROJECT_CATEGORIES])
   })
 
-  it('adds web_search to Scan tools only when a search provider is supplied', () => {
-    expect(getScanTools().map((tool) => tool.name)).toEqual([
-      'web_fetch',
-      'list_existing_projects',
-      'submit_scan_result'
-    ])
-
-    const withSearch = getScanTools({
-      search: { provider: 'tavily', search: async () => [] },
-      costControl: { budget: undefined }
-    })
-    const names = withSearch.map((tool) => tool.name)
-
-    expect(names).toEqual(['web_fetch', 'web_search', 'list_existing_projects', 'submit_scan_result'])
-
-    const searchTool = withSearch.find((tool) => tool.name === 'web_search')!
-    const issues: string[] = []
-    collectSchemaIssues(searchTool.parameters, 'web_search.parameters', issues)
-    expect(issues).toEqual([])
-    expect(searchTool.parameters.required).toEqual(['query'])
+  it('getChatTools adds web_search only when a search provider is supplied', () => {
+    expect(getChatTools().map((tool) => tool.name)).not.toContain('web_search')
+    const withSearch = getChatTools({ search: { provider: 'tavily', search: async () => [] } })
+    expect(withSearch.map((tool) => tool.name)).toContain('web_search')
   })
 
-  it('omits parameters for Gemini tools that take no arguments', () => {    const declarations = toGoogleTools(
+  it('omits parameters for Gemini tools that take no arguments', () => {
+    const declarations = toGoogleTools(
       [
         { name: 'list_projects', description: 'no args', parameters: { type: 'object', properties: {} } },
         {

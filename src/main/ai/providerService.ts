@@ -9,7 +9,6 @@ import { aiConfigImportSchema, providerConfigSchema, providerSaveSchema } from '
 import { normaliseBaseUrl, resolveBaseUrl } from '@shared/provider-presets'
 import type {
   AiSettings,
-  AiTask,
   ModelSelection,
   ModelTask,
   ProviderConfig,
@@ -30,7 +29,6 @@ import { createModelClient } from './providers'
 import { buildDraftConnection } from './draftConnection'
 import type { ProviderTestDraft } from './draftConnection'
 import { AiError } from './types'
-import { assertAiEnabled } from './aiMode'
 import type { AiToolSpec, ModelClient, ProviderConnection } from './types'
 import type { FailoverCandidate } from './failoverClient'
 
@@ -139,12 +137,8 @@ function persistProviders(nextProviders: ProviderConfig[], currentAi: AiSettings
     providers,
     // Chat keeps the strict normalisation: a removed model becomes null.
     lastSelection: normaliseSelection(providers, currentAi.lastSelection),
-    // News/Scan keep a stale selection so the UI can report the fallback.
-    newsSelection: currentAi.newsSelection ?? null,
-    scanSelection: currentAi.scanSelection ?? null,
-    // FIX 2: chuỗi model được chuẩn hóa lại theo danh sách provider mới (model đã xóa bị loại).
-    taskModels: currentAi.taskModels,
-    newsCacheTtlMs: currentAi.newsCacheTtlMs
+    // Chuỗi model được chuẩn hóa lại theo danh sách provider mới (model đã xóa bị loại).
+    taskModels: currentAi.taskModels
   })
   return listProviders()
 }
@@ -291,16 +285,6 @@ export function getSelectedModelMeta(): SelectedModelMeta | null {
   return resolveSelectionMeta(getSettings().ai.lastSelection)
 }
 
-/**
- * FIX 2: resolve the model of one AI task. News/Scan fall back to the Chat
- * selection when their own picker is empty or points at a removed model.
- */
-export function getTaskModelMeta(task: AiTask): SelectedModelMeta | null {
-  const ai = getSettings().ai
-  const taskSelection = task === 'news' ? ai.newsSelection : ai.scanSelection
-  return resolveSelectionMeta(taskSelection) ?? resolveSelectionMeta(ai.lastSelection)
-}
-
 function resolveSelectionMeta(selection: ModelSelection | null): SelectedModelMeta | null {
   if (!selection) {
     return null
@@ -347,7 +331,7 @@ export function getModelConnection(providerId: string, modelId: string): Provide
 
 /** Yêu cầu tối thiểu của từng vị trí trong chuỗi model của một tác vụ. */
 export interface TaskChainRequirements {
-  /** News/Scan/Chat đều gọi tool nên model phải hỗ trợ tool calling. */
+  /** Chat gọi tool nên model phải hỗ trợ tool calling. */
   requireTools?: boolean
   /**
    * `native`: bắt buộc model có Web Search gốc.
@@ -365,7 +349,7 @@ export interface ChainSkip {
 /** Một vị trí trong chuỗi A1–A3, đã sẵn sàng cho `createFailoverClient`. */
 export interface TaskChain {
   candidates: Array<FailoverCandidate & { providerId: string; modelId: string }>
-  /** Loại provider của A1 (dùng để chọn batch size của Check News). */
+  /** Loại provider của A1. */
   providerType: ProviderConnection['providerType']
   /** A1 có Web Search gốc. */
   nativeSearch: boolean
@@ -373,16 +357,13 @@ export interface TaskChain {
   skipped: ChainSkip[]
 }
 
-/** Chuỗi đã lưu của một tác vụ; file cũ chưa có `taskModels` thì suy từ trường cũ. */
+/** Chuỗi Chat đã lưu; file cũ chưa có `taskModels` thì suy từ `lastSelection`. */
 function chainFor(ai: AiSettings, task: ModelTask): ModelSelection[] {
   const stored = ai.taskModels?.[task]
   if (stored && stored.length > 0) {
     return stored
   }
-  const own = task === 'news' ? ai.newsSelection : task === 'scan' ? ai.scanSelection : ai.lastSelection
-  // News/Scan dùng Chat làm mặc định, giống `getTaskModelMeta`.
-  const fallback = own ?? (task === 'chat' ? null : ai.lastSelection)
-  return fallback ? [fallback] : []
+  return ai.lastSelection ? [ai.lastSelection] : []
 }
 
 function lazyClient(providerId: string, modelId: string): () => ModelClient {
@@ -411,7 +392,7 @@ export function buildTaskChain(
 
 /**
  * Chat Box: model người dùng chọn là A1, A2/A3 lấy từ chuỗi Chat trong Model Configuration.
- * Chat luôn cần tool calling để thêm/sửa dự án bằng PendingAction.
+ * Chat luôn cần tool calling để gọi các tool đọc dữ liệu/tra cứu.
  */
 export function buildChatChain(selection: ModelSelection): TaskChain {
   const stored = getSettings().ai.taskModels?.chat ?? []
@@ -498,7 +479,6 @@ export async function testProvider(
   modelId: string,
   draft?: ProviderTestDraft
 ): Promise<ProviderTestResult> {
-  assertAiEnabled()
   const failed = (message: string): ProviderTestResult => ({
     ok: false,
     message,

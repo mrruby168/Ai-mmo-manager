@@ -3,18 +3,11 @@ import { describe, expect, it } from 'vitest'
 import { IPC } from '../src/shared/ipc-channels'
 import { providerSaveJsonSchema, providerTestSchema } from '../src/shared/schemas'
 import {
-  actionIdPayload,
-  aiModePayload,
   appOpenExternalPayload,
   appearancePayload,
   chatSendPayload,
   dataPathPayload,
   lastSelectionPayload,
-  newsCreatePayload,
-  newsDeletePayload,
-  newsImportConfirmPayload,
-  newsTogglePayload,
-  newsUpdatePayload,
   projectsCreatePayload,
   projectsExportPayload,
   projectsIdPayload,
@@ -25,14 +18,12 @@ import {
   projectsUpdatePayload,
   providerDeletePayload,
   providerSavePayload,
-  revenueAttachEvidencePayload,
-  revenueDeletePayload,
-  revenueGetPayload,
-  revenueListPayload,
-  revenueSavePayload,
-  scanStartPayload,
-  scanSubmitPayload,
-  taskSelectionPayload,
+  revenueWeeksGetPayload,
+  revenueWeeksListPayload,
+  stepsCreatePayload,
+  stepsDeletePayload,
+  stepsListPayload,
+  stepsUpdatePayload,
   webSearchSavePayload,
   webSearchTestPayload
 } from '../src/main/ipc/payloadSchemas'
@@ -123,59 +114,18 @@ const contracts: Array<{ channel: string; schema: { parse: (value: unknown) => u
   { channel: IPC.projectsExport, schema: projectsExportPayload, payload: { format: 'json' } },
   { channel: IPC.projectsExport, schema: projectsExportPayload, payload: { format: 'txt', chooseLocation: true } },
 
-  { channel: IPC.revenueList, schema: revenueListPayload, payload: {} },
-  { channel: IPC.revenueList, schema: revenueListPayload, payload: { projectId: 'p-1' } },
-  { channel: IPC.revenueGet, schema: revenueGetPayload, payload: { id: 7 } },
-  { channel: IPC.revenueSave, schema: revenueSavePayload, payload: { input: { note: 'x' } } },
-  { channel: IPC.revenueSave, schema: revenueSavePayload, payload: { input: { note: 'x' }, id: 7 } },
-  { channel: IPC.revenueDelete, schema: revenueDeletePayload, payload: { id: 7 } },
-  { channel: IPC.revenueAttachEvidence, schema: revenueAttachEvidencePayload, payload: { revenueId: 7 } },
-
-  { channel: IPC.newsToggleTodo, schema: newsTogglePayload, payload: { id: 3, isDone: true } },
-  { channel: IPC.newsImportConfirm, schema: newsImportConfirmPayload, payload: { token: 'token-1' } },
+  { channel: IPC.stepsList, schema: stepsListPayload, payload: { projectId: 'p-1' } },
+  { channel: IPC.stepsCreate, schema: stepsCreatePayload, payload: { projectId: 'p-1', input: { title: 'Bước 1' } } },
+  { channel: IPC.stepsUpdate, schema: stepsUpdatePayload, payload: { id: 3, input: { title: 'Bước 1', content: 'x' } } },
+  { channel: IPC.stepsDelete, schema: stepsDeletePayload, payload: { id: 3 } },
+  { channel: IPC.revenueWeeksList, schema: revenueWeeksListPayload, payload: {} },
+  { channel: IPC.revenueWeeksList, schema: revenueWeeksListPayload, payload: { limit: 12 } },
+  { channel: IPC.revenueWeeksGet, schema: revenueWeeksGetPayload, payload: {} },
   {
-    channel: IPC.newsCreate,
-    schema: newsCreatePayload,
-    payload: {
-      input: {
-        projectId: 'p-1',
-        kind: 'important',
-        summary: 'Tin mới',
-        verification: 'verified',
-        sourceUrl: null,
-        sourceName: null,
-        date: '2026-11-20',
-        milestoneKind: 'snapshot'
-      }
-    }
+    channel: IPC.revenueWeeksGet,
+    schema: revenueWeeksGetPayload,
+    payload: { weekStart: '2026-11-16', includeZero: true }
   },
-  {
-    channel: IPC.newsUpdate,
-    schema: newsUpdatePayload,
-    payload: {
-      id: 3,
-      input: {
-        projectId: 'p-1',
-        kind: 'todo',
-        summary: 'Việc cần làm',
-        verification: 'unverified',
-        sourceUrl: 'https://example.com/news',
-        sourceName: 'Example',
-        date: '2026-11-18',
-        milestoneKind: null
-      }
-    }
-  },
-  { channel: IPC.newsDelete, schema: newsDeletePayload, payload: { id: 3 } },
-
-  { channel: IPC.scanStart, schema: scanStartPayload, payload: { text: 'danh sách dự án', fileName: 'scan.txt' } },
-  { channel: IPC.scanSubmit, schema: scanSubmitPayload, payload: { names: ['Alpha', 'Beta'] } },
-  {
-    channel: IPC.scanSubmit,
-    schema: scanSubmitPayload,
-    payload: { names: ['Alpha'], categories: { alpha: 'airdrop' } }
-  },
-
   {
     channel: IPC.chatSend,
     schema: chatSendPayload,
@@ -183,21 +133,8 @@ const contracts: Array<{ channel: string; schema: { parse: (value: unknown) => u
   },
   { channel: IPC.chatSend, schema: chatSendPayload, payload: { text: '', providerId: 'google-gemini', modelId: 'gemini-3.5-flash-lite', attachment: { name: 'a.json', text: '{}' } } },
   { channel: IPC.chatSend, schema: chatSendPayload, payload: { choiceId: 'choice-1' } },
-  { channel: IPC.chatConfirm, schema: actionIdPayload, payload: { actionId: 'action-1' } },
-  { channel: IPC.chatCancelAction, schema: actionIdPayload, payload: { actionId: 'action-1' } },
 
   { channel: IPC.settingsSetLastSelection, schema: lastSelectionPayload, payload: { providerId: 'p', modelId: 'm' } },
-  {
-    channel: IPC.settingsSetTaskSelection,
-    schema: taskSelectionPayload,
-    payload: { task: 'news', selection: { providerId: 'p', modelId: 'm' } }
-  },
-  {
-    channel: IPC.settingsSetTaskSelection,
-    schema: taskSelectionPayload,
-    payload: { task: 'scan', selection: null }
-  },
-  { channel: IPC.settingsSetAiMode, schema: aiModePayload, payload: { aiMode: 'noai' } },
   {
     channel: IPC.settingsSetAppearance,
     schema: appearancePayload,
@@ -257,11 +194,6 @@ describe('preload ↔ main IPC payload contract', () => {
     expect(webSearchTestPayload.safeParse({ provider: 'duckduckgo' }).success).toBe(false)
   })
 
-  it('rejects an invalid category for scan:submit', () => {
-    expect(scanSubmitPayload.safeParse({ names: ['Alpha'], categories: { alpha: 'insufficient' } }).success).toBe(false)
-    expect(scanSubmitPayload.safeParse({ names: ['Alpha'], categories: { alpha: 'airdrop' } }).success).toBe(true)
-  })
-
   it('rejects an invalid project list page payload', () => {
     const valid = {
       category: 'airdrop',
@@ -279,24 +211,13 @@ describe('preload ↔ main IPC payload contract', () => {
   })
 })
 
-describe('chat confirm payload regression', () => {
-  it('accepts the actionId sent by the preload', () => {
-    expect(actionIdPayload.parse({ actionId: 'act-1' })).toEqual({ actionId: 'act-1' })
-  })
-
-  it('rejects the old "id" shape that caused "expected string, received undefined"', () => {
-    expect(actionIdPayload.safeParse({ id: 'act-1' }).success).toBe(false)
-  })
-})
-
 describe('IPC validation errors', () => {
   it('includes the channel name so the failing call is identifiable', () => {
-    const result = actionIdPayload.safeParse({ id: 'act-1' })
+    const result = stepsDeletePayload.safeParse({})
     expect(result.success).toBe(false)
-    const formatted = formatZodError(result.error as ZodError, IPC.chatConfirm)
+    const formatted = formatZodError(result.error as ZodError, IPC.stepsDelete)
     expect(formatted.code).toBe('INVALID_INPUT')
-    expect(formatted.message).toContain(IPC.chatConfirm)
-    expect(formatted.message).toContain('actionId')
+    expect(formatted.message).toContain(IPC.stepsDelete)
   })
 
   it('names the channel for union mismatches too', () => {
@@ -307,20 +228,36 @@ describe('IPC validation errors', () => {
     expect(formatted.message).toContain('Payload')
   })
 
-  it('rejects invalid news CRUD input and names the channel', () => {
-    const badCreate = newsCreatePayload.safeParse({ input: { projectId: 'p-1', kind: 'important', summary: '' } })
-    expect(badCreate.success).toBe(false)
-    const formatted = formatZodError(badCreate.error as ZodError, IPC.newsCreate)
-    expect(formatted.message).toContain(IPC.newsCreate)
+})
 
-    expect(newsUpdatePayload.safeParse({ id: 0, input: {} }).success).toBe(false)
-    expect(newsDeletePayload.safeParse({ id: -1 }).success).toBe(false)
+describe('steps / revenueWeeks / dashboard payloads (v0.2.0)', () => {
+  it('accepts step payloads sent by the preload', () => {
+    expect(stepsListPayload.parse({ projectId: 'PRJ-001' })).toEqual({ projectId: 'PRJ-001' })
+    expect(stepsCreatePayload.parse({ projectId: 'PRJ-001', input: { title: 'Bước 1' } }).input.content).toBe('')
+    expect(stepsUpdatePayload.safeParse({ id: 1, input: { title: 'Bước 1', content: 'x' } }).success).toBe(true)
+    expect(stepsDeletePayload.safeParse({ id: 1 }).success).toBe(true)
   })
 
-  it('rejects an unknown task for task model selection', () => {
-    const result = taskSelectionPayload.safeParse({ task: 'chat', selection: null })
-    expect(result.success).toBe(false)
-    const formatted = formatZodError(result.error as ZodError, IPC.settingsSetTaskSelection)
-    expect(formatted.message).toContain(IPC.settingsSetTaskSelection)
+  it('rejects malformed step payloads', () => {
+    expect(stepsListPayload.safeParse({ projectId: '' }).success).toBe(false)
+    expect(stepsCreatePayload.safeParse({ projectId: 'PRJ-001', input: { title: ' ' } }).success).toBe(false)
+    expect(stepsUpdatePayload.safeParse({ id: 0, input: { title: 'X' } }).success).toBe(false)
+    expect(stepsDeletePayload.safeParse({ id: -1 }).success).toBe(false)
+  })
+
+  it('accepts revenue week queries and rejects malformed weekStart', () => {
+    expect(revenueWeeksListPayload.parse(undefined)).toBeUndefined()
+    expect(revenueWeeksListPayload.parse({ limit: 12 })?.limit).toBe(12)
+    expect(revenueWeeksListPayload.safeParse({ limit: 9999 }).success).toBe(false)
+    expect(revenueWeeksGetPayload.parse({ weekStart: '2026-11-16', includeZero: true })).toEqual({
+      weekStart: '2026-11-16',
+      includeZero: true
+    })
+    expect(revenueWeeksGetPayload.safeParse({ weekStart: '16/11/2026' }).success).toBe(false)
+  })
+
+  it('projects list payload now accepts the ai_work category', () => {
+    expect(projectsListPayload.safeParse({ category: 'ai_work' }).success).toBe(true)
+    expect(projectsListPayload.safeParse({ category: 'nope' }).success).toBe(false)
   })
 })

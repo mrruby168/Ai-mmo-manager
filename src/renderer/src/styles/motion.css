@@ -95,10 +95,7 @@
     ui-toast-out 200ms ease-in 4300ms forwards;
 }
 
-/* 6. Progress: chạy theo dữ liệu thật (width đổi theo số liệu) */
-.progress__bar,
-.scan-progress__fill,
-.ai-log__bar-fill {
+/* 6. Progress: chạy theo dữ liệu thật (width đổi theo số liệu) */.progress__bar, .ai-log__bar-fill {
   transition: width var(--motion-base) var(--motion-ease);
 }
 

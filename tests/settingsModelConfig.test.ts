@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { modelConfigPayload } from '../src/main/ipc/payloadSchemas'
 import { normalizeSettings } from '../src/main/services/settingsStore'
-import { DEFAULT_NEWS_CACHE_TTL_MS } from '../src/shared/types'
 import type { AiSettings, ProviderConfig } from '../src/shared/types'
 
 vi.mock('electron', () => ({ app: { getPath: () => process.cwd() } }))
@@ -22,83 +21,90 @@ const providers: ProviderConfig[] = [
 ]
 
 const chat = { providerId: 'p1', modelId: 'm1' }
-const news = { providerId: 'p1', modelId: 'm2' }
 
-/** Cố tình bỏ `taskModels`/`newsCacheTtlMs` để mô phỏng settings.json cũ. */
+/** Cố tình bỏ `taskModels` để mô phỏng settings.json cũ. */
 function ai(overrides: Partial<AiSettings> = {}): AiSettings {
-  return { providers, lastSelection: chat, newsSelection: null, scanSelection: null, ...overrides } as AiSettings
+  return { providers, lastSelection: chat, taskModels: { chat: [] }, ...overrides } as AiSettings
 }
 
-describe('normalizeSettings — FIX 2 data', () => {
-  it('đọc settings.json cũ (không có taskModels) và suy A1 từ các trường cũ', () => {
-    const settings = normalizeSettings({ ai: ai({ newsSelection: news }) })
+describe('normalizeSettings — chuỗi Chat', () => {
+  it('đọc settings.json cũ (không có taskModels) và suy A1 từ lastSelection', () => {
+    const settings = normalizeSettings({ ai: ai({ taskModels: undefined }) })
 
-    expect(settings.ai.taskModels).toEqual({ news: [news], scan: [], chat: [chat] })
-    expect(settings.ai.newsSelection).toEqual(news)
+    expect(settings.ai.taskModels).toEqual({ chat: [chat] })
     expect(settings.ai.lastSelection).toEqual(chat)
-    expect(settings.ai.newsCacheTtlMs).toBe(DEFAULT_NEWS_CACHE_TTL_MS)
+  })
+
+  it('khoá thừa của bản cũ (aiMode, newsScan, selection news/scan, TTL) bị bỏ qua và không ghi lại', () => {
+    const legacy = JSON.parse(
+      JSON.stringify({
+        ai: {
+          providers,
+          lastSelection: chat,
+          newsSelection: { providerId: 'p1', modelId: 'm2' },
+          scanSelection: null,
+          taskModels: {
+            news: [{ providerId: 'p1', modelId: 'm2' }],
+            scan: [],
+            chat: [chat, { providerId: 'p1', modelId: 'm4' }]
+          },
+          newsCacheTtlMs: 60_000
+        },
+        aiMode: 'noai',
+        newsScan: { defaultMode: 'daily', dailyMinIntervalHours: 3, dailyWindowDays: 2 }
+      })
+    ) as Parameters<typeof normalizeSettings>[0]
+
+    const settings = normalizeSettings(legacy)
+
+    expect(settings.ai.taskModels).toEqual({
+      chat: [chat, { providerId: 'p1', modelId: 'm4' }]
+    })
+    expect(settings.ai.lastSelection).toEqual(chat)
+    expect(settings).not.toHaveProperty('aiMode')
+    expect(settings).not.toHaveProperty('newsScan')
+    expect(settings.ai).not.toHaveProperty('newsSelection')
+    expect(settings.ai).not.toHaveProperty('newsCacheTtlMs')
   })
 
   it('loại model đã bị xóa khỏi AI Settings khỏi chuỗi', () => {
     const settings = normalizeSettings({
       ai: ai({
-        newsSelection: news,
-        taskModels: { news: [news, { providerId: 'p1', modelId: 'removed' }], scan: [], chat: [chat] }
+        taskModels: { chat: [{ providerId: 'p1', modelId: 'removed' }, chat] }
       })
     })
 
-    expect(settings.ai.taskModels.news).toEqual([news])
+    expect(settings.ai.taskModels.chat).toEqual([chat])
   })
 
   it('bỏ mục trùng và giữ tối đa 3 model', () => {
     const settings = normalizeSettings({
       ai: ai({
         taskModels: {
-          news: [
+          chat: [
             { providerId: 'p1', modelId: 'm1' },
             { providerId: 'p1', modelId: 'm1' },
             { providerId: 'p1', modelId: 'm2' },
             { providerId: 'p1', modelId: 'm3' },
             { providerId: 'p1', modelId: 'm4' }
-          ],
-          scan: [],
-          chat: [chat]
+          ]
         }
       })
     })
 
-    expect(settings.ai.taskModels.news).toEqual([
+    expect(settings.ai.taskModels.chat).toEqual([
       { providerId: 'p1', modelId: 'm1' },
       { providerId: 'p1', modelId: 'm2' },
       { providerId: 'p1', modelId: 'm3' }
     ])
-  })
-
-  it('giữ bất biến: trường cũ luôn bằng A1 của tác vụ', () => {
-    const settings = normalizeSettings({
-      ai: ai({
-        newsSelection: chat,
-        taskModels: { news: [news, chat], scan: [], chat: [chat] }
-      })
-    })
-
-    expect(settings.ai.newsSelection).toEqual(news)
-    expect(settings.ai.lastSelection).toEqual(chat)
-  })
-
-  it('chỉ nhận TTL cache News trong tập cho phép, còn lại dùng mặc định 3 giờ', () => {
-    expect(normalizeSettings({ ai: ai({ newsCacheTtlMs: 60_000 }) }).ai.newsCacheTtlMs).toBe(60_000)
-    expect(normalizeSettings({ ai: ai({ newsCacheTtlMs: 28_800_000 }) }).ai.newsCacheTtlMs).toBe(28_800_000)
-    expect(normalizeSettings({ ai: ai({ newsCacheTtlMs: 3_600_000 }) }).ai.newsCacheTtlMs).toBe(DEFAULT_NEWS_CACHE_TTL_MS)
+    expect(settings.ai.lastSelection).toEqual({ providerId: 'p1', modelId: 'm1' })
   })
 })
 
 describe('modelConfigPayload', () => {
-  it('nhận payload hợp lệ', () => {
+  it('nhận payload hợp lệ { chain }', () => {
     const parsed = modelConfigPayload.safeParse({
-      task: 'news',
-      chain: [news, chat],
-      newsCacheTtlMs: 60_000
+      chain: [chat, { providerId: 'p1', modelId: 'm2' }]
     })
     expect(parsed.success).toBe(true)
   })
@@ -106,16 +112,18 @@ describe('modelConfigPayload', () => {
   it('từ chối chuỗi quá 3 model hoặc trùng model', () => {
     expect(
       modelConfigPayload.safeParse({
-        task: 'scan',
-        chain: [chat, news, { providerId: 'p1', modelId: 'm3' }, { providerId: 'p1', modelId: 'm4' }]
+        chain: [chat, { providerId: 'p1', modelId: 'm2' }, { providerId: 'p1', modelId: 'm3' }, { providerId: 'p1', modelId: 'm4' }]
       }).success
     ).toBe(false)
-    expect(modelConfigPayload.safeParse({ task: 'scan', chain: [chat, chat] }).success).toBe(false)
+    expect(modelConfigPayload.safeParse({ chain: [chat, chat] }).success).toBe(false)
   })
 
-  it('từ chối TTL ngoài tập cho phép và task lạ', () => {
-    expect(modelConfigPayload.safeParse({ task: 'news', chain: [], newsCacheTtlMs: 3_600_000 }).success).toBe(false)
-    expect(modelConfigPayload.safeParse({ task: 'chat', chain: [], newsCacheTtlMs: 60_000 }).success).toBe(true)
-    expect(modelConfigPayload.safeParse({ task: 'other', chain: [] }).success).toBe(false)
+  it('payload cũ có trường task/TTL bị bỏ qua khi parse', () => {
+    const parsed = modelConfigPayload.safeParse({ task: 'news', chain: [], newsCacheTtlMs: 60_000 })
+    expect(parsed.success).toBe(true)
+    if (parsed.success) {
+      expect(parsed.data).not.toHaveProperty('task')
+      expect(parsed.data).not.toHaveProperty('newsCacheTtlMs')
+    }
   })
 })

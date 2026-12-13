@@ -26,7 +26,7 @@ interface FilterState {
   deadline: DeadlineFilter
 }
 
-/* ---------- bản sao nguyên văn applyProjectFilters + sortByDeadline hiện tại ---------- */
+/* ---------- bản tham chiếu: lọc (giữ nguyên) + sắp xếp mới của v0.2.0 ---------- */
 
 function matchesDeadline(project: SeedProject, filter: DeadlineFilter, today: string): boolean {
   if (filter === 'all') {
@@ -51,28 +51,21 @@ function matchesDeadline(project: SeedProject, filter: DeadlineFilter, today: st
   }
 }
 
-function sortByDeadline(projects: SeedProject[], today: string): SeedProject[] {
+/**
+ * v0.2.0 (D14): ORDER BY updated_at DESC, name COLLATE NOCASE, id.
+ * Mọi record seed dùng cùng `updatedAt` nên tie-break thực tế là tên (không dấu, ASCII) rồi id.
+ */
+function sortByUpdatedAt(projects: SeedProject[]): SeedProject[] {
   return [...projects].sort((left, right) => {
-    if (!left.endDate && !right.endDate) {
-      return left.name.localeCompare(right.name)
+    const leftName = left.name.toLowerCase()
+    const rightName = right.name.toLowerCase()
+    if (leftName !== rightName) {
+      return leftName < rightName ? -1 : 1
     }
-    if (!left.endDate) {
-      return 1
+    if (left.id !== right.id) {
+      return left.id < right.id ? -1 : 1
     }
-    if (!right.endDate) {
-      return -1
-    }
-    const leftDays = daysRemaining(left.endDate, today)
-    const rightDays = daysRemaining(right.endDate, today)
-    const leftExpired = leftDays < 0
-    const rightExpired = rightDays < 0
-    if (leftExpired !== rightExpired) {
-      return leftExpired ? 1 : -1
-    }
-    if (leftDays !== rightDays) {
-      return leftDays - rightDays
-    }
-    return left.name.localeCompare(right.name)
+    return 0
   })
 }
 
@@ -90,7 +83,7 @@ function applyReference(projects: SeedProject[], filters: FilterState, today: st
     }
     return matchesDeadline(project, filters.deadline, today)
   })
-  return sortByDeadline(filtered, today)
+  return sortByUpdatedAt(filtered)
 }
 
 /* ---------- seed ---------- */
@@ -133,6 +126,8 @@ function makeRecord(input: {
     sources: [],
     logoPath: null,
     notes: '',
+    platformInfo: '',
+    revenueUsd: 0,
     origin: 'manual',
     createdAt: '2026-11-19T00:00:00.000Z',
     updatedAt: '2026-11-19T00:00:00.000Z'
@@ -205,7 +200,7 @@ const COMBINATIONS: FilterState[] = DEADLINES.flatMap((deadline) =>
   STATUSES.flatMap((status) => COSTS.flatMap((cost) => SEARCHES.map((search) => ({ deadline, status, cost, search }))))
 )
 
-describe('listProjectsPage khớp logic lọc/sắp xếp cũ trên tập seed đã thử', () => {
+describe('listProjectsPage: lọc giữ nguyên, sắp xếp updated_at DESC theo v0.2.0', () => {
   it.each(COMBINATIONS)('khớp trên seed: %j', (filter) => {
     const expected = applyReference(seedProjects, filter, TODAY)
     const { ids, total } = collectAll(filter)

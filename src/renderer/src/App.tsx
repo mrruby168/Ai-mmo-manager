@@ -1,66 +1,67 @@
+import { TAB_CATEGORY } from '@shared/tabs'
+import { weekStartOf } from '@shared/week'
+import { Button } from './common/Button'
 import { EmptyState } from './common/EmptyState'
 import { SettingsPage } from './features/settings/SettingsPage'
-import { ScanPage } from './features/scan/ScanPage'
-import { NewsPage } from './features/news/NewsPage'
 import { ChatPanel } from './features/chat/ChatPanel'
 import { RevenuePage } from './features/revenue/RevenuePage'
-import { RevenueDetailPage } from './features/revenue/RevenueDetailPage'
+import { RevenueProjectDetailPage } from './features/revenue/RevenueProjectDetailPage'
+import { DashboardPage } from './features/dashboard/DashboardPage'
 import { ProjectDetailPage } from './features/projects/ProjectDetailPage'
 import { ProjectListPage } from './features/projects/ProjectListPage'
 import { AppShell } from './layout/AppShell'
 import { AppProvider, useApp } from './state/AppContext'
 import { AppearanceProvider } from './state/AppearanceProvider'
-import { LockProvider } from './state/LockContext'
+import { LockProvider, useLock } from './state/LockContext'
 import { ToastProvider } from './state/ToastContext'
 import { UpdateProvider } from './state/UpdateContext'
 
 function Router(): React.JSX.Element {
   const { route } = useApp()
+  const { isTabLocked } = useLock()
 
-  if (route.projectId) {
-    return (
-      <>
-        <ProjectDetailPage projectId={route.projectId} />
-        <ChatPanel />
-      </>
-    )
-  }
+  const content = route.projectId ? (
+    <ProjectDetailPage projectId={route.projectId} />
+  ) : route.revenueProjectId ? (
+    <RevenueProjectDetailPage
+      projectId={route.revenueProjectId}
+      weekStart={route.revenueWeekStart ?? weekStartOf(new Date())}
+    />
+  ) : (
+    (() => {
+      switch (route.tab) {
+        case 'dashboard':
+          return <DashboardPage />
+        case 'sales':
+        case 'mmo':
+        case 'ai_work':
+          return <ProjectListPage key={route.tab} category={TAB_CATEGORY[route.tab]} />
+        case 'revenue':
+          return <RevenuePage />
+        case 'settings':
+          return <SettingsPage />
+        default:
+          return <EmptyState title="MMO Manager" message="Chọn một mục ở thanh bên để bắt đầu." />
+      }
+    })()
+  )
 
-  if (route.revenueId !== null && route.revenueId !== undefined) {
-    return (
-      <>
-        <RevenueDetailPage revenueId={route.revenueId} />
-        <ChatPanel />
-      </>
-    )
-  }
-
-  const page = ((): React.JSX.Element => {
-    switch (route.tab) {
-      case 'event_mmo':
-        return <ProjectListPage key="event_mmo" category="event_mmo" />
-      case 'airdrop':
-        return <ProjectListPage key="airdrop" category="airdrop" />
-      case 'scan':
-        return <ScanPage />
-      case 'news':
-        return <NewsPage />
-      case 'revenue':
-        return <RevenuePage />
-      case 'settings':
-        return <SettingsPage />
-      default:
-        return <EmptyState title="MMO Manager" message="Chọn một mục ở thanh bên để bắt đầu." />
-    }
-  })()
-
-  const chatHidden = route.tab === 'scan' || route.tab === 'news'
+  const locked = route.tab === 'settings' ? false : isTabLocked(route.tab)
 
   return (
-    <>
-      {page}
-      {route.tab !== 'settings' ? <ChatPanel hidden={chatHidden} /> : null}
-    </>
+    <div className="tab-host">
+      <div className={locked ? 'tab-host--locked' : 'tab-host__page'} aria-busy={locked || undefined}>
+        {content}
+      </div>
+      {locked ? (
+        <div className="tab-host__bar" role="status">
+          <span>AI đang xử lý tab này…</span>
+          <Button size="sm" variant="secondary" onClick={() => void window.api.chat.cancelTask('chat')}>
+            Hủy
+          </Button>
+        </div>
+      ) : null}
+    </div>
   )
 }
 
@@ -74,6 +75,7 @@ export default function App(): React.JSX.Element {
               <AppShell>
                 <Router />
               </AppShell>
+              <ChatPanel />
             </AppProvider>
           </UpdateProvider>
         </LockProvider>

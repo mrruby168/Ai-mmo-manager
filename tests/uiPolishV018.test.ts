@@ -8,15 +8,12 @@ const SRC = 'src/renderer/src'
 
 describe('v0.1.8: Settings cố định thanh tab, card AI Mode gọn', () => {
   const page = read(`${SRC}/features/settings/SettingsPage.tsx`)
-  const mode = read(`${SRC}/features/settings/AiModePanel.tsx`)
   const shell = read(`${SRC}/layout/AppShell.tsx`)
   const css = read(`${SRC}/styles/components.css`)
 
-  it('đã bỏ phụ đề Settings và đoạn chú thích AI Mode', () => {
+  it('đã bỏ phụ đề Settings', () => {
     expect(page).not.toContain('Provider AI, model dự phòng')
     expect(page).not.toContain('page-header__subtitle')
-    expect(mode).not.toContain('main process không gọi AI')
-    expect(mode).toContain('ai-mode-bar')
   })
 
   it('SettingsPage: head cố định, body cuộn, key theo tab con', () => {
@@ -26,8 +23,11 @@ describe('v0.1.8: Settings cố định thanh tab, card AI Mode gọn', () => {
     expect(page).toContain('settings-panel--${section}')
   })
 
-  it('AppShell dùng khung fit cho event_mmo, airdrop và settings', () => {
-    expect(shell).toMatch(/fitPage\s*=[^\n]*event_mmo[^\n]*airdrop[^\n]*settings/)
+  it('AppShell dùng khung fit cho sales, mmo, ai_work và settings', () => {
+    expect(shell).toContain("route.tab === 'sales'")
+    expect(shell).toContain("route.tab === 'mmo'")
+    expect(shell).toContain("route.tab === 'ai_work'")
+    expect(shell).toContain("route.tab === 'settings'")
   })
 
   it('CSS: body Settings cuộn, head không co, card không bị ép co', () => {
@@ -36,9 +36,13 @@ describe('v0.1.8: Settings cố định thanh tab, card AI Mode gọn', () => {
     expect(css).toMatch(/\.settings-page__body > \*\s*\{[^}]*flex:\s*0 0 auto/)
   })
 
-  it('CSS: AI đang chạy vẫn cuộn được vùng danh sách / Settings nhưng không bấm được', () => {
-    expect(css).toMatch(/\.app--locked \.project-page__list,\s*\.app--locked \.settings-page__body\s*\{[^}]*pointer-events:\s*auto/)
-    expect(css).toMatch(/\.app--locked \.project-page__list > \*,\s*\.app--locked \.settings-page__body > \*\s*\{[^}]*pointer-events:\s*none/)
+  it('CSS: tab bị khóa vẫn cuộn được vùng danh sách nhưng không bấm được', () => {
+    expect(css).toMatch(
+      /\.tab-host--locked \.project-page__list,\s*\.tab-host--locked \.settings-page__body,\s*\.tab-host--locked \.revenue-page__list,\s*\.tab-host--locked \.dashboard-page\s*\{[^}]*pointer-events:\s*auto/
+    )
+    expect(css).toMatch(/\.tab-host--locked \.project-page__list > \*,[\s\S]*?\.tab-host--locked \.dashboard-page > \*\s*\{[^}]*pointer-events:\s*none/)
+    expect(css).toMatch(/\.tab-host--locked\s*\{[^}]*opacity:\s*0\.55/)
+    expect(css).not.toContain('.app--locked')
   })
 })
 
@@ -81,21 +85,6 @@ describe('v0.1.8: animation nhẹ (motion.css)', () => {
   it('không thêm thư viện animation', () => {
     const pkg = read('package.json')
     expect(pkg).not.toMatch(/framer-motion|react-spring|gsap|animejs|motion"/)
-  })
-})
-
-describe('v0.1.8 (bổ sung): card Chế độ hoạt động cố định', () => {
-  const page = read(`${SRC}/features/settings/SettingsPage.tsx`)
-  const css = read(`${SRC}/styles/components.css`)
-
-  it('AiModePanel nằm trong settings-page__head (cố định), không nằm trong settings-page__body', () => {
-    const headStart = page.indexOf('settings-page__head')
-    const bodyStart = page.indexOf('settings-page__body')
-    expect(headStart).toBeGreaterThan(-1)
-    expect(bodyStart).toBeGreaterThan(headStart)
-    expect(page.slice(headStart, bodyStart)).toContain('<AiModePanel')
-    expect(page.slice(bodyStart)).not.toContain('<AiModePanel')
-    expect(css).toMatch(/\.settings-page__head > \.ai-mode-bar\s*\{[^}]*margin-bottom/)
   })
 })
 

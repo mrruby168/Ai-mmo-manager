@@ -1,36 +1,40 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import type { AiMode } from '@shared/constants'
+import type { TabId } from '@shared/tabs'
 
-export type TabId = 'event_mmo' | 'airdrop' | 'scan' | 'news' | 'revenue' | 'settings'
+export type { TabId } from '@shared/tabs'
 
 export interface AppRoute {
   tab: TabId
   projectId: string | null
-  revenueId: number | null
+  /** Chi tiết doanh thu theo ngày (đợt D), chỉ dùng khi `tab === 'revenue'`. */
+  revenueProjectId: string | null
+  revenueWeekStart: string | null
 }
 
 interface AppContextValue {
   route: AppRoute
   dataVersion: number
-  aiMode: AiMode
-  isAiEnabled: boolean
   navigateTab: (tab: TabId) => void
   openProject: (projectId: string) => void
   closeProject: () => void
-  openRevenue: (revenueId: number) => void
-  closeRevenue: () => void
+  openRevenueProject: (projectId: string, weekStart: string) => void
+  closeRevenueProject: () => void
   refreshData: () => void
 }
 
 const AppContext = createContext<AppContextValue | null>(null)
 
-const initialRoute: AppRoute = { tab: 'event_mmo', projectId: null, revenueId: null }
+const initialRoute: AppRoute = {
+  tab: 'dashboard',
+  projectId: null,
+  revenueProjectId: null,
+  revenueWeekStart: null
+}
 
 export function AppProvider({ children }: { children: ReactNode }): React.JSX.Element {
   const [route, setRoute] = useState<AppRoute>(initialRoute)
   const [dataVersion, setDataVersion] = useState(0)
-  const [aiMode, setAiMode] = useState<AiMode>('ai')
 
   const refreshData = useCallback(() => {
     setDataVersion((current) => current + 1)
@@ -42,54 +46,38 @@ export function AppProvider({ children }: { children: ReactNode }): React.JSX.El
     })
   }, [refreshData])
 
-  // Settings changes are broadcast as dataChanged, so aiMode follows the main
-  // process after switching modes. Legacy files report "ai".
-  useEffect(() => {
-    let active = true
-    void window.api.settings.get().then((result) => {
-      if (active && result.ok) {
-        setAiMode(result.data.aiMode)
-      }
-    })
-    return () => {
-      active = false
-    }
-  }, [dataVersion])
-
   const navigateTab = useCallback((tab: TabId) => {
-    setRoute({ tab, projectId: null, revenueId: null })
+    setRoute({ tab, projectId: null, revenueProjectId: null, revenueWeekStart: null })
   }, [])
 
   const openProject = useCallback((projectId: string) => {
-    setRoute((current) => ({ ...current, projectId, revenueId: null }))
+    setRoute((current) => ({ ...current, projectId, revenueProjectId: null, revenueWeekStart: null }))
   }, [])
 
   const closeProject = useCallback(() => {
     setRoute((current) => ({ ...current, projectId: null }))
   }, [])
 
-  const openRevenue = useCallback((revenueId: number) => {
-    setRoute((current) => ({ ...current, revenueId }))
+  const openRevenueProject = useCallback((projectId: string, weekStart: string) => {
+    setRoute({ tab: 'revenue', projectId: null, revenueProjectId: projectId, revenueWeekStart: weekStart })
   }, [])
 
-  const closeRevenue = useCallback(() => {
-    setRoute((current) => ({ ...current, revenueId: null }))
+  const closeRevenueProject = useCallback(() => {
+    setRoute((current) => ({ ...current, revenueProjectId: null, revenueWeekStart: null }))
   }, [])
 
   const value = useMemo<AppContextValue>(
     () => ({
       route,
       dataVersion,
-      aiMode,
-      isAiEnabled: aiMode === 'ai',
       navigateTab,
       openProject,
       closeProject,
-      openRevenue,
-      closeRevenue,
+      openRevenueProject,
+      closeRevenueProject,
       refreshData
     }),
-    [route, dataVersion, aiMode, navigateTab, openProject, closeProject, openRevenue, closeRevenue, refreshData]
+    [route, dataVersion, navigateTab, openProject, closeProject, openRevenueProject, closeRevenueProject, refreshData]
   )
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>

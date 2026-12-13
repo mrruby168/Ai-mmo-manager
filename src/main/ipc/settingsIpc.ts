@@ -16,27 +16,21 @@ import {
 import { changeDataPath, getDataFolderToOpen } from '../services/dataPathService'
 import {
   getSettings,
-  saveAiMode,
   saveAppearance,
   saveLastSelection,
-  saveModelConfig,
-  saveNewsScanSettings,
-  saveTaskSelection
+  saveModelConfig
 } from '../services/settingsStore'
 import { getWebSearchView, saveWebSearch, testWebSearch } from '../services/webSearchService'
 import { broadcastToRenderers, registerHandler } from './guard'
 import {
-  aiModePayload,
   appearancePayload,
   dataPathPayload,
   lastSelectionPayload,
   modelConfigPayload,
-  newsScanSavePayload,
   providerDeletePayload,
   providerParseJsonPayload,
   providerSavePayload,
   providerTestPayload,
-  taskSelectionPayload,
   webSearchSavePayload,
   webSearchTestPayload
 } from './payloadSchemas'
@@ -53,7 +47,6 @@ export function registerSettingsIpc(): void {
 
   registerHandler({
     channel: IPC.settingsSetLastSelection,
-    mutating: true,
     parse: (raw) => lastSelectionPayload.parse(raw),
     handler: (input) => {
       const settings = getSettings()
@@ -70,33 +63,12 @@ export function registerSettingsIpc(): void {
 
   registerHandler({
     channel: IPC.settingsSetAppearance,
-    mutating: true,
     parse: (raw) => appearancePayload.parse(raw),
     handler: (input) => saveAppearance(input.appearance)
   })
 
   registerHandler({
-    channel: IPC.settingsSetTaskSelection,
-    mutating: true,
-    parse: (raw) => taskSelectionPayload.parse(raw),
-    handler: (input) => {
-      if (input.selection) {
-        const settings = getSettings()
-        const provider = settings.ai.providers.find((entry) => entry.id === input.selection!.providerId)
-        const model = provider?.models.find((entry) => entry.id === input.selection!.modelId)
-        if (!provider || !model) {
-          throw new Error('Model đã chọn không tồn tại hoặc đã bị xóa')
-        }
-      }
-      const next = saveTaskSelection(input.task, input.selection)
-      broadcastToRenderers(EVENTS.dataChanged, { entity: 'settings' })
-      return next
-    }
-  })
-
-  registerHandler({
     channel: IPC.settingsSetModelConfig,
-    mutating: true,
     parse: (raw) => modelConfigPayload.parse(raw),
     handler: (input) => {
       const settings = getSettings()
@@ -107,18 +79,7 @@ export function registerSettingsIpc(): void {
           throw new Error('Model đã chọn không tồn tại hoặc đã bị xóa')
         }
       }
-      const next = saveModelConfig(input.task, input.chain, input.newsCacheTtlMs)
-      broadcastToRenderers(EVENTS.dataChanged, { entity: 'settings' })
-      return next
-    }
-  })
-
-  registerHandler({
-    channel: IPC.settingsSetAiMode,
-    mutating: true,
-    parse: (raw) => aiModePayload.parse(raw),
-    handler: (input) => {
-      const next = saveAiMode(input.aiMode)
+      const next = saveModelConfig(input.chain)
       broadcastToRenderers(EVENTS.dataChanged, { entity: 'settings' })
       return next
     }
@@ -126,7 +87,7 @@ export function registerSettingsIpc(): void {
 
   registerHandler({
     channel: IPC.settingsSetDataPath,
-    mutating: true,
+    mutating: 'all',
     parse: (raw) => dataPathPayload.parse(raw),
     handler: async (input): Promise<AppSettings | { canceled: boolean; path: string | null }> => {
       if ('choose' in input) {
@@ -175,7 +136,6 @@ export function registerSettingsIpc(): void {
 
   registerHandler({
     channel: IPC.settingsSaveWebSearch,
-    mutating: true,
     parse: (raw) => webSearchSavePayload.parse(raw),
     handler: (input) => {
       const view = saveWebSearch(input)
@@ -190,21 +150,8 @@ export function registerSettingsIpc(): void {
     handler: (input) => testWebSearch(input)
   })
 
-  // v0.1.4: mode Check News nằm cùng nhóm Settings → Web Search.
-  registerHandler({
-    channel: IPC.settingsSaveNewsScan,
-    mutating: true,
-    parse: (raw) => newsScanSavePayload.parse(raw),
-    handler: (input) => {
-      const settings = saveNewsScanSettings(input.newsScan)
-      broadcastToRenderers(EVENTS.dataChanged, { entity: 'settings' })
-      return settings
-    }
-  })
-
   registerHandler({
     channel: IPC.providersSave,
-    mutating: true,
     parse: (raw) => providerSavePayload.parse(raw),
     handler: (input) => {
       const providers = 'json' in input ? saveProvidersFromJson(input.json) : saveProvider(input)
@@ -215,7 +162,6 @@ export function registerSettingsIpc(): void {
 
   registerHandler({
     channel: IPC.providersDelete,
-    mutating: true,
     parse: (raw) => providerDeletePayload.parse(raw),
     handler: (input) => {
       const providers = deleteProvider(input.id)

@@ -42,7 +42,7 @@ describe('v0.1.5: theme sáng/tối', () => {
       '--chat-panel-bg',
       '--chat-text',
       '--gradient-app-bg',
-      '--gradient-news-card'
+      '--money-positive'
     ]) {
       expect(light.has(token), token).toBe(true)
     }
@@ -51,6 +51,9 @@ describe('v0.1.5: theme sáng/tối', () => {
     }
     expect(names(darkBlock).has('--color-primary-text')).toBe(true)
     expect(lightBlock).toContain('color-scheme: light')
+    // Đợt D: màu số tiền dương tách riêng theo theme (dark :root / light override).
+    expect(darkBlock).toContain('--money-positive: #4ade80')
+    expect(lightBlock).toContain('--money-positive: #1a652a')
   })
 
   it('base.css vẫn giữ color-scheme dark mặc định', () => {
@@ -58,12 +61,10 @@ describe('v0.1.5: theme sáng/tối', () => {
     expect(base).toMatch(/:root\s*\{[^}]*color-scheme:\s*dark/)
   })
 
-  it('không còn emoji ở sidebar, Scan, News, Chat', () => {
+  it('không còn emoji ở sidebar, Chat', () => {
     const root = resolve(__dirname, '..')
     const files = [
       join(root, 'src', 'renderer', 'src', 'layout', 'Sidebar.tsx'),
-      join(root, 'src', 'renderer', 'src', 'features', 'scan', 'ScanPage.tsx'),
-      join(root, 'src', 'renderer', 'src', 'features', 'news', 'NewsPage.tsx'),
       join(root, 'src', 'renderer', 'src', 'features', 'chat', 'ChatPanel.tsx')
     ]
     for (const file of files) {
