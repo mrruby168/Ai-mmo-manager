@@ -75,88 +75,81 @@ export function DashboardPage(): React.JSX.Element {
       ) : null}
 
       {data ? (
-        <>
-          <div className="dashboard-stats">
-            <section className="card dashboard-stat-card">
-              <span className="muted">Doanh thu hôm nay</span>
-              <strong className="dashboard-stat-card__value">{formatUsd(data.today.totalUsd, true)}</strong>
-              <span className="muted">
-                {deltaText(data.today.totalUsd, data.today.yesterdayTotalUsd, 'vs hôm qua', 'Hôm qua')}
-              </span>
-            </section>
-            <section className="card dashboard-stat-card">
-              <span className="muted">Doanh thu tuần này</span>
-              <strong className="dashboard-stat-card__value">{formatUsd(data.week.totalUsd, true)}</strong>
-              <span className="muted">
-                {deltaText(data.week.totalUsd, data.week.lastWeekTotalUsd, 'vs tuần trước', 'Tuần trước')}
-              </span>
-            </section>
-            <section className="card dashboard-stat-card">
-              <span className="muted">Tiến độ mục tiêu</span>
-              {target !== null ? (
-                <>
-                  <div className="row dashboard-stat-card__head">
-                    <strong className="dashboard-stat-card__value dashboard-stat-card__value--small">
-                      {formatUsd(data.week.totalUsd, true)} / {formatUsd(target, true)}
-                    </strong>
-                    <span className="muted">{`${targetPercent.toFixed(1)}% hoàn thành`}</span>
-                  </div>
+        <div className="dashboard-grid">
+          <section className="card dashboard-stat-card">
+            <span className="muted">Doanh thu hôm nay</span>
+            <strong className="dashboard-stat-card__value">{formatUsd(data.today.totalUsd, true)}</strong>
+            <span className="muted">
+              {deltaText(data.today.totalUsd, data.today.yesterdayTotalUsd, 'vs hôm qua', 'Hôm qua')}
+            </span>
+          </section>
+          <section className="card dashboard-stat-card">
+            <span className="muted">Doanh thu tuần này</span>
+            <strong className="dashboard-stat-card__value">{formatUsd(data.week.totalUsd, true)}</strong>
+            <span className="muted">
+              {deltaText(data.week.totalUsd, data.week.lastWeekTotalUsd, 'vs tuần trước', 'Tuần trước')}
+            </span>
+          </section>
+          <section className="card dashboard-stat-card">
+            <span className="muted">Tiến độ mục tiêu</span>
+            {target !== null ? (
+              <>
+                <div className="row dashboard-stat-card__head">
+                  <strong className="dashboard-stat-card__value dashboard-stat-card__value--small">
+                    {formatUsd(data.week.totalUsd, true)} / {formatUsd(target, true)}
+                  </strong>
+                  <span className="muted">{`${targetPercent.toFixed(1)}% hoàn thành`}</span>
+                </div>
+                <div
+                  className="revenue-target-progress"
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.min(100, Math.round(targetPercent))}
+                  aria-label="Tiến độ mục tiêu tuần"
+                >
                   <div
-                    className="revenue-target-progress"
-                    role="progressbar"
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={Math.min(100, Math.round(targetPercent))}
-                    aria-label="Tiến độ mục tiêu tuần"
-                  >
-                    <div
-                      className="revenue-target-progress__fill"
-                      style={{ width: `${Math.min(100, targetPercent)}%` }}
-                    />
-                  </div>
-                </>
-              ) : (
-                <>
-                  <span className="muted">Chưa đặt mục tiêu tuần này</span>
-                  <div>
-                    <Button variant="ghost" size="sm" onClick={() => navigateTab('revenue')}>
-                      Đặt ở tab Doanh thu
-                    </Button>
-                  </div>
-                </>
-              )}
-            </section>
-          </div>
+                    className="revenue-target-progress__fill"
+                    style={{ width: `${Math.min(100, targetPercent)}%` }}
+                  />
+                </div>
+              </>
+            ) : (
+              <>
+                <span className="muted">Chưa đặt mục tiêu tuần này</span>
+                <div>
+                  <Button variant="ghost" size="sm" onClick={() => navigateTab('revenue')}>
+                    Đặt ở tab Doanh thu
+                  </Button>
+                </div>
+              </>
+            )}
+          </section>
 
-          <div className="dashboard-main">
-            <div className="dashboard-main__left">
-              <section className="card dashboard-chart-card">
-                <div className="section-title">
-                  <div>
-                    <h2>Doanh thu theo tuần</h2>
-                    <p className="muted">Doanh thu qua các tuần gần nhất</p>
-                  </div>
-                  <span className="muted">
-                    Tổng tuần này: {formatUsd(data.week.totalUsd, true)} (Đang tích lũy)
-                  </span>
-                </div>
-                <div className="dashboard-chart-card__scroll">
-                  <RevenueBarChart weeks={data.weeks} />
-                </div>
-              </section>
-
-              <section className="card dashboard-donut-card">
-                <h2>Tỷ trọng thu nhập 3 mảng</h2>
-                <p className="muted">Phân bổ doanh thu theo mảng chính</p>
-                <div className="dashboard-donut-card__scroll">
-                  <CategoryDonut shares={data.shares} />
-                </div>
-              </section>
+          <section className="card dashboard-chart-card">
+            <div className="section-title">
+              <div>
+                <h2 className="dashboard-card-title">Doanh thu theo tuần</h2>
+                <p className="muted dashboard-card-subtitle">Doanh thu 8 tuần gần nhất</p>
+              </div>
+              <span className="muted">
+                Tổng tuần này: {formatUsd(data.week.totalUsd, true)} (Đang tích lũy)
+              </span>
             </div>
+            <div className="dashboard-chart-card__body">
+              <RevenueBarChart weeks={data.weeks} />
+            </div>
+          </section>
 
-            <ActivityHistoryCard activities={data.activities} onChanged={() => void load()} />
-          </div>
-        </>
+          <section className="card dashboard-donut-card">
+            <h2 className="dashboard-card-title">Tỉ trọng thu nhập</h2>
+            <div className="dashboard-donut-card__body">
+              <CategoryDonut shares={data.shares} />
+            </div>
+          </section>
+
+          <ActivityHistoryCard activities={data.activities} onChanged={() => void load()} />
+        </div>
       ) : null}
     </div>
   )

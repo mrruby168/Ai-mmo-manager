@@ -141,14 +141,14 @@ export function ActivityHistoryCard({
   }
 
   return (
-    <section className="card activity-card" aria-label="Lịch sử hoạt động">
+    <section className="card activity-card dashboard-history-card" aria-label="Lịch sử hoạt động">
       <div className="section-title">
         <div>
-          <h2>Lịch sử hoạt động</h2>
-          <p className="muted">Các hoạt động & giao dịch gần đây</p>
+          <h2 className="dashboard-card-title">Lịch sử hoạt động</h2>
+          <p className="muted dashboard-card-subtitle">Các hoạt động & giao dịch gần đây</p>
         </div>
         {canMutate && !formOpen ? (
-          <Button variant="primary" size="sm" onClick={() => setFormOpen(true)}>
+          <Button className="activity-add-btn" variant="primary" size="sm" onClick={() => setFormOpen(true)}>
             + Thêm
           </Button>
         ) : null}

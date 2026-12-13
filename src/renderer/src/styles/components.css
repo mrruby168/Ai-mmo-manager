@@ -3283,16 +3283,14 @@ select.field__control {
 .dashboard-page {
   flex: 1 1 auto;
   min-height: 0;
-  overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
-  padding-bottom: var(--space-4);
+  overflow: hidden;
 }
 .revenue-chart {
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
 }
 .revenue-chart__bar {
   fill: var(--color-primary);
@@ -3307,7 +3305,7 @@ select.field__control {
 .revenue-chart__label,
 .revenue-chart__axis {
   fill: var(--color-muted);
-  font-size: 11px;
+  font-size: 10px;
 }
 .revenue-chart__note {
   margin: var(--space-2) 0 0;
@@ -3336,13 +3334,17 @@ select.field__control {
   align-items: center;
   gap: var(--space-2);
 }
-.dashboard-stats {
+/* đợt D fix layout: một grid duy nhất để mọi mép thẳng hàng */
+.dashboard-grid {
+  flex: 1 1 auto;
+  min-height: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: auto minmax(14rem, 1.2fr) minmax(9rem, 1fr);
   gap: var(--space-4);
+  margin-top: var(--space-4);
 }
 .dashboard-stat-card {
-  min-height: 6.5rem;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -3358,48 +3360,62 @@ select.field__control {
   justify-content: space-between;
   align-items: baseline;
 }
-.dashboard-main {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
-  gap: var(--space-4);
-  align-items: stretch;
-}
-.dashboard-main__left {
+.dashboard-chart-card {
+  grid-column: span 2;
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  min-height: 0;
   min-width: 0;
 }
-.dashboard-chart-card {
-  height: 330px;
-  display: flex;
-  flex-direction: column;
-}
-.dashboard-chart-card__scroll {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  margin-top: var(--space-3);
-}
 .dashboard-donut-card {
-  height: 260px;
+  grid-column: span 1;
   display: flex;
   flex-direction: column;
+  min-height: 0;
+  min-width: 0;
 }
-.dashboard-donut-card__scroll {
+.dashboard-history-card {
+  grid-column: 1 / -1;
+}
+.dashboard-card-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+.dashboard-card-subtitle {
+  font-size: 0.875rem;
+}
+.dashboard-chart-card__body {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
+  display: flex;
   margin-top: var(--space-3);
+}
+.dashboard-chart-card__body > div {
+  flex: 1;
+  min-width: 0;
+}
+.dashboard-donut-card__body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  margin-top: var(--space-3);
+}
+.activity-add-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .revenue-donut {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-4);
   align-items: center;
+  width: 100%;
 }
 .revenue-donut__svg {
-  width: 9.5rem;
-  height: 9.5rem;
+  width: min(9rem, 100%);
+  height: auto;
+  aspect-ratio: 1;
   flex: 0 0 auto;
 }
 .revenue-donut__track {
@@ -3515,11 +3531,20 @@ select.field__control {
   gap: var(--space-2);
 }
 @media (max-width: 899px) {
-  .dashboard-stats {
+  /* Ngoại lệ cuộn trang duy nhất: layout Dashboard xếp 1 cột khi cửa sổ hẹp. */
+  .dashboard-grid {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    overflow-y: auto;
+    align-content: start;
   }
-  .dashboard-main {
-    grid-template-columns: minmax(0, 1fr);
+  .dashboard-chart-card,
+  .dashboard-donut-card,
+  .dashboard-history-card {
+    grid-column: auto;
+  }
+  .dashboard-chart-card {
+    height: 16rem;
   }
   .activity-list {
     overflow: visible;
@@ -3528,54 +3553,6 @@ select.field__control {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-.dashboard-targets__head {
-  align-items: center;
-}
-.dashboard-target {
-  padding: var(--space-3) var(--space-4);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-}
-.dashboard-target__head {
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-.dashboard-target__check {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-  cursor: pointer;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.dashboard-target__title--done {
-  color: var(--color-muted);
-  text-decoration: line-through;
-}
-.dashboard-target__actions {
-  margin-left: auto;
-}
-.dashboard-target__progress {
-  height: 0.5rem;
-  margin-top: var(--space-2);
-  overflow: hidden;
-  background: var(--color-border);
-  border-radius: 999px;
-}
-.dashboard-target__progress-bar {
-  height: 100%;
-  background: var(--color-primary);
-  border-radius: 999px;
-  transition: width var(--transition-fast);
-}
-.dashboard-target__values {
-  margin: var(--space-1) 0 0;
-  font-size: 0.8125rem;
-}
-
 /* ===== v0.2.0 P5: Model Configuration 3 dòng + Web Search kéo rộng ===== */
 .model-config__slot-row {
   display: grid;
