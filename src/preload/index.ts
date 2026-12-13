@@ -59,8 +59,6 @@ const api: RendererApi = {
     send: (payload) => invoke(IPC.chatSend, payload),
     choose: (choiceId) => invoke(IPC.chatSend, { choiceId }),
     newSession: () => invoke(IPC.chatNewSession),
-    confirm: (actionId) => invoke(IPC.chatConfirm, { actionId }),
-    cancelAction: (actionId) => invoke(IPC.chatCancelAction, { actionId }),
     cancelTask: (channel) => invoke(IPC.aiCancel, channel ? { channel } : undefined)
   },
   ai: {

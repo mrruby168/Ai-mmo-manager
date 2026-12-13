@@ -31,8 +31,6 @@ export const IPC = {
   chatSend: 'chat:send',
   chatNewSession: 'chat:newSession',
   chatSubmitImport: 'chat:submitImport',
-  chatConfirm: 'chat:confirm',
-  chatCancelAction: 'chat:cancelAction',
   aiCancel: 'ai:cancel',
   aiGetLog: 'ai:getLog',
 

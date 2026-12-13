@@ -174,11 +174,12 @@ describe('U7: Chat, Sidebar và Dialog', () => {
     expect(baseCss).toMatch(/\.chat-composer\s*\{[^}]*flex:\s*0 0 auto/)
   })
 
-  it('PendingAction: nút xác nhận luôn thấy, JSON dài tự xuống dòng', () => {
-    expect(chat).toContain('pending-action__buttons')
-    expect(baseCss).toMatch(/\.pending-action__buttons\s*\{[^}]*position:\s*sticky/)
-    expect(baseCss).toMatch(/\.pending-action__block\s*\{[^}]*max-height:\s*9rem/)
-    expect(baseCss).toMatch(/\.pending-action__block\s*\{[^}]*overflow-wrap:\s*anywhere/)
+  it('Chat chỉ đọc (đợt D): không còn thẻ PendingAction, có form Tra cứu', () => {
+    expect(chat).not.toContain('PendingActionCard')
+    expect(chat).not.toContain('pending-action__buttons')
+    expect(chat).toContain('Check doanh thu hôm nay')
+    expect(chat).toContain('Vấn đề tra cứu:')
+    expect(chat).toContain('Gửi tra cứu')
   })
 
   it('Sidebar active rõ hơn nhưng vẫn 48px và icon 20px', () => {
@@ -206,7 +207,6 @@ describe('U8: khoá overflow và giữ bảng màu nút', () => {
 
   it('tên/URL/nhãn dài tự xuống dòng', () => {
     expect(baseCss).toMatch(/\.definition-list dd[\s\S]*?overflow-wrap:\s*anywhere/)
-expect(baseCss).toMatch(/\.pending-action__block\s*\{[^}]*overflow-wrap:\s*anywhere/)
   })
 
   it('giữ text-clamp-2 và primary #5b8def', () => {

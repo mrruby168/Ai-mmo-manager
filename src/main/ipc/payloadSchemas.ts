@@ -47,8 +47,6 @@ export const chatSendPayload = z.union([
   z.object({ choiceId: z.string().trim().min(1).max(64) })
 ])
 
-export const actionIdPayload = z.object({ actionId: z.string().trim().min(1).max(64) })
-
 /** `ai:cancel` accepts nothing (hủy tất cả), `{}` hoặc kênh chat. */
 export const aiCancelPayload = z
   .object({ channel: z.enum(['chat']).optional() })

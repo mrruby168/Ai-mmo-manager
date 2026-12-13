@@ -345,15 +345,6 @@ export interface ChatContext {
   projectId?: string | null
 }
 
-export interface PendingAction {
-  id: string
-  type: 'add' | 'update' | 'delete' | 'step_add' | 'step_update' | 'step_delete'
-  summary: string
-  details: string[]
-  before: string | null
-  after: string | null
-}
-
 export interface ChatChoice {
   id: string
   label: string
@@ -361,7 +352,6 @@ export interface ChatChoice {
 
 export interface ChatReply {
   message: string
-  pendingAction: PendingAction | null
   choices: ChatChoice[]
 }
 
@@ -435,8 +425,6 @@ export interface RendererApi {
     }): Promise<IpcResult<ChatReply>>
     choose(choiceId: string): Promise<IpcResult<ChatReply>>
     newSession(): Promise<IpcResult<{ ok: boolean }>>
-    confirm(actionId: string): Promise<IpcResult<{ message: string; ok: boolean }>>
-    cancelAction(actionId: string): Promise<IpcResult<{ canceled: boolean }>>
     cancelTask(channel?: AiChannel): Promise<IpcResult<{ canceled: boolean }>>
   }
   ai: {

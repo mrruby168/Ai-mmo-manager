@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { COST_TYPES, PROJECT_CATEGORIES, PROJECT_STATUSES, VERIFICATION_STATES } from '../src/shared/constants'
+import { PROJECT_CATEGORIES } from '../src/shared/constants'
 import { createWebSearchTool, getChatTools } from '../src/main/ai/tools'
 import type { AgentTool } from '../src/main/ai/agentRunner'
 import { toGoogleTools } from '../src/main/ai/providers/google'
@@ -48,12 +48,11 @@ describe('tool JSON schemas', () => {
         'list_projects',
         'get_project',
         'web_fetch',
-        'propose_add_projects',
-        'propose_update_project',
-        'propose_delete_projects',
+        'get_today_revenue_report',
         'ask_user_choice'
       ])
     )
+    expect(names.some((name) => name.startsWith('propose_'))).toBe(false)
   })
 
   it.each(allTools.map((tool) => [tool.name, tool] as const))(
@@ -65,48 +64,6 @@ describe('tool JSON schemas', () => {
     }
   )
 
-  it('describes project items with the same enums as the shared constants', () => {
-    const add = findTool('propose_add_projects').parameters as Record<string, unknown>
-    const projects = (add.properties as Record<string, unknown>).projects as Record<string, unknown>
-    const item = projects.items as Record<string, unknown>
-    const properties = item.properties as Record<string, Record<string, unknown>>
-
-    expect(item.required).toEqual(['name'])
-    expect(properties.category.enum).toEqual([...PROJECT_CATEGORIES])
-    expect(properties.costType.enum).toEqual([...COST_TYPES])
-    expect(properties.status.enum).toEqual([...PROJECT_STATUSES])
-    expect(properties.verification.enum).toEqual([...VERIFICATION_STATES])
-    expect((properties.socials.properties as Record<string, Record<string, unknown>>).other.items).toEqual({
-      type: 'string'
-    })
-    expect((properties.sources as Record<string, unknown>).items).toEqual({ type: 'string' })
-  })
-
-  it('describes the fields accepted by the update tool', () => {
-    const update = findTool('propose_update_project').parameters as Record<string, unknown>
-    const changes = (update.properties as Record<string, unknown>).changes as Record<string, unknown>
-    const properties = changes.properties as Record<string, unknown>
-
-    expect(Object.keys(properties)).toEqual(
-      expect.arrayContaining([
-        'category',
-        'name',
-        'website',
-        'socials',
-        'taskSummary',
-        'howToJoin',
-        'startDate',
-        'endDate',
-        'costType',
-        'costAmountUsd',
-        'status',
-        'verification',
-        'sources',
-        'notes'
-      ])
-    )
-  })
-
   it('createWebSearchTool declares a valid schema requiring query', () => {
     const searchTool = createWebSearchTool({ provider: 'tavily', search: async () => [] })
     expect(searchTool.name).toBe('web_search')
@@ -116,31 +73,23 @@ describe('tool JSON schemas', () => {
     expect(searchTool.parameters.required).toEqual(['query'])
   })
 
-  it('registers the P7 management tools', () => {
+  it('registers the read tools (đợt D chỉ đọc)', () => {
     const names = allTools.map((tool) => tool.name)
     expect(names).toEqual(
       expect.arrayContaining([
         'get_revenue_summary',
+        'get_today_revenue_report',
         'get_dashboard',
-        'find_deadline_candidates',
-        'propose_add_step',
-        'propose_update_step',
-        'propose_delete_step'
+        'find_deadline_candidates'
       ])
     )
+    expect(names.some((name) => name.startsWith('propose_'))).toBe(false)
   })
 
   it('find_deadline_candidates describes category with the shared enum', () => {
     const tool = findTool('find_deadline_candidates')
     const properties = (tool.parameters as { properties: Record<string, { enum?: string[] }> }).properties
     expect(properties.category?.enum).toEqual([...PROJECT_CATEGORIES])
-  })
-
-  it('propose_add_step requires title in its schema', () => {
-    const tool = findTool('propose_add_step')
-    expect(tool.parameters.required).toEqual(['title'])
-    const properties = (tool.parameters as Record<string, Record<string, unknown>>).properties
-    expect(Object.keys(properties)).toEqual(expect.arrayContaining(['projectId', 'title', 'content']))
   })
 
   it('getChatTools adds web_search only when a search provider is supplied', () => {

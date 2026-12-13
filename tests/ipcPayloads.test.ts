@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import { IPC } from '../src/shared/ipc-channels'
 import { providerSaveJsonSchema, providerTestSchema } from '../src/shared/schemas'
 import {
-  actionIdPayload,
   appOpenExternalPayload,
   appearancePayload,
   chatSendPayload,
@@ -134,8 +133,6 @@ const contracts: Array<{ channel: string; schema: { parse: (value: unknown) => u
   },
   { channel: IPC.chatSend, schema: chatSendPayload, payload: { text: '', providerId: 'google-gemini', modelId: 'gemini-3.5-flash-lite', attachment: { name: 'a.json', text: '{}' } } },
   { channel: IPC.chatSend, schema: chatSendPayload, payload: { choiceId: 'choice-1' } },
-  { channel: IPC.chatConfirm, schema: actionIdPayload, payload: { actionId: 'action-1' } },
-  { channel: IPC.chatCancelAction, schema: actionIdPayload, payload: { actionId: 'action-1' } },
 
   { channel: IPC.settingsSetLastSelection, schema: lastSelectionPayload, payload: { providerId: 'p', modelId: 'm' } },
   {
@@ -214,24 +211,13 @@ describe('preload ↔ main IPC payload contract', () => {
   })
 })
 
-describe('chat confirm payload regression', () => {
-  it('accepts the actionId sent by the preload', () => {
-    expect(actionIdPayload.parse({ actionId: 'act-1' })).toEqual({ actionId: 'act-1' })
-  })
-
-  it('rejects the old "id" shape that caused "expected string, received undefined"', () => {
-    expect(actionIdPayload.safeParse({ id: 'act-1' }).success).toBe(false)
-  })
-})
-
 describe('IPC validation errors', () => {
   it('includes the channel name so the failing call is identifiable', () => {
-    const result = actionIdPayload.safeParse({ id: 'act-1' })
+    const result = stepsDeletePayload.safeParse({})
     expect(result.success).toBe(false)
-    const formatted = formatZodError(result.error as ZodError, IPC.chatConfirm)
+    const formatted = formatZodError(result.error as ZodError, IPC.stepsDelete)
     expect(formatted.code).toBe('INVALID_INPUT')
-    expect(formatted.message).toContain(IPC.chatConfirm)
-    expect(formatted.message).toContain('actionId')
+    expect(formatted.message).toContain(IPC.stepsDelete)
   })
 
   it('names the channel for union mismatches too', () => {

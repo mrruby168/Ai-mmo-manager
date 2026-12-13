@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { LIMITS } from '@shared/constants'
 import type { AiMessage, AiResponse, AiToolSpec, ModelClient } from './types'
 import { AiError } from './types'
-import type { ChatChoice, PendingAction } from '@shared/types'
+import type { ChatChoice } from '@shared/types'
 
 export interface AgentToolContext {
   signal: AbortSignal
@@ -66,13 +66,9 @@ export type AgentResult =
       messages: AiMessage[]
       webSearch: AgentWebSearchTrace[]
     }
-  | { outcome: 'pending_action'; action: PendingAction; messages: AiMessage[]; webSearch: AgentWebSearchTrace[] }
-  | { outcome: 'submit'; payload: unknown; webSearch: AgentWebSearchTrace[] }
 
 export const HALT_KIND = {
-  choice: 'choice',
-  pendingAction: 'pending_action',
-  submit: 'submit'
+  choice: 'choice'
 } as const
 
 interface HaltPayload {
@@ -80,20 +76,10 @@ interface HaltPayload {
   kind: string
   question?: string
   choices?: ChatChoice[]
-  action?: PendingAction
-  payload?: unknown
 }
 
 export function haltWithChoice(question: string, choices: ChatChoice[]): HaltPayload {
   return { __halt: true, kind: HALT_KIND.choice, question, choices }
-}
-
-export function haltWithPendingAction(action: PendingAction): HaltPayload {
-  return { __halt: true, kind: HALT_KIND.pendingAction, action }
-}
-
-export function haltWithSubmit(payload: unknown): HaltPayload {
-  return { __halt: true, kind: HALT_KIND.submit, payload }
 }
 
 function asHalt(value: unknown): HaltPayload | null {
@@ -256,12 +242,6 @@ export async function runAgent(input: AgentInput): Promise<AgentResult> {
             messages,
             webSearch
           }
-        }
-        if (halt.kind === HALT_KIND.pendingAction && halt.action) {
-          return { outcome: 'pending_action', action: halt.action, messages, webSearch }
-        }
-        if (halt.kind === HALT_KIND.submit) {
-          return { outcome: 'submit', payload: halt.payload, webSearch }
         }
         // Unknown halt kind: keep the already-recorded tool results and move on.
         continue

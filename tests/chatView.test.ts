@@ -59,11 +59,11 @@ describe('Chat Box — bố cục và ràng buộc (FIX 5c)', () => {
     expect(tsx.toLowerCase()).toContain('.md')
   })
 
-  it('giữ nguyên Ctrl+Enter, dừng và xác nhận OK/Cancel', () => {
+  it('giữ nguyên Ctrl+Enter và nút Dừng; không còn thẻ xác nhận ghi dữ liệu (đợt D chỉ đọc)', () => {
     expect(tsx).toContain('event.ctrlKey || event.metaKey')
     expect(tsx).toContain('handleStop')
-    expect(tsx).toContain('PendingAction')
-    expect(tsx).toContain('handleConfirm')
-    expect(tsx).toContain('handleCancelAction')
+    expect(tsx).not.toContain('PendingActionCard')
+    expect(tsx).not.toContain('handleConfirm')
+    expect(tsx).not.toContain('handleCancelAction')
   })
 })

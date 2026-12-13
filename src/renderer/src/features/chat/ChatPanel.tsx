@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Paperclip } from 'lucide-react'
-import type { AppSettings, ChatChoice, PendingAction } from '@shared/types'
+import type { AppSettings, ChatChoice } from '@shared/types'
 import { chatRoleLabel, formatChatTime } from '@shared/chatView'
 import type { ChatRole } from '@shared/chatView'
 import {
@@ -20,7 +20,6 @@ interface ChatMessage {
   text: string
   at: string
   choices?: ChatChoice[]
-  pendingAction?: PendingAction | null
   /** FIX 4: chip tệp đã gửi kèm tin nhắn này. */
   attachment?: { name: string; size: number }
 }
@@ -104,18 +103,8 @@ function StopIcon({ size = 20 }: ChatIconProps): React.JSX.Element {
   )
 }
 
-function WarningIcon({ size = 18 }: ChatIconProps): React.JSX.Element {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-      <path d="M12 3.5L21 20H3l9-16.5z" />
-      <path d="M12 9.5v5" />
-      <path d="M12 17.2v.3" />
-    </svg>
-  )
-}
-
 export function ChatPanel(): React.JSX.Element {
-  const { refreshData, route } = useApp()
+  const { route } = useApp()
   const { isBusy } = useLock()
   const { pushToast } = useToast()
   const nextId = useRef(1)
@@ -133,7 +122,6 @@ export function ChatPanel(): React.JSX.Element {
   const [quickHint, setQuickHint] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [confirmingActionId, setConfirmingActionId] = useState<string | null>(null)
   const [researchOpen, setResearchOpen] = useState(false)
   const [researchProblem, setResearchProblem] = useState('')
   const [researchMode, setResearchMode] = useState<'default' | 'custom'>('default')
@@ -261,8 +249,7 @@ export function ChatPanel(): React.JSX.Element {
     appendMessage({
       role: 'assistant',
       text: result.data.message,
-      choices: result.data.choices,
-      pendingAction: result.data.pendingAction
+      choices: result.data.choices
     })
   }
 
@@ -278,7 +265,7 @@ export function ChatPanel(): React.JSX.Element {
     }
     appendMessage({
       role: 'system',
-      text: result.data.canceled ? 'Đã yêu cầu dừng AI. Khoá sẽ được giải phóng ngay khi lượt này kết thúc.' : 'Không có tác vụ AI nào đang chạy.'
+      text: result.data.canceled ? 'Đã yêu cầu dừng AI.' : 'Không có tác vụ AI nào đang chạy.'
     })
   }
 
@@ -298,30 +285,8 @@ export function ChatPanel(): React.JSX.Element {
     appendMessage({
       role: 'assistant',
       text: result.data.message,
-      choices: result.data.choices,
-      pendingAction: result.data.pendingAction
+      choices: result.data.choices
     })
-  }
-
-  async function handleConfirm(actionId: string): Promise<void> {
-    setConfirmingActionId(actionId)
-    const result = await window.api.chat.confirm(actionId)
-    setConfirmingActionId(null)
-    if (!result.ok) {
-      appendMessage({ role: 'system', text: result.error.message })
-      return
-    }
-    appendMessage({ role: 'system', text: result.data.message })
-    refreshData()
-  }
-
-  async function handleCancelAction(actionId: string): Promise<void> {
-    const result = await window.api.chat.cancelAction(actionId)
-    if (!result.ok) {
-      appendMessage({ role: 'system', text: result.error.message })
-      return
-    }
-    appendMessage({ role: 'system', text: 'Đã hủy hành động, không có gì thay đổi.' })
   }
 
   function handleQuick(action: (typeof QUICK_ACTIONS)[number]): void {
@@ -484,7 +449,7 @@ export function ChatPanel(): React.JSX.Element {
                   <SparkleIcon size={40} />
                 </span>
                 <p className="chat-empty__title">Mình giúp gì cho dự án của bạn?</p>
-                <p className="chat-empty__hint">Mọi thay đổi dữ liệu đều cần bạn bấm OK trước khi thực hiện.</p>
+                <p className="chat-empty__hint">Chat chỉ đọc dữ liệu và tra cứu — việc sửa dữ liệu làm trực tiếp trên giao diện.</p>
               </div>
             ) : null}
             {messages.map((message) =>
@@ -532,14 +497,6 @@ export function ChatPanel(): React.JSX.Element {
                           </Button>
                         ))}
                       </div>
-                    ) : null}
-                    {message.pendingAction ? (
-                      <PendingActionCard
-                        action={message.pendingAction}
-                        busy={confirmingActionId === message.pendingAction.id}
-                        onConfirm={() => void handleConfirm(message.pendingAction!.id)}
-                        onCancel={() => void handleCancelAction(message.pendingAction!.id)}
-                      />
                     ) : null}
                   </div>
                 </div>
@@ -673,52 +630,3 @@ export function ChatPanel(): React.JSX.Element {
   )
 }
 
-function PendingActionCard({
-  action,
-  busy,
-  onConfirm,
-  onCancel
-}: {
-  action: PendingAction
-  busy: boolean
-  onConfirm: () => void
-  onCancel: () => void
-}): React.JSX.Element {
-  return (
-    <div className="pending-action" role="group" aria-label="Xác nhận hành động">
-      <div className="pending-action__heading">
-        <span className="pending-action__icon" aria-hidden="true">
-          <WarningIcon />
-        </span>
-        <span className="pending-action__label">PendingAction</span>
-      </div>
-      <div className="pending-action__title">{action.summary}</div>
-      <div className="pending-action__details">
-        {action.details.map((detail, index) => (
-          <span key={index}>{detail}</span>
-        ))}
-      </div>
-      {action.before ? (
-        <div>
-          <div className="muted" style={{ fontSize: '0.75rem', marginBottom: '0.25rem' }}>Trước</div>
-          <pre className="pending-action__block">{action.before}</pre>
-        </div>
-      ) : null}
-      {action.after ? (
-        <div>
-          <div className="muted" style={{ fontSize: '0.75rem', marginBottom: '0.25rem' }}>Sau</div>
-          <pre className="pending-action__block">{action.after}</pre>
-        </div>
-      ) : null}
-      <div className="pending-action__buttons">
-        <Button size="sm" variant="primary" loading={busy} onClick={onConfirm}>
-          OK
-        </Button>
-        <Button size="sm" variant="secondary" disabled={busy} onClick={onCancel}>
-          Cancel
-        </Button>
-      </div>
-      <span className="muted" style={{ fontSize: '0.75rem' }}>Mọi thay đổi cần OK của bạn · Hết hạn sau 30 phút</span>
-    </div>
-  )
-}

@@ -29,7 +29,6 @@ export const LIMITS = {
   webFetchMaxRedirects: 5,
   aiToolResultMaxChars: 20_000,
   aiMaxSteps: 30,
-  pendingActionTtlMs: 30 * 60 * 1000,
   logMaxBytes: 2 * 1024 * 1024
 } as const
 

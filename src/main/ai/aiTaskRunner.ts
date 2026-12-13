@@ -78,12 +78,17 @@ export async function runAiTask<T>(
   label: string,
   taskIdPrefix: string,
   fn: (signal: AbortSignal, reporter: AiTaskReporter) => Promise<T>,
-  options?: { scopes?: LockScope[] }
+  options?: { scopes?: LockScope[]; skipLock?: boolean }
 ): Promise<T> {
   const channel = channelForPrefix(taskIdPrefix)
-  const feasibility = canStartAiTask(channel)
-  if (!feasibility.ok) {
-    throw new LockError('USER_EDITING', feasibility.reason)
+  // Chat chỉ đọc (đợt D): không tạo khóa/không làm mờ tab — bỏ qua kiểm tra userEditing
+  // và không acquire LockManager, nhưng vẫn đăng ký activeTasks để Hủy hoạt động.
+  const skipLock = options?.skipLock === true
+  if (!skipLock) {
+    const feasibility = canStartAiTask(channel)
+    if (!feasibility.ok) {
+      throw new LockError('USER_EDITING', feasibility.reason)
+    }
   }
 
   taskSequence += 1
@@ -102,7 +107,9 @@ export async function runAiTask<T>(
     }
   }
 
-  acquireAiLock(taskId, label, channel, options?.scopes ?? [])
+  if (!skipLock) {
+    acquireAiLock(taskId, label, channel, options?.scopes ?? [])
+  }
   activeTasks.set(taskId, { taskId, label, channel: channel ?? null, controller })
   if (channel) {
     // Tác vụ mới bắt đầu: xóa log cũ của kênh (không lưu qua lần chạy trước).
@@ -125,7 +132,9 @@ export async function runAiTask<T>(
     throw error
   } finally {
     activeTasks.delete(taskId)
-    releaseAiLock(taskId)
+    if (!skipLock) {
+      releaseAiLock(taskId)
+    }
     if (channel) {
       finishAiLog(channel)
     }

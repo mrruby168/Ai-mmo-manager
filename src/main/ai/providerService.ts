@@ -392,7 +392,7 @@ export function buildTaskChain(
 
 /**
  * Chat Box: model người dùng chọn là A1, A2/A3 lấy từ chuỗi Chat trong Model Configuration.
- * Chat luôn cần tool calling để thêm/sửa dự án bằng PendingAction.
+ * Chat luôn cần tool calling để gọi các tool đọc dữ liệu/tra cứu.
  */
 export function buildChatChain(selection: ModelSelection): TaskChain {
   const stored = getSettings().ai.taskModels?.chat ?? []

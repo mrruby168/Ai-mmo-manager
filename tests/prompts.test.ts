@@ -5,7 +5,7 @@ const SECTIONS = ['### VAI TRÒ', '### BỐI CẢNH', '### QUY TẮC', '### CÔN
 
 const prompt = buildChatSystemPrompt({ tab: 'sales', projectId: 'PRJ-001', projectName: 'Alpha', today: '2026-12-12' })
 
-// Every tool registered in src/main/ai/tools.ts (read tools + propose).
+// Every tool registered in src/main/ai/tools.ts (read-only sau đợt D).
 const REGISTERED_TOOLS = new Set([
   'list_projects',
   'get_project',
@@ -15,12 +15,6 @@ const REGISTERED_TOOLS = new Set([
   'find_deadline_candidates',
   'web_fetch',
   'web_search',
-  'propose_add_projects',
-  'propose_update_project',
-  'propose_add_step',
-  'propose_update_step',
-  'propose_delete_step',
-  'propose_delete_projects',
   'ask_user_choice'
 ])
 
@@ -109,20 +103,21 @@ describe('buildChatSystemPrompt — doanh thu hôm nay + tra cứu (đợt D)', 
   })
 })
 
-describe('buildChatSystemPrompt — Chat chỉ dùng CRUD đã có', () => {
-  it('nhắc đúng bộ tool CRUD và PendingAction/OK', () => {
-    expect(prompt).toContain('propose_add_projects')
-    expect(prompt).toContain('propose_update_project')
-    expect(prompt).toContain('propose_add_step')
-    expect(prompt).toContain('propose_update_step')
-    expect(prompt).toContain('propose_delete_step')
-    expect(prompt).toContain('propose_delete_projects')
+describe('buildChatSystemPrompt — Chat chỉ đọc (đợt D)', () => {
+  it('không nhắc tool ghi/PendingAction nữa mà nêu quyền chỉ-đọc', () => {
+    expect(prompt).not.toContain('propose_add_projects')
+    expect(prompt).not.toContain('propose_update_project')
+    expect(prompt).not.toContain('propose_add_step')
+    expect(prompt).not.toContain('propose_update_step')
+    expect(prompt).not.toContain('propose_delete_step')
+    expect(prompt).not.toContain('propose_delete_projects')
+    expect(prompt).not.toContain('PendingAction')
     expect(prompt).toContain('ask_user_choice')
-    expect(prompt).toContain('PendingAction')
-    expect(prompt).toContain('OK')
+    expect(prompt).toContain('chỉ đọc')
+    expect(prompt).toContain('không có chức năng thêm/sửa/xóa')
   })
 
-  it('không tự nhận đã sửa dữ liệu khi chưa gọi tool', () => {
+  it('không tự nhận đã sửa dữ liệu', () => {
     expect(prompt).toContain('không nói "đã thêm/đã sửa/đã xóa"')
   })
 })
