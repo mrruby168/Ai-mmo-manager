@@ -25,6 +25,7 @@ import {
 import type { ProjectIndexEntry } from '../db/projectsRepo'
 import { insertStep } from '../db/stepsRepo'
 import { setProjectWeekTotalFromLegacy, upsertDay } from '../db/revenueDayRepo'
+import { getClosedWeek } from '../db/revenueWeekRepo'
 import { weekStartOf } from '@shared/week'
 import { deleteLogoFile } from './logoService'
 import { logError } from './logger'
@@ -261,8 +262,12 @@ export function addProject(rawInput: unknown, origin: ProjectOrigin): AddResult 
       insertStep(allocated, step.title, step.content ?? '', step.createdAt ?? now, now)
     }
     // Doanh thu tuần đi kèm nhập vào dòng Thứ Hai của tuần hiện tại (nguồn sự thật từ đợt D).
-    if (fields.revenueUsd > 0) {
-      upsertDay(allocated, weekStartOf(new Date()), fields.revenueUsd, '', now)
+    // Tuần hiện tại đã chốt (hiếm) thì bỏ qua ghi ngày và đưa kỳ vọng đọc lại về 0.
+    const currentWeek = weekStartOf(new Date())
+    if (fields.revenueUsd > 0 && !getClosedWeek(currentWeek)) {
+      upsertDay(allocated, currentWeek, fields.revenueUsd, '', now)
+    } else if (fields.revenueUsd > 0) {
+      fields.revenueUsd = 0
     }
     return allocated
   })
@@ -328,10 +333,17 @@ export function updateProjectById(id: string, rawInput: unknown, expectedRowVers
     if (!applied) {
       throw new ProjectError('VERSION_CONFLICT', 'Dự án đã thay đổi ở nơi khác, hãy tải lại rồi thử lại')
     }
-    // Chỉ khi tổng tuần thực sự thay đổi mới chạm vào `revenue_days` (form chi tiết gửi kèm
-    // revenueUsd hiện tại trong mọi lần lưu ghi chú/nền tảng — không được cộng lại).
+    // Đường ghi legacy `revenueUsd` an toàn (đợt D nhóm 1):
+    // - bằng tổng hiện tại → không ghi (form chi tiết gửi kèm giá trị cũ trong mọi lần lưu);
+    // - khác → Thứ Hai gánh phần chênh lệch so với 6 ngày còn lại (xem revenueDayRepo);
+    // - tuần hiện tại đã chốt → bỏ qua lặng, các trường khác vẫn lưu bình thường.
     if (fields.revenueUsd !== existing.revenueUsd) {
-      setProjectWeekTotalFromLegacy(id, weekStartOf(new Date()), fields.revenueUsd, fields.updatedAt)
+      const currentWeek = weekStartOf(new Date())
+      if (getClosedWeek(currentWeek)) {
+        fields.revenueUsd = existing.revenueUsd
+      } else {
+        fields.revenueUsd = setProjectWeekTotalFromLegacy(id, currentWeek, fields.revenueUsd, fields.updatedAt)
+      }
     }
     return verifyWritten(id, fields)
   })

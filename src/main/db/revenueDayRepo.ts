@@ -125,15 +125,17 @@ export function deleteDay(projectId: string, day: string): void {
 }
 
 /**
- * Đặt lại tổng tuần hiện tại theo nghĩa cũ (`revenue_usd` tạm thời ở đợt D1):
- * các ngày sau Thứ Hai giữ nguyên, dòng Thứ Hai gánh phần còn lại để tổng tuần bằng `totalUsd`.
+ * Đặt lại tổng tuần theo nghĩa cũ (`revenue_usd` tạm thời ở đợt D):
+ * các ngày sau Thứ Hai giữ nguyên, dòng Thứ Hai gánh phần còn lại để tổng tuần bằng `totalUsd`
+ * (Thứ Hai = max(0, totalUsd − tổng 6 ngày còn lại)). Trả về tổng tuần thực tế sau khi ghi
+ * (có thể lớn hơn `totalUsd` khi 6 ngày còn lại đã vượt quá mức mới).
  */
 export function setProjectWeekTotalFromLegacy(
   projectId: string,
   weekStart: string,
   totalUsd: number,
   updatedAt: string
-): void {
+): number {
   const rows = getDatabase()
     .prepare('SELECT COALESCE(SUM(amount_usd), 0) AS total FROM revenue_days WHERE project_id = ? AND day > ? AND day <= ?')
     .get(projectId, weekStart, weekEndOf(weekStart)) as { total?: number } | undefined
@@ -144,6 +146,7 @@ export function setProjectWeekTotalFromLegacy(
   } else {
     upsertDay(projectId, weekStart, mondayAmount, '', updatedAt)
   }
+  return Math.round((otherDays + mondayAmount) * 100) / 100
 }
 
 export interface WeekTargetRow {
