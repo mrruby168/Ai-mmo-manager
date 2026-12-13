@@ -57,14 +57,16 @@ export function RevenueBarChart({ weeks }: { weeks: DashboardSummary['weeks'] })
                 {bar.isCurrent ? ' (đang diễn ra)' : ''}
               </title>
             </rect>
-            <text
-              x={bar.x + bar.width / 2}
-              y={TOP_PAD + bar.y - 6}
-              textAnchor="middle"
-              className="revenue-chart__value"
-            >
-              {formatUsd(bar.value)}
-            </text>
+            {bar.value > 0 ? (
+              <text
+                x={bar.x + bar.width / 2}
+                y={TOP_PAD + bar.y - 6}
+                textAnchor="middle"
+                className="revenue-chart__value"
+              >
+                {formatUsd(bar.value)}
+              </text>
+            ) : null}
             <circle
               cx={bar.x + bar.width / 2}
               cy={TOP_PAD + bar.y}
