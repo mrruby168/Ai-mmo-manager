@@ -317,8 +317,17 @@ export function updateProjectById(id: string, rawInput: unknown, expectedRowVers
     throw new ProjectError('VERSION_CONFLICT', 'Dự án đã thay đổi ở nơi khác, hãy tải lại rồi thử lại')
   }
 
+  const hasRevenueField =
+    typeof rawInput === 'object' &&
+    rawInput !== null &&
+    'revenueUsd' in (rawInput as Record<string, unknown>)
   const input = projectImportItemSchema.parse(coerceProjectItem(rawInput))
   const fields = toFields(input, new Date().toISOString())
+  // Payload không mang `revenueUsd` (form Sửa mới, card ghi chú/nền tảng) thì không được
+  // hiểu là đặt doanh thu về 0: giữ nguyên tổng tuần hiện tại khi đọc lại/khớp ghi.
+  if (!hasRevenueField) {
+    fields.revenueUsd = existing.revenueUsd
+  }
   const nameDuplicate = findNameDuplicate(input.category, fields.nameKey, id)
   if (nameDuplicate) {
     throw new ProjectError('DUPLICATE', `Trùng với dự án ${nameDuplicate.name} (${nameDuplicate.id})`)

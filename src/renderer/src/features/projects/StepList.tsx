@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ProjectStep } from '@shared/types'
-import { Badge } from '../../common/Badge'
 import { Button } from '../../common/Button'
 import { ErrorBlock, LoadingBlock } from '../../common/EmptyState'
 import { ConfirmDialog } from '../../common/Modal'
@@ -18,7 +17,10 @@ function formatStepDate(iso: string): string {
   )
 }
 
-/** Danh sách bước tiến trình của một hạng mục theo thứ tự tạo (cũ nhất trên cùng, bước mới thêm nằm cuối, có nhãn "Mới nhất"). */
+/**
+ * Danh sách bước của một hạng mục (đợt D): Bước 1 → Bước N từ trên xuống (cũ → mới),
+ * bước cuối cùng là bước hiện tại được nổi bật và luôn nằm cuối danh sách.
+ */
 export function StepList({
   projectId,
   canMutate
@@ -34,6 +36,7 @@ export function StepList({
   const [editingStep, setEditingStep] = useState<ProjectStep | null>(null)
   const [deletingStep, setDeletingStep] = useState<ProjectStep | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const scrollRef = useRef<HTMLDivElement | null>(null)
 
   const load = useCallback(async () => {
     const result = await window.api.steps.list(projectId)
@@ -48,6 +51,14 @@ export function StepList({
   useEffect(() => {
     void load()
   }, [load, dataVersion])
+
+  // Bước hiện tại (cuối danh sách) luôn hiện trong khung cuộn sau khi tải/thêm bước.
+  useEffect(() => {
+    const element = scrollRef.current
+    if (element) {
+      element.scrollTop = element.scrollHeight
+    }
+  }, [steps])
 
   function handleChanged(): void {
     void load()
@@ -82,7 +93,11 @@ export function StepList({
 
   return (
     <div className="step-list">
-      <div className="row step-list__actions">
+      <div className="row step-list__head">
+        <div>
+          <h2>Các bước thực hiện</h2>
+          {steps !== null ? <p className="muted">{steps.length} bước</p> : null}
+        </div>
         {canMutate ? (
           <Button variant="primary" size="sm" onClick={openCreate}>
             Thêm bước
@@ -95,27 +110,35 @@ export function StepList({
       {steps !== null && steps.length === 0 ? <p className="muted">Chưa có bước nào.</p> : null}
 
       {steps !== null && steps.length > 0 ? (
-        <div className="stack">
-          {steps.map((step, index) => (
-            <article key={step.id} className="step-card">
-              <div className="row step-card__head">
-                <h3 className="step-card__title">{step.title}</h3>
-                {index === steps.length - 1 ? <Badge tone="neutral">Mới nhất</Badge> : null}
-                <span className="muted step-card__date">{formatStepDate(step.createdAt)}</span>
-                {canMutate ? (
-                  <span className="row">
-                    <Button variant="ghost" size="sm" onClick={() => openEdit(step)}>
-                      Sửa
-                    </Button>
-                    <Button variant="ghost" size="sm" onClick={() => setDeletingStep(step)}>
-                      Xóa
-                    </Button>
-                  </span>
-                ) : null}
-              </div>
-              {step.content ? <p className="step-card__content">{step.content}</p> : null}
-            </article>
-          ))}
+        <div className="step-list__scroll" ref={scrollRef}>
+          <div className="stack">
+            {steps.map((step, index) => {
+              const isLatest = index === steps.length - 1
+              return (
+                <article key={step.id} className={`step-card${isLatest ? ' step-card--latest' : ''}`}>
+                  <div className="row step-card__head">
+                    <span className={isLatest ? 'step-card__label step-card__label--latest' : 'step-card__label'}>
+                      Bước {index + 1}
+                      {isLatest ? ' – Hiện tại' : ''}
+                    </span>
+                    <span className="muted step-card__date">{formatStepDate(step.createdAt)}</span>
+                    {canMutate ? (
+                      <span className="row step-card__actions">
+                        <Button variant="ghost" size="sm" onClick={() => openEdit(step)}>
+                          Sửa
+                        </Button>
+                        <Button variant="ghost" size="sm" onClick={() => setDeletingStep(step)}>
+                          Xóa
+                        </Button>
+                      </span>
+                    ) : null}
+                  </div>
+                  <h3 className="step-card__title">{step.title}</h3>
+                  {step.content ? <p className="step-card__content">{step.content}</p> : null}
+                </article>
+              )
+            })}
+          </div>
         </div>
       ) : null}
 

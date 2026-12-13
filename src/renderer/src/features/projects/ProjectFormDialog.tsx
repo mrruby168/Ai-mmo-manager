@@ -16,7 +16,6 @@ interface FormState {
   name: string
   website: string
   platformInfo: string
-  revenueUsd: string
   notes: string
   x: string
   discord: string
@@ -37,7 +36,6 @@ function emptyForm(category: ProjectCategory): FormState {
     name: '',
     website: '',
     platformInfo: '',
-    revenueUsd: '',
     notes: '',
     x: '',
     discord: '',
@@ -59,7 +57,6 @@ function fromProject(project: Project): FormState {
     name: project.name,
     website: project.website ?? '',
     platformInfo: project.platformInfo,
-    revenueUsd: project.revenueUsd === 0 ? '' : String(project.revenueUsd),
     notes: project.notes,
     x: project.socials.x ?? '',
     discord: project.socials.discord ?? '',
@@ -75,15 +72,6 @@ function fromProject(project: Project): FormState {
   }
 }
 
-function parseRevenueUsd(text: string): number | null {
-  const trimmed = text.trim()
-  if (trimmed === '') {
-    return 0
-  }
-  const value = Number(trimmed)
-  return Number.isFinite(value) && value >= 0 ? value : null
-}
-
 function buildPayload(form: FormState): Record<string, unknown> {
   const other = form.other
     .split(/[\n,]/)
@@ -95,7 +83,6 @@ function buildPayload(form: FormState): Record<string, unknown> {
     name: form.name.trim(),
     website: form.website.trim() || null,
     platformInfo: form.platformInfo.trim(),
-    revenueUsd: parseRevenueUsd(form.revenueUsd) ?? 0,
     notes: form.notes.trim(),
     socials: {
       x: form.x.trim() || undefined,
@@ -189,11 +176,7 @@ export function ProjectFormDialog({
       setError('Tên hạng mục không được rỗng')
       return
     }
-    if (parseRevenueUsd(form.revenueUsd) === null) {
-      setError('Doanh thu phải là số không âm (bỏ trống = 0)')
-      return
-    }
-    if (form.costType === 'paid' && (!form.costAmountUsd || Number(form.costAmountUsd) < 0)) {
+    if (mode === 'create' && form.costType === 'paid' && (!form.costAmountUsd || Number(form.costAmountUsd) < 0)) {
       setError('Hạng mục có phí phải nhập số tiền USD hợp lệ')
       return
     }
@@ -264,23 +247,19 @@ export function ProjectFormDialog({
         <Field label="Website" hint="Có thể nhập abc.com, app tự thêm https://" className="form-grid__full">
           <TextInput value={form.website} onChange={(event) => update('website', event.target.value)} />
         </Field>
-        <Field label="Thông tin nền tảng" className="form-grid__full">
-          <Textarea value={form.platformInfo} onChange={(event) => update('platformInfo', event.target.value)} />
-        </Field>
-        <Field label="Doanh thu (USD)" hint="Bỏ trống = 0">
-          <TextInput
-            type="number"
-            min="0"
-            step="0.01"
-            value={form.revenueUsd}
-            onChange={(event) => update('revenueUsd', event.target.value)}
-          />
-        </Field>
-        <Field label="Ghi chú" className="form-grid__full">
-          <Textarea value={form.notes} onChange={(event) => update('notes', event.target.value)} />
-        </Field>
+        {mode === 'create' ? (
+          <>
+            <Field label="Thông tin nền tảng" className="form-grid__full">
+              <Textarea value={form.platformInfo} onChange={(event) => update('platformInfo', event.target.value)} />
+            </Field>
+            <Field label="Ghi chú" className="form-grid__full">
+              <Textarea value={form.notes} onChange={(event) => update('notes', event.target.value)} />
+            </Field>
+          </>
+        ) : null}
       </div>
 
+      {mode === 'create' ? (
       <details className="form-advanced">
         <summary>Nâng cao</summary>
         <div className="form-grid">
@@ -335,6 +314,7 @@ export function ProjectFormDialog({
           </Field>
         </div>
       </details>
+      ) : null}
     </Modal>
   )
 }

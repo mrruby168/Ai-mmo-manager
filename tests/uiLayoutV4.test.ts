@@ -52,20 +52,17 @@ describe('U3 (v0.2.0): lưới card hạng mục không ẩn dữ liệu khi c�
 describe('U4: Project Detail chia vùng và cuộn nội dung dài', () => {
   const detail = readSource(PROJECT_DETAIL)
 
-  it('các khối theo đúng thứ tự: nền tảng, ghi chú, doanh thu, các bước, thông tin khác', () => {
-    expect(detail).toContain('className="project-detail"')
+  it('chi tiết đúng 3 card (đợt D): nền tảng, ghi chú, các bước; hết Doanh thu/Thông tin khác', () => {
+    expect(detail).toContain('project-detail-layout')
     const platform = detail.indexOf('Thông tin nền tảng')
     const notes = detail.indexOf('<h2>Ghi chú</h2>')
-    const revenue = detail.indexOf('<h2>Doanh thu</h2>')
-    const steps = detail.indexOf('<h2>Các bước</h2>')
-    const other = detail.indexOf('Thông tin khác')
     expect(platform).toBeGreaterThan(-1)
     expect(notes).toBeGreaterThan(platform)
-    expect(revenue).toBeGreaterThan(notes)
-    expect(steps).toBeGreaterThan(revenue)
-    expect(other).toBeGreaterThan(steps)
+    expect(detail).not.toContain('<h2>Doanh thu</h2>')
+    expect(detail).not.toContain('Thông tin khác')
     expect(detail).toContain('StepList')
-    expect(baseCss).toMatch(/\.project-detail\s*\{[^}]*display:\s*flex/)
+    expect(detail).toContain('<ProjectHeader')
+    expect(baseCss).toMatch(/\.project-detail-layout\s*\{[^}]*display:\s*grid/)
   })
 
   it('nhiệm vụ và ghi chú cuộn riêng, URL dài xuống dòng', () => {
@@ -75,10 +72,10 @@ describe('U4: Project Detail chia vùng và cuộn nội dung dài', () => {
     expect(baseCss).toMatch(/\.project-detail__notes-input\s*\{[^}]*max-height:\s*18rem/)
   })
 
-  it('trạng thái nằm trong khối Thông tin khác', () => {
-    const otherStart = detail.indexOf('Thông tin khác')
-    const statusAt = detail.indexOf('aria-label="Trạng thái hạng mục"')
-    expect(statusAt).toBeGreaterThan(otherStart)
+  it('trang chi tiết không còn ô nhập doanh thu hay chọn trạng thái (đợt D)', () => {
+    expect(detail).not.toContain('Lưu doanh thu')
+    expect(detail).not.toContain('revenueDraft')
+    expect(detail).not.toContain('aria-label="Trạng thái hạng mục"')
   })
 })
 
