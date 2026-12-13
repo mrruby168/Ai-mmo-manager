@@ -4,7 +4,7 @@
 - D3 chỉ đọc: đầu ra văn bản thường (`3f9aa26`), Check doanh thu hôm nay do code tính + form Tra cứu (`7152aa8`), gỡ toàn bộ tool ghi/PendingAction/OK-Cancel và lock của Chat (`3e957b5`). Chat không còn sửa được dữ liệu; mọi thay đổi làm trực tiếp trên giao diện.
 - Dữ liệu: migration v4 chuyển tổng tuần cũ thành dòng Thứ Hai của tuần hiện tại, chép mục tiêu Dashboard cũ đang hiệu lực một lần vào mục tiêu tuần; cột `projects.revenue_usd` giữ trong DB nhưng không còn là nguồn sự thật (đọc qua overlay tổng ngày tuần hiện tại).
 - Verify cuối đợt D: `npm run typecheck` PASS; `npm test` 66 file / 645 test PASS; `npm run build` PASS. GUI kiểm trên bản sao DB bằng profile tạm riêng. AI/Web Search thật, chốt tuần bằng đổi giờ máy thật vẫn cần người dùng xem.
-- Trạng thái: chờ người dùng test tổng thể rồi nhắn "test ok" mới phát hành v0.2.0 (bump version, PR, merge --no-ff, tag, CI 4 asset). Chưa bump/push/tag.
+- Trạng thái: người dùng đã test tổng thể và xác nhận "test ok"; bump `0.2.0` ở commit `chore(release): v0.2.0`, phát hành theo quy trình v0.1.8 (PR, merge --no-ff, tag `v0.2.0`, CI Build Windows Exe).
 
 ## WI-27 — v0.2.0: đơn giản hóa toàn diện (chờ kiểm tay Gói C, chưa phát hành) (2026-12-12)
 - Nhánh `feat/v0.2.0-simplify` tách từ `main` `b77c5b7` (v0.1.8). Gói A: P1 migration v3 (`48aa63f`), P2 đổi tên tab/card/bước (`5a3bcc6`), fix thứ tự bước cũ → mới (`4864c5c`), bỏ alias `mmo` (`b2c643e`). Gói B: P3 doanh thu tuần + Dashboard + bộ chốt tuần (`52047c2`), bỏ cột Tổng ở trang Doanh thu (`0a1decb`), P4 gỡ News/Scan/No-AI/priority/cache và tách `deadlineText` (`78b2065`), P5 Settings 3 dòng + Web Search Serper/Exa/Firecrawl (`25a9240`). Gói C: P6 khóa/làm mờ theo tab (`fbfb028`), P7 Chat quản lý app (`ae6735f`), P8 tài liệu (commit này).

@@ -78,7 +78,7 @@ Tính năng "thông báo và cập nhật app" được bắt đầu từ bản 
 - Phạm vi: không đổi schema/migration SQLite, không thêm dependency npm, không đổi màu thương hiệu.
 - Đã kiểm chứng: `npm run typecheck`, `npm test` (82 file / 924 test), `npm run build`; người dùng kiểm thử tay trong `npm run dev` và xác nhận OK.
 
-### v0.2.0 — Đơn giản hóa (đang thực hiện, chưa phát hành)
+### v0.2.0 — Đơn giản hóa
 
 - Tab mới: Dashboard / Sales / MMO / AI Work / Doanh thu / Settings. Sales dùng category cũ `event_mmo`, MMO dùng `airdrop`; thêm loại `ai_work`.
 - Hạng mục: lưới card; trang chi tiết Sales/MMO/AI Work đúng 3 card (Thông tin nền tảng, Ghi chú, Các bước theo thứ tự cũ → mới, bước mới nhất ở cuối và được nổi bật).
