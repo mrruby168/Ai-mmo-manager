@@ -185,7 +185,16 @@ async function executeChatTurn(
       // task's abort signal before the model is called.
       const enriched = await enrichWithLinks(userContent.slice(0, MAX_USER_CHARS), outerSignal)
       // FIX 4: tệp đính kèm được bọc thẻ dữ liệu và cắt ngắn trước khi vào ngữ cảnh.
-      const content = buildAttachmentUserContent(enriched.text, attachment)
+      let content = buildAttachmentUserContent(enriched.text, attachment)
+      // Đợt D: lượt Tra cứu dùng mốc thời gian do hệ thống chèn, model không tự đoán.
+      if (content.trimStart().startsWith('Tra cứu')) {
+        const shifted = new Date(Date.now() + 7 * 60 * 60 * 1000)
+        const pad = (value: number): string => String(value).padStart(2, '0')
+        const stamp = `${pad(shifted.getUTCHours())}:${pad(shifted.getUTCMinutes())}, ${pad(shifted.getUTCDate())}/${pad(
+          shifted.getUTCMonth() + 1
+        )}/${shifted.getUTCFullYear()}`
+        content += `\n(Hệ thống: bây giờ là ${stamp} GMT+7 — dùng đúng mốc này cho dòng "Cập nhật lúc", không tự đoán ngày giờ.)`
+      }
       const messages: AiMessage[] = [...current.messages, { role: 'user', content }]
 
       const result = await runAgent({

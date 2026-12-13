@@ -53,6 +53,28 @@ export function getProjectWeekTotal(projectId: string, weekStart: string): numbe
   return Number(row?.total ?? 0)
 }
 
+export interface TodayProjectSum {
+  projectName: string
+  amountUsd: number
+}
+
+/** Doanh thu của một ngày theo từng hạng mục (> 0), giảm dần theo số tiền. */
+export function listTodayProjectSums(day: string): TodayProjectSum[] {
+  const rows = getDatabase()
+    .prepare(
+      `SELECT p.name AS project_name, d.amount_usd AS amount_usd
+       FROM revenue_days d
+       JOIN projects p ON p.id = d.project_id
+       WHERE d.day = ? AND d.amount_usd > 0
+       ORDER BY d.amount_usd DESC, p.name COLLATE NOCASE`
+    )
+    .all(day) as Array<Record<string, unknown>>
+  return rows.map((row) => ({
+    projectName: String(row.project_name),
+    amountUsd: Number(row.amount_usd)
+  }))
+}
+
 /** Tổng doanh thu mọi hạng mục của một ngày. */
 export function sumDay(day: string): number {
   const row = getDatabase()

@@ -1,4 +1,5 @@
-import { dueWeekToClose, weekDays, weekEndOf, weekStartOf } from '@shared/week'
+import { formatUsd } from '@shared/format'
+import { dueWeekToClose, todayGmt7, weekDays, weekEndOf, weekStartOf } from '@shared/week'
 import type { RevenueDayEntry, RevenueProjectWeekDays, RevenueWeekSummary, RevenueWeekView } from '@shared/types'
 import { withTransaction } from '../db/connection'
 import { getProject as repoGetProject, listProjects } from '../db/projectsRepo'
@@ -9,6 +10,7 @@ import {
   getProjectWeekDays,
   listDaysUpTo,
   listProjectWeekSums,
+  listTodayProjectSums,
   setWeekTargetRow,
   upsertDay
 } from '../db/revenueDayRepo'
@@ -245,6 +247,44 @@ export function saveProjectDays(
     }
     return getProjectWeekDetail(projectId, start, now)
   })
+}
+
+export interface TodayRevenueReport {
+  day: string
+  totalUsd: number
+  items: Array<{ projectName: string; amountUsd: number }>
+}
+
+/** Báo cáo doanh thu hôm nay (GMT+7) do code tính sẵn — Chat chỉ chuyển nguyên văn (đợt D). */
+export function getTodayRevenueReport(now: Date = new Date()): TodayRevenueReport {
+  const day = todayGmt7(now)
+  const items = listTodayProjectSums(day)
+  return {
+    day,
+    totalUsd: items.reduce((sum, item) => sum + item.amountUsd, 0),
+    items
+  }
+}
+
+function formatReportDay(dateOnly: string): string {
+  return /^\d{4}-\d{2}-\d{2}$/.test(dateOnly)
+    ? `${dateOnly.slice(8, 10)}/${dateOnly.slice(5, 7)}/${dateOnly.slice(0, 4)}`
+    : dateOnly
+}
+
+export function formatTodayRevenueReport(report: TodayRevenueReport): string {
+  if (report.items.length === 0) {
+    return `📊 Hôm nay (${formatReportDay(report.day)}) chưa có doanh thu nào được ghi.`
+  }
+  const maxNameLength = Math.max(4, ...report.items.map((item) => Array.from(item.projectName).length))
+  const lines = [
+    `📊 Doanh thu ngày ${formatReportDay(report.day)} – các hạng mục`,
+    ...report.items.map(
+      (item) => `• ${item.projectName.padEnd(maxNameLength)} ${formatUsd(item.amountUsd, true)}`
+    ),
+    `${'Tổng'.padEnd(maxNameLength + 2)} ${formatUsd(report.totalUsd, true)}`
+  ]
+  return lines.join('\n')
 }
 
 export type WeekTargetResult = { weekStart: string; targetUsd: number | null }

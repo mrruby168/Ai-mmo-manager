@@ -10,6 +10,7 @@ const REGISTERED_TOOLS = new Set([
   'list_projects',
   'get_project',
   'get_revenue_summary',
+  'get_today_revenue_report',
   'get_dashboard',
   'find_deadline_candidates',
   'web_fetch',
@@ -84,6 +85,27 @@ describe('buildChatSystemPrompt — Check deadline', () => {
     const bare = buildChatSystemPrompt({ tab: 'dashboard', projectId: null, today: '2026-12-12' })
     expect(bare).toContain('Tab đang mở: Dashboard')
     expect(bare).toContain('Người dùng không mở chi tiết dự án nào.')
+  })
+})
+
+describe('buildChatSystemPrompt — doanh thu hôm nay + tra cứu (đợt D)', () => {
+  it('doanh thu hôm nay: gọi tool do code tính và chuyển nguyên văn, không tự cộng', () => {
+    expect(prompt).toContain('get_today_revenue_report')
+    expect(prompt).toContain('không tự cộng, không sửa số tiền')
+  })
+
+  it('tra cứu: mẫu báo cáo đủ tiêu đề, quy tắc nguồn thật và câu chưa cấu hình Web Search', () => {
+    expect(prompt).toContain('BÁO CÁO TRA CỨU')
+    expect(prompt).toContain('Kết luận nhanh')
+    expect(prompt).toContain('Độ tin cậy')
+    expect(prompt).toContain('Chưa cấu hình Web Search. Vào Settings → Web Search để chọn nhà cung cấp.')
+    expect(prompt).toContain('Chưa tìm thấy nguồn đủ tin cậy')
+    expect(prompt).toContain('không tự đoán ngày giờ')
+  })
+
+  it('đầu ra văn bản thường, không Markdown', () => {
+    expect(prompt).toContain('văn bản thường')
+    expect(prompt).toContain('Không dùng Markdown')
   })
 })
 

@@ -21,10 +21,11 @@ describe('chat context payload (P7)', () => {
 describe('ChatPanel (P7)', () => {
   const panel = read('src/renderer/src/features/chat/ChatPanel.tsx')
 
-  it('nút gợi ý đúng tên Check deadline và Tra cứu tổng hợp', () => {
-    expect(panel).toContain("'Check deadline'")
-    expect(panel).toContain("'Tra cứu tổng hợp'")
-    expect(panel).toContain('Tra cứu tổng hợp tab')
+  it('nút gợi ý đúng tên Check doanh thu hôm nay và Tra cứu (đợt D)', () => {
+    expect(panel).toContain("'Check doanh thu hôm nay'")
+    expect(panel).toContain("'Tra cứu'")
+    expect(panel).toContain('Vấn đề tra cứu:')
+    expect(panel).toContain('Gửi tra cứu')
   })
 
   it('gửi kèm context tab/dự án đang mở', () => {

@@ -8,7 +8,6 @@ import {
   formatAttachmentSize,
   validateChatAttachment
 } from '@shared/chatAttachment'
-import { TAB_LABEL } from '@shared/tabs'
 import { toPlainChatText } from '@shared/plainChatText'
 import { Button } from '../../common/Button'
 import { useApp } from '../../state/AppContext'
@@ -32,7 +31,7 @@ interface ChatAttachment {
   size: number
 }
 
-const QUICK_ACTIONS = ['Check deadline', 'Tra cứu tổng hợp'] as const
+const QUICK_ACTIONS = ['Check doanh thu hôm nay', 'Tra cứu'] as const
 
 interface ChatIconProps {
   size?: number
@@ -135,6 +134,10 @@ export function ChatPanel(): React.JSX.Element {
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [confirmingActionId, setConfirmingActionId] = useState<string | null>(null)
+  const [researchOpen, setResearchOpen] = useState(false)
+  const [researchProblem, setResearchProblem] = useState('')
+  const [researchMode, setResearchMode] = useState<'default' | 'custom'>('default')
+  const [researchCustom, setResearchCustom] = useState('')
 
   useEffect(() => {
     void window.api.settings.get().then((result) => {
@@ -174,6 +177,10 @@ export function ChatPanel(): React.JSX.Element {
     setError(null)
     setAttachment(null)
     setQuickHint(null)
+    setResearchOpen(false)
+    setResearchProblem('')
+    setResearchCustom('')
+    setResearchMode('default')
     pushToast('Đã bắt đầu cuộc trò chuyện mới', 'success')
   }
 
@@ -318,13 +325,26 @@ export function ChatPanel(): React.JSX.Element {
   }
 
   function handleQuick(action: (typeof QUICK_ACTIONS)[number]): void {
-    if (action === 'Check deadline') {
-      void sendText('Check deadline', null)
+    if (action === 'Check doanh thu hôm nay') {
+      void sendText('Check doanh thu hôm nay', null)
       return
     }
-    setInput(`Tra cứu tổng hợp tab ${TAB_LABEL[route.tab]}: `)
-    setQuickHint(null)
-    inputRef.current?.focus()
+    setResearchOpen(true)
+  }
+
+  async function handleResearchSubmit(): Promise<void> {
+    const problem = researchProblem.trim()
+    if (!problem) {
+      pushToast('Hãy nhập vấn đề tra cứu', 'error')
+      return
+    }
+    if (researchMode === 'custom' && !researchCustom.trim()) {
+      pushToast('Hãy nhập yêu cầu báo cáo khác', 'error')
+      return
+    }
+    const requirement = researchMode === 'default' ? 'Mặc định' : researchCustom.trim()
+    setResearchOpen(false)
+    await sendText(`Tra cứu: ${problem}\nYêu cầu báo cáo: ${requirement}`, null)
   }
 
   const hasAttachment = attachment !== null
@@ -375,7 +395,7 @@ export function ChatPanel(): React.JSX.Element {
 
           <div className="chat-quick-actions">
             {QUICK_ACTIONS.map((action) => {
-              const icon = action === 'Check deadline' ? <SparkleIcon /> : <PencilIcon />
+              const icon = action === 'Check doanh thu hôm nay' ? <SparkleIcon /> : <PencilIcon />
               return (
                 <Button
                   key={action}
@@ -392,6 +412,70 @@ export function ChatPanel(): React.JSX.Element {
               )
             })}
           </div>
+
+          {researchOpen ? (
+            <form
+              className="chat-research-form"
+              onSubmit={(event) => {
+                event.preventDefault()
+                void handleResearchSubmit()
+              }}
+            >
+              <label className="chat-research-form__field">
+                <span>Vấn đề tra cứu:</span>
+                <input
+                  className="field__control"
+                  value={researchProblem}
+                  maxLength={300}
+                  placeholder="Ví dụ: JumpTask có uy tín không?"
+                  aria-label="Vấn đề tra cứu"
+                  onChange={(event) => setResearchProblem(event.target.value)}
+                />
+              </label>
+              <fieldset className="chat-research-form__radios">
+                <legend>Yêu cầu báo cáo:</legend>
+                <label>
+                  <input
+                    type="radio"
+                    name="research-mode"
+                    checked={researchMode === 'default'}
+                    onChange={() => setResearchMode('default')}
+                  />{' '}
+                  Mặc định
+                </label>
+                <label>
+                  <input
+                    type="radio"
+                    name="research-mode"
+                    checked={researchMode === 'custom'}
+                    onChange={() => setResearchMode('custom')}
+                  />{' '}
+                  Khác
+                </label>
+              </fieldset>
+              {researchMode === 'custom' ? (
+                <label className="chat-research-form__field">
+                  <span>Yêu cầu báo cáo khác:</span>
+                  <input
+                    className="field__control"
+                    value={researchCustom}
+                    maxLength={500}
+                    placeholder="Mô tả định dạng báo cáo bạn muốn…"
+                    aria-label="Yêu cầu báo cáo khác"
+                    onChange={(event) => setResearchCustom(event.target.value)}
+                  />
+                </label>
+              ) : null}
+              <div className="row chat-research-form__actions">
+                <Button type="submit" variant="primary" size="sm" disabled={!canChat}>
+                  Gửi tra cứu
+                </Button>
+                <Button variant="ghost" size="sm" onClick={() => setResearchOpen(false)}>
+                  Huỷ
+                </Button>
+              </div>
+            </form>
+          ) : null}
 
           <div className="chat-messages" aria-live="polite">
             {messages.length === 0 ? (

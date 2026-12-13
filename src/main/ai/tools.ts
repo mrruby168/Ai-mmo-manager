@@ -12,7 +12,7 @@ import { normalizeNameKey } from '@shared/normalize'
 import { extractMilestoneFromText, findDateInText } from '@shared/deadlineText'
 import { dueWeekToClose, gmt7DateOnly } from '@shared/week'
 import { getDashboardSummary } from '../services/dashboardService'
-import { getWeekView } from '../services/revenueWeekService'
+import { formatTodayRevenueReport, getTodayRevenueReport, getWeekView } from '../services/revenueWeekService'
 import { getStep, listSteps } from '../db/stepsRepo'
 import type { PendingAction, Project, AiLogLevel } from '@shared/types'
 import { projectImportItemSchema } from '@shared/schemas'
@@ -266,6 +266,15 @@ const getRevenueSummaryTool: AgentTool = {
     }
     return safeJson(getWeekView(weekStart))
   }
+}
+
+const getTodayRevenueReportTool: AgentTool = {
+  name: 'get_today_revenue_report',
+  description:
+    'Báo cáo doanh thu hôm nay (GMT+7) do code tính sẵn: các hạng mục có doanh thu hôm nay sắp giảm dần và tổng. ' +
+    'Khi người dùng hỏi doanh thu hôm nay, gọi tool này rồi chuyển nguyên văn khối văn bản trả về (chỉ thêm tối đa một câu mở đầu thân thiện); không tự cộng hay sửa số.',
+  parameters: { type: 'object', properties: {} },
+  handler: () => formatTodayRevenueReport(getTodayRevenueReport())
 }
 
 const getDashboardTool: AgentTool = {
@@ -916,6 +925,7 @@ export function getChatTools(options: ChatToolOptions = {}): AgentTool[] {
     listProjectsTool,
     getProjectTool,
     getRevenueSummaryTool,
+    getTodayRevenueReportTool,
     getDashboardTool,
     findDeadlineCandidatesTool,
     proposeAddProjectsTool,
