@@ -81,10 +81,11 @@ Tính năng "thông báo và cập nhật app" được bắt đầu từ bản 
 ### v0.2.0 — Đơn giản hóa (đang thực hiện, chưa phát hành)
 
 - Tab mới: Dashboard / Sales / MMO / AI Work / Doanh thu / Settings. Sales dùng category cũ `event_mmo`, MMO dùng `airdrop`; thêm loại `ai_work`.
-- Hạng mục: lưới card, Thông tin nền tảng, Doanh thu (USD) nhập ở trang chi tiết, Các bước theo thứ tự cũ → mới; trường cũ nằm trong mục Thông tin khác/Nâng cao.
-- Doanh thu theo tuần: bảng 2 cột (Tên hạng mục | Doanh thu của tuần), tự chốt hết Chủ nhật (GMT+7) và reset doanh thu; Dashboard có biểu đồ tuần + mục tiêu.
-- Chat AI quản lý app ở mọi tab: Check deadline, Tra cứu tổng hợp theo tab, tìm web khi đã cấu hình; sửa bước/doanh thu qua thẻ xác nhận OK. App khóa/làm mờ đúng tab AI đang xử lý, các tab khác dùng bình thường.
-- Settings: Model Configuration đúng 3 dòng (AI chính/dự phòng 1/dự phòng 2, lưu ngay), Web Search thêm Serper/Exa/Firecrawl.
+- Hạng mục: lưới card; trang chi tiết Sales/MMO/AI Work đúng 3 card (Thông tin nền tảng, Ghi chú, Các bước theo thứ tự cũ → mới, bước mới nhất ở cuối và được nổi bật).
+- Doanh thu theo ngày: nhập từng ngày Thứ Hai–Chủ nhật (GMT+7) ở trang chi tiết doanh thu trong tab Doanh thu; tuần tự chốt hết Chủ nhật, tuần đã chốt bất biến từ ảnh chụp; mục tiêu tuần đặt ở tab Doanh thu và tự kế thừa sang các tuần sau.
+- Dashboard mới: 3 card số (hôm nay / tuần này / tiến độ mục tiêu), biểu đồ doanh thu 5 tuần (cột + đường), biểu đồ tỷ trọng 3 mảng và lịch sử hoạt động nhập tay (chỉ ghi nhớ, không cộng doanh thu).
+- Chat AI **chỉ đọc** ở mọi tab (thay đổi so với trước v0.2.0: không còn ghi/sửa/xóa dữ liệu qua chat, không thẻ xác nhận OK): đọc dữ liệu app, tìm web, “Check doanh thu hôm nay” do code tính và form “Tra cứu” theo mẫu báo cáo. Đầu ra văn bản thường. Chat chạy không khóa tab nào.
+- Settings: Model Configuration đúng 3 dòng tách khung Provider / Model (AI chính/dự phòng 1/dự phòng 2, lưu ngay), Web Search thêm Serper/Exa/Firecrawl.
 - Đã gỡ: News/Check News, Scan Project, chế độ No AI, chọn dự án ưu tiên, cache AI. Bảng cũ trong DB giữ nguyên, không còn hiển thị.
-- Dữ liệu: nâng cấp tự chạy migration v3 và tạo sao lưu `.bak-v2` cạnh file DB khi nâng từ v2.
+- Dữ liệu: nâng cấp tự chạy migration v3 (sao lưu `.bak-v2` khi nâng từ v2) và v4 (sao lưu `.bak-v3` khi nâng từ v3): thêm doanh thu theo ngày, mục tiêu tuần và lịch sử hoạt động; cột doanh thu tổng cũ giữ trong DB nhưng không còn là nguồn sự thật.
 - Lưu ý tương thích JSON: alias `mmo` bị bỏ vì mơ hồ; file JSON viết tay dùng `mmo` phải đổi thành event_mmo/sales hoặc airdrop. File export chính thức không ảnh hưởng.
