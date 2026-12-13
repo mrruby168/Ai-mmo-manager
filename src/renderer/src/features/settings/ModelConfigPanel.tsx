@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react'
+import { Cpu, Layers } from 'lucide-react'
 import {
   chainSlot,
   chainWarnings,
+  firstUnusedModelSelection,
   listModelChoices,
+  modelsOfProvider,
   selectionFromKey,
   selectionKey,
   setChainSlot
@@ -22,9 +25,9 @@ interface ModelConfigPanelProps {
 const SLOT_LABELS = ['AI chính', 'AI dự phòng 1', 'AI dự phòng 2'] as const
 
 /**
- * Tab Settings → Model Configuration: chuỗi Chat A1 → A2 → A3 gồm đúng 3 dòng
- * (AI chính, AI dự phòng 1, AI dự phòng 2); lưu ngay khi đổi qua IPC
- * `settings:setModelConfig` với payload `{ chain }`.
+ * Tab Settings → Model Configuration (đợt D): mỗi vị trí A1/A2/A3 gồm 2 khung riêng —
+ * Provider rồi Model (model lọc theo Provider đã chọn). Logic chuỗi và hợp đồng lưu
+ * `taskModels.chat` giữ nguyên như trước; chỉ đổi giao diện.
  */
 export function ModelConfigPanel({ ai, providers, onChanged }: ModelConfigPanelProps): React.JSX.Element {
   const { pushToast } = useToast()
@@ -54,25 +57,53 @@ export function ModelConfigPanel({ ai, providers, onChanged }: ModelConfigPanelP
     onChanged()
   }
 
-  function handleSlotChange(index: number, value: string): void {
+  function handleProviderChange(index: number, providerId: string): void {
+    if (!providerId) {
+      const next = setChainSlot(chain, index, null)
+      setChain(next)
+      void save(next)
+      return
+    }
+    const usedKeys = new Set(
+      chain.filter((_, slot) => slot !== index).map((selection) => selectionKey(selection))
+    )
+    const nextSelection = firstUnusedModelSelection(providers, providerId, usedKeys)
+    const next = setChainSlot(chain, index, nextSelection)
+    setChain(next)
+    void save(next)
+  }
+
+  function handleModelChange(index: number, value: string): void {
     const next = setChainSlot(chain, index, selectionFromKey(value))
     setChain(next)
     void save(next)
   }
 
-  function optionsFor(index: number): ListboxOption[] {
-    const usedElsewhere = new Set(chain.filter((_, slot) => slot !== index).map((selection) => selectionKey(selection)))
-    const options: ListboxOption[] = choices.map((choice) => ({
-      value: choice.key,
-      label: choice.label,
-      badge: choice.costTier === 'paid' ? 'Paid' : 'Free',
-      icon: <ProviderLogo name={choice.providerName} baseUrl={choice.providerBaseUrl} size={18} />,
-      disabled: usedElsewhere.has(choice.key)
+  function providerOptions(index: number): ListboxOption[] {
+    const options: ListboxOption[] = providers.map((provider) => ({
+      value: provider.id,
+      label: provider.hasApiKey ? provider.name : `${provider.name} · Thiếu API Key`,
+      icon: <ProviderLogo name={provider.name} baseUrl={provider.baseUrl} size={18} />
     }))
     if (index > 0) {
       options.unshift({ value: '', label: 'Không dùng' })
     }
     return options
+  }
+
+  function modelOptions(index: number, providerId: string): ListboxOption[] {
+    const usedElsewhere = new Set(
+      chain.filter((_, slot) => slot !== index).map((selection) => selectionKey(selection))
+    )
+    return modelsOfProvider(providers, providerId).map((model) => {
+      const selection = { providerId, modelId: model.id }
+      return {
+        value: selectionKey(selection),
+        label: model.supportsTools ? model.label : `${model.label} (không hỗ trợ tool calling)`,
+        badge: model.costTier === 'paid' ? 'Paid' : 'Free',
+        disabled: usedElsewhere.has(selectionKey(selection))
+      }
+    })
   }
 
   return (
@@ -93,20 +124,42 @@ export function ModelConfigPanel({ ai, providers, onChanged }: ModelConfigPanelP
           </div>
         ) : null}
 
+        <div className="model-config__grid-head" aria-hidden="true">
+          <span />
+          <span className="model-config__column-label">
+            <Layers size={14} /> Provider
+          </span>
+          <span className="model-config__column-label">
+            <Cpu size={14} /> Model
+          </span>
+        </div>
+
         <div className="stack model-config__slots">
-          {SLOT_LABELS.map((label, index) => (
-            <div className="model-config__slot-row" key={label}>
-              <span className="model-config__slot-label">{label}</span>
-              <Listbox
-                ariaLabel={label}
-                options={optionsFor(index)}
-                value={selectionKey(chainSlot(chain, index))}
-                placeholder={index === 0 ? 'Chọn AI chính' : 'Không dùng'}
-                disabled={disabled}
-                onChange={(value) => handleSlotChange(index, value)}
-              />
-            </div>
-          ))}
+          {SLOT_LABELS.map((label, index) => {
+            const selection = chainSlot(chain, index)
+            const providerId = selection?.providerId ?? ''
+            return (
+              <div className="model-config__slot-row" key={label}>
+                <span className="model-config__slot-label">{label}</span>
+                <Listbox
+                  ariaLabel={`${label} — Provider`}
+                  options={providerOptions(index)}
+                  value={providerId}
+                  placeholder={index === 0 ? 'Chọn Provider' : 'Không dùng'}
+                  disabled={disabled}
+                  onChange={(value) => handleProviderChange(index, value)}
+                />
+                <Listbox
+                  ariaLabel={`${label} — Model`}
+                  options={providerId ? modelOptions(index, providerId) : []}
+                  value={selectionKey(selection)}
+                  placeholder={providerId ? 'Chọn model' : 'Chọn Provider trước'}
+                  disabled={disabled || !providerId}
+                  onChange={(value) => handleModelChange(index, value)}
+                />
+              </div>
+            )
+          })}
         </div>
 
         {chain.length === 0 ? <p className="muted">Chưa chọn AI chính.</p> : null}

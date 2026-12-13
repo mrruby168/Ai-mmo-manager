@@ -1,4 +1,4 @@
-import type { ModelChain, ModelSelection, ProviderConfig, WebSearchView } from './types'
+import type { ModelChain, ModelSelection, ProviderConfig, ProviderModel, WebSearchView } from './types'
 
 /**
  * Hàm thuần cho tab Settings → Model Configuration.
@@ -83,6 +83,29 @@ export function setChainSlot(chain: ModelChain, index: number, selection: ModelS
     }
   }
   return result
+}
+
+/** Model của một Provider (khung Model ở Model Configuration chỉ lọc theo Provider này — đợt D). */
+export function modelsOfProvider(providers: readonly ProviderConfig[], providerId: string): ProviderModel[] {
+  return providers.find((provider) => provider.id === providerId)?.models ?? []
+}
+
+/**
+ * Model đầu tiên của Provider chưa bị dùng ở các ô khác trong chuỗi.
+ * Dùng khi đổi Provider: model được đặt lại về lựa chọn hợp lệ đầu tiên này (hoặc null).
+ */
+export function firstUnusedModelSelection(
+  providers: readonly ProviderConfig[],
+  providerId: string,
+  usedKeys: ReadonlySet<string>
+): ModelSelection | null {
+  for (const model of modelsOfProvider(providers, providerId)) {
+    const selection = { providerId, modelId: model.id }
+    if (!usedKeys.has(selectionKey(selection))) {
+      return selection
+    }
+  }
+  return null
 }
 
 /** App đã cấu hình Web Search chưa (News/Scan dùng được model thiếu Web Search gốc khi có). */

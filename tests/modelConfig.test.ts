@@ -3,7 +3,9 @@ import {
   appSearchConfigured,
   chainSlot,
   chainWarnings,
+  firstUnusedModelSelection,
   listModelChoices,
+  modelsOfProvider,
   selectionFromKey,
   selectionKey,
   setChainSlot
@@ -45,6 +47,21 @@ describe('listModelChoices', () => {
     expect(choices.map((choice) => choice.key)).toEqual(['p1::m1', 'p1::m2', 'p2::m3'])
     expect(choices.map((choice) => choice.label)).toEqual(['Provider 1 · Một', 'Provider 1 · Hai', 'Provider 2 · Ba'])
     expect(choices[2]).toMatchObject({ supportsTools: true, supportsWebSearch: false, costTier: 'paid' })
+  })
+})
+
+describe('provider/model split helpers (đợt D)', () => {
+  it('modelsOfProvider chỉ trả model của Provider đã chọn', () => {
+    expect(modelsOfProvider(providers, 'p1').map((model) => model.id)).toEqual(['m1', 'm2'])
+    expect(modelsOfProvider(providers, 'p2').map((model) => model.id)).toEqual(['m3'])
+    expect(modelsOfProvider(providers, 'khong-ton-tai')).toEqual([])
+  })
+
+  it('đổi Provider đặt lại model đầu tiên chưa dùng; tất cả đã dùng thì null', () => {
+    expect(firstUnusedModelSelection(providers, 'p1', new Set())).toEqual(m1)
+    expect(firstUnusedModelSelection(providers, 'p1', new Set(['p1::m1']))).toEqual(m2)
+    expect(firstUnusedModelSelection(providers, 'p1', new Set(['p1::m1', 'p1::m2']))).toBeNull()
+    expect(firstUnusedModelSelection(providers, 'p2', new Set())).toEqual(m3)
   })
 })
 

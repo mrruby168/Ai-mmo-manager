@@ -3627,7 +3627,28 @@ select.field__control {
 .model-config__slot-label {
   font-weight: 600;
 }
-@media (max-width: 640px) {
+/* đợt D: mỗi vị trí tách 2 khung Provider / Model */
+.model-config__grid-head,
+.model-config__slot-row {
+  grid-template-columns: 8rem minmax(0, 1fr) minmax(0, 1fr);
+}
+.model-config__grid-head {
+  display: grid;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+.model-config__column-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+@media (max-width: 899px) {
+  .model-config__grid-head {
+    display: none;
+  }
   .model-config__slot-row {
     grid-template-columns: 1fr;
     gap: var(--space-1);
