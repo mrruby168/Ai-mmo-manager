@@ -9,9 +9,11 @@ interface ProjectHeaderProps {
   project: Project
   canMutate: boolean
   logoBusy: 'file' | 'auto' | null
+  /** Ẩn 2 nút đổi/làm mới logo (trang chi tiết doanh thu lấy logo từ dữ liệu dự án). Mặc định hiện. */
+  showLogoActions?: boolean
   onBack: () => void
-  onLogoFile: () => void
-  onLogoAuto: () => void
+  onLogoFile?: () => void
+  onLogoAuto?: () => void
   onEdit: () => void
   onDelete: () => void
 }
@@ -21,6 +23,7 @@ export function ProjectHeader({
   project,
   canMutate,
   logoBusy,
+  showLogoActions = true,
   onBack,
   onLogoFile,
   onLogoAuto,
@@ -49,18 +52,22 @@ export function ProjectHeader({
         </div>
       </div>
       <div className="row">
-        <Button
-          size="sm"
-          variant="secondary"
-          loading={logoBusy === 'file'}
-          disabled={!canMutate}
-          onClick={onLogoFile}
-        >
-          Đổi logo
-        </Button>
-        <Button size="sm" variant="ghost" loading={logoBusy === 'auto'} disabled={!canMutate} onClick={onLogoAuto}>
-          Làm mới logo
-        </Button>
+        {showLogoActions && onLogoFile && onLogoAuto ? (
+          <>
+            <Button
+              size="sm"
+              variant="secondary"
+              loading={logoBusy === 'file'}
+              disabled={!canMutate}
+              onClick={onLogoFile}
+            >
+              Đổi logo
+            </Button>
+            <Button size="sm" variant="ghost" loading={logoBusy === 'auto'} disabled={!canMutate} onClick={onLogoAuto}>
+              Làm mới logo
+            </Button>
+          </>
+        ) : null}
         <Button variant="secondary" onClick={onEdit} disabled={!canMutate}>
           Sửa
         </Button>

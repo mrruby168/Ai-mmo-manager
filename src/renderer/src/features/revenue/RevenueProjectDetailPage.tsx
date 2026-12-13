@@ -65,7 +65,6 @@ export function RevenueProjectDetailPage({
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [confirmLeave, setConfirmLeave] = useState(false)
-  const [logoBusy, setLogoBusy] = useState<'file' | 'auto' | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -166,24 +165,6 @@ export function RevenueProjectDetailPage({
     closeRevenueProject()
   }
 
-  async function handleLogo(mode: 'file' | 'auto'): Promise<void> {
-    if (!project) {
-      return
-    }
-    setLogoBusy(mode)
-    const result = await window.api.projects.setLogo(
-      mode === 'file' ? { id: project.id } : { id: project.id, autoFetch: true }
-    )
-    setLogoBusy(null)
-    if (!result.ok) {
-      pushToast(result.error.message, 'error')
-      return
-    }
-    setProject(result.data.project)
-    pushToast(result.data.message, result.data.logoUpdated ? 'success' : 'info')
-    refreshData()
-  }
-
   if (loading) {
     return <LoadingBlock message="Đang tải doanh thu…" />
   }
@@ -202,10 +183,9 @@ export function RevenueProjectDetailPage({
       <ProjectHeader
         project={project}
         canMutate={!isTabLocked('revenue')}
-        logoBusy={logoBusy}
+        logoBusy={null}
+        showLogoActions={false}
         onBack={handleBack}
-        onLogoFile={() => void handleLogo('file')}
-        onLogoAuto={() => void handleLogo('auto')}
         onEdit={() => setFormOpen(true)}
         onDelete={() => setConfirmDelete(true)}
       />

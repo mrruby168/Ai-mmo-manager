@@ -10,6 +10,8 @@ const TOKENS = join(SRC, 'styles', 'tokens.css')
 const PROJECT_CARD = join(SRC, 'features', 'projects', 'ProjectCard.tsx')
 const PROJECT_DETAIL = join(SRC, 'features', 'projects', 'ProjectDetailPage.tsx')
 const REVENUE_PAGE = join(SRC, 'features', 'revenue', 'RevenuePage.tsx')
+const REVENUE_DETAIL_PAGE = join(SRC, 'features', 'revenue', 'RevenueProjectDetailPage.tsx')
+const PROJECT_HEADER = join(SRC, 'features', 'projects', 'ProjectHeader.tsx')
 const DASHBOARD_PAGE = join(SRC, 'features', 'dashboard', 'DashboardPage.tsx')
 const SETTINGS_PAGE = join(SRC, 'features', 'settings', 'SettingsPage.tsx')
 const CHAT_PANEL = join(SRC, 'features', 'chat', 'ChatPanel.tsx')
@@ -116,6 +118,15 @@ describe('U5 (v0.2.0): trang Doanh thu tuần và Dashboard', () => {
   it('khung danh sách doanh thu cuộn riêng như trang dự án', () => {
     expect(baseCss).toMatch(/\.revenue-page__list\s*\{[^}]*overflow-y:\s*auto/)
     expect(page).toContain('revenue-page__list')
+  })
+
+  it('đợt D: header trang doanh thu ẩn nút logo (showLogoActions mặc định bật cho 3 tab còn lại)', () => {
+    const header = readSource(PROJECT_HEADER)
+    const revenueDetail = readSource(REVENUE_DETAIL_PAGE)
+    expect(header).toContain('showLogoActions = true')
+    expect(header).toContain('Đổi logo')
+    expect(header).toContain('Làm mới logo')
+    expect(revenueDetail).toContain('showLogoActions={false}')
   })
 
   it('Dashboard có biểu đồ tuần và card Target quan trọng', () => {
