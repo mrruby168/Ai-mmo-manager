@@ -5,6 +5,9 @@ import { listActivities } from '../db/activityRepo'
 import { getInheritedWeekTarget, listCategoryWeekSums, sumDay, sumWeekTotal } from '../db/revenueDayRepo'
 import { getClosedWeek } from '../db/revenueWeekRepo'
 
+/** Số tuần hiển thị trên biểu đồ Dashboard (gần 2 tháng, gồm tuần hiện tại). */
+export const DASHBOARD_CHART_WEEKS = 8
+
 function round1(value: number): number {
   return Math.round(value * 10) / 10
 }
@@ -23,8 +26,8 @@ export function getDashboardSummary(now: Date = new Date()): DashboardSummary {
   const lastWeekClosed = getClosedWeek(lastStart)
   const lastWeekTotal = lastWeekClosed?.totalUsd ?? sumWeekTotal(lastStart)
 
-  const weeks = Array.from({ length: 5 }, (_, index) => {
-    const offset = 4 - index
+  const weeks = Array.from({ length: DASHBOARD_CHART_WEEKS }, (_, index) => {
+    const offset = DASHBOARD_CHART_WEEKS - 1 - index
     const start = addDays(currentStart, -7 * offset)
     const closed = getClosedWeek(start)
     return {

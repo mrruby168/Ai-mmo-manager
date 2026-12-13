@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { closeDatabase, openDatabase, withTransaction } from '../src/main/db/connection'
 import { upsertDay } from '../src/main/db/revenueDayRepo'
 import { insertClosedWeek } from '../src/main/db/revenueWeekRepo'
-import { getDashboardSummary } from '../src/main/services/dashboardService'
+import { DASHBOARD_CHART_WEEKS, getDashboardSummary } from '../src/main/services/dashboardService'
 import { createProject } from '../src/main/services/projectService'
 import { setWeekTarget } from '../src/main/services/revenueWeekService'
 import { addDays, todayGmt7, weekStartOf } from '../src/shared/week'
@@ -45,12 +45,14 @@ describe('dashboard summary (đợt D)', () => {
     expect(summary.week.targetUsd).toBeNull()
   })
 
-  it('năm tuần gần nhất đúng thứ tự cũ → mới với tuần hiện tại ở cuối', () => {
+  it('tám tuần gần nhất đúng thứ tự cũ → mới với tuần hiện tại ở cuối, tuần trống = 0', () => {
+    expect(DASHBOARD_CHART_WEEKS).toBe(8)
     const summary = getDashboardSummary()
-    expect(summary.weeks).toHaveLength(5)
-    expect(summary.weeks[4]).toMatchObject({ weekStart: currentWeek, isCurrent: true })
-    expect(summary.weeks[0]?.weekStart).toBe(addDays(currentWeek, -28))
-    expect(summary.weeks[3]).toMatchObject({ weekStart: lastWeek, closed: true, totalUsd: 999 })
+    expect(summary.weeks).toHaveLength(8)
+    expect(summary.weeks[7]).toMatchObject({ weekStart: currentWeek, isCurrent: true })
+    expect(summary.weeks[0]?.weekStart).toBe(addDays(currentWeek, -49))
+    expect(summary.weeks[6]).toMatchObject({ weekStart: lastWeek, closed: true, totalUsd: 999 })
+    expect(summary.weeks[0]?.totalUsd).toBe(0)
     const starts = summary.weeks.map((week) => week.weekStart)
     expect(starts).toEqual([...starts].sort())
   })

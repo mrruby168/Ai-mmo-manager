@@ -135,7 +135,7 @@ export interface DashboardSummary {
     lastWeekTotalUsd: number
     targetUsd: number | null
   }
-  /** 5 tuần gần nhất (4 tuần trước + tuần hiện tại), cũ → mới. */
+  /** 8 tuần gần nhất (7 tuần trước + tuần hiện tại), cũ → mới. */
   weeks: Array<{ weekStart: string; totalUsd: number; closed: boolean; isCurrent: boolean }>
   /** Tỷ trọng doanh thu tuần hiện tại theo mảng, thứ tự Sales / MMO / AI Work. */
   shares: Array<{ category: ProjectCategory; totalUsd: number; percent: number }>
