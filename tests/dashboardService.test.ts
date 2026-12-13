@@ -1,14 +1,11 @@
 import { afterAll, describe, expect, it } from 'vitest'
 import { closeDatabase, openDatabase, withTransaction } from '../src/main/db/connection'
+import { upsertDay } from '../src/main/db/revenueDayRepo'
 import { insertClosedWeek } from '../src/main/db/revenueWeekRepo'
-import {
-  createTarget,
-  deleteTargetById,
-  getDashboard,
-  updateTargetById
-} from '../src/main/services/dashboardService'
+import { getDashboardSummary } from '../src/main/services/dashboardService'
 import { createProject } from '../src/main/services/projectService'
-import { weekStartOf } from '../src/shared/week'
+import { setWeekTarget } from '../src/main/services/revenueWeekService'
+import { addDays, todayGmt7, weekStartOf } from '../src/shared/week'
 
 openDatabase(':memory:')
 
@@ -16,61 +13,64 @@ afterAll(() => {
   closeDatabase()
 })
 
-describe('dashboard targets + getDashboard', () => {
-  it('tạo target với mặc định trống và sắp xếp theo sort_order', () => {
-    const minimal = createTarget({ title: 'Mục tiêu tối thiểu' })
-    expect(minimal).toMatchObject({
-      title: 'Mục tiêu tối thiểu',
-      targetValue: null,
-      currentValue: null,
-      unit: '',
-      isDone: false,
-      sortOrder: 0
-    })
+const today = todayGmt7()
+const yesterday = addDays(today, -1)
+const currentWeek = weekStartOf(today)
+const lastWeek = addDays(currentWeek, -7)
 
-    createTarget({ title: 'Mục tiêu B', targetValue: 1000, currentValue: 250, unit: 'USD', sortOrder: 2 })
-    createTarget({ title: 'Mục tiêu A', sortOrder: 1 })
+function seedDay(projectId: string, day: string, amountUsd: number): void {
+  upsertDay(projectId, day, amountUsd, '', '2026-11-06T00:00:00.000Z')
+}
 
-    const targets = getDashboard().targets
-    expect(targets.map((t) => t.title)).toEqual(['Mục tiêu tối thiểu', 'Mục tiêu A', 'Mục tiêu B'])
-  })
-
-  it('sửa một phần (đánh dấu xong) giữ các trường còn lại; xoá xong thì báo NOT_FOUND', () => {
-    const target = createTarget({ title: 'Sửa được', targetValue: 500, unit: 'đô' })
-
-    const done = updateTargetById(target.id, { isDone: true })
-    expect(done.isDone).toBe(true)
-    expect(done.title).toBe('Sửa được')
-    expect(done.targetValue).toBe(500)
-    expect(done.unit).toBe('đô')
-
-    const cleared = updateTargetById(target.id, { targetValue: null })
-    expect(cleared.targetValue).toBeNull()
-    expect(cleared.isDone).toBe(true)
-
-    deleteTargetById(target.id)
-    expect(getDashboard().targets.some((t) => t.id === target.id)).toBe(false)
-    expect(() => deleteTargetById(target.id)).toThrow(/Không tìm thấy mục tiêu/)
-    expect(() => updateTargetById(999_999, { title: 'Lạc' })).toThrow(/Không tìm thấy mục tiêu/)
-  })
-
-  it('getDashboard trả tuần đã chốt cũ → mới và tổng tuần hiện tại', () => {
+describe('dashboard summary (đợt D)', () => {
+  it('tổng hôm nay/hôm qua/tuần này từ revenue_days; tuần trước ưu tiên snapshot đã chốt', () => {
+    const sales = createProject({ category: 'event_mmo', name: 'Sales Summary' }).id
+    seedDay(sales, today, 30)
+    seedDay(sales, yesterday, 10)
+    // Tuần trước đã chốt với tổng snapshot 999 (khác tổng ngày) — summary phải lấy snapshot.
     withTransaction(() => {
-      insertClosedWeek('2026-11-02', '2026-11-08', 10, '2026-11-09T00:00:00.000Z', [], null)
-      insertClosedWeek('2026-11-09', '2026-11-15', 30, '2026-11-16T00:00:00.000Z', [], null)
+      insertClosedWeek(lastWeek, addDays(lastWeek, 6), 999, '2026-01-01T00:00:00.000Z', [], null)
     })
-    createProject({ category: 'event_mmo', name: 'Dự án Dashboard', revenueUsd: 5 })
 
-    const dashboard = getDashboard()
-    expect(dashboard.weeks).toEqual([
-      { weekStart: '2026-11-02', weekEnd: '2026-11-08', totalUsd: 10 },
-      { weekStart: '2026-11-09', weekEnd: '2026-11-15', totalUsd: 30 }
-    ])
-    expect(dashboard.currentWeek.weekStart).toBe(weekStartOf(new Date()))
-    expect(dashboard.currentWeek.totalUsd).toBe(5)
+    const summary = getDashboardSummary()
+
+    expect(summary.today.totalUsd).toBe(30)
+    expect(summary.today.yesterdayTotalUsd).toBe(10)
+    expect(summary.week.weekStart).toBe(currentWeek)
+    const expectedWeekTotal = [today, yesterday]
+      .filter((day) => weekStartOf(day) === currentWeek)
+      .reduce((sum, day) => sum + (day === today ? 30 : 10), 0)
+    expect(summary.week.totalUsd).toBe(expectedWeekTotal)
+    expect(summary.week.lastWeekTotalUsd).toBe(999)
+    expect(summary.week.targetUsd).toBeNull()
   })
 
-  it('từ chối target không có tên', () => {
-    expect(() => createTarget({ title: '   ' })).toThrow()
+  it('năm tuần gần nhất đúng thứ tự cũ → mới với tuần hiện tại ở cuối', () => {
+    const summary = getDashboardSummary()
+    expect(summary.weeks).toHaveLength(5)
+    expect(summary.weeks[4]).toMatchObject({ weekStart: currentWeek, isCurrent: true })
+    expect(summary.weeks[0]?.weekStart).toBe(addDays(currentWeek, -28))
+    expect(summary.weeks[3]).toMatchObject({ weekStart: lastWeek, closed: true, totalUsd: 999 })
+    const starts = summary.weeks.map((week) => week.weekStart)
+    expect(starts).toEqual([...starts].sort())
+  })
+
+  it('tỷ trọng 3 mảng cộng đúng tổng tuần và phần trăm', () => {
+    const mmo = createProject({ category: 'airdrop', name: 'MMO Summary' }).id
+    // Sales đã có 30 hôm nay + 10 hôm qua (tuỳ hôm qua có cùng tuần hiện tại hay không).
+    seedDay(mmo, currentWeek, 20)
+
+    const summary = getDashboardSummary()
+    const byCategory = new Map(summary.shares.map((share) => [share.category, share]))
+    expect(byCategory.get('event_mmo')?.totalUsd).toBe(summary.week.totalUsd - 20)
+    expect(byCategory.get('airdrop')?.totalUsd).toBe(20)
+    expect(byCategory.get('ai_work')?.totalUsd).toBe(0)
+    expect(summary.shares.reduce((sum, share) => sum + share.totalUsd, 0)).toBe(summary.week.totalUsd)
+    expect(summary.shares.reduce((sum, share) => sum + share.percent, 0)).toBeCloseTo(100, 5)
+  })
+
+  it('mục tiêu tuần kế thừa vào summary', () => {
+    setWeekTarget(currentWeek, 200)
+    expect(getDashboardSummary().week.targetUsd).toBe(200)
   })
 })

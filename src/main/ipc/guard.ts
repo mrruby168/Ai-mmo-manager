@@ -9,7 +9,7 @@ import { LogoError } from '../services/logoService'
 import { ProjectError } from '../services/projectService'
 import { ProviderError } from '../ai/providerService'
 import { AiError } from '../ai/types'
-import { DashboardError } from '../services/dashboardService'
+import { ActivityError } from '../services/activityService'
 import { PendingActionError } from '../ai/pendingActions'
 import { formatZodError } from './zodErrorMessage'
 
@@ -44,7 +44,7 @@ function toIpcError(error: unknown, channel?: string): { code: string; message: 
   if (error instanceof ProviderError) {
     return { code: error.code, message: error.message }
   }
-  if (error instanceof DashboardError) {
+  if (error instanceof ActivityError) {
     return { code: error.code, message: error.message }
   }
   if (error instanceof PendingActionError) {

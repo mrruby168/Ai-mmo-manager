@@ -1,27 +1,29 @@
 import { useMemo } from 'react'
 import { formatUsd } from '@shared/format'
-import { buildChartBars, niceCeiling, REVENUE_CHART_WIDTH } from '@shared/revenueChart'
-import type { DashboardData } from '@shared/types'
+import { buildChartBars, REVENUE_CHART_WIDTH } from '@shared/revenueChart'
+import type { DashboardSummary } from '@shared/types'
 
 const CHART_HEIGHT = 170
-const TOP_PAD = 18
+const TOP_PAD = 22
 const LABEL_HEIGHT = 22
 
 /**
- * Biểu đồ cột doanh thu theo tuần (SVG thuần): 12 tuần đã chốt + cột tuần hiện tại nhạt màu.
- * Có bảng dữ liệu ẩn cho người đọc màn hình.
+ * Biểu đồ doanh thu 5 tuần gần nhất (đợt D): cột + đường nối, nhãn tiền trên đầu cột,
+ * tuần hiện tại tô nền nhạt. Có bảng dữ liệu ẩn cho người đọc màn hình.
  */
-export function RevenueBarChart({
-  weeks,
-  currentWeek
-}: {
-  weeks: DashboardData['weeks']
-  currentWeek: DashboardData['currentWeek']
-}): React.JSX.Element {
-  const bars = useMemo(() => buildChartBars(weeks, currentWeek, CHART_HEIGHT), [weeks, currentWeek])
-  const axisMax = niceCeiling(Math.max(0, ...bars.map((bar) => bar.value)))
+export function RevenueBarChart({ weeks }: { weeks: DashboardSummary['weeks'] }): React.JSX.Element {
+  const bars = useMemo(
+    () => buildChartBars(weeks.slice(0, -1), weeks[weeks.length - 1], CHART_HEIGHT),
+    [weeks]
+  )
   const baselineY = TOP_PAD + CHART_HEIGHT
-  const summary = `Biểu đồ doanh thu theo tuần. Tuần hiện tại đang diễn ra với doanh thu ${formatUsd(currentWeek.totalUsd)}.`
+  const slotWidth = REVENUE_CHART_WIDTH / Math.max(1, bars.length)
+  const current = weeks[weeks.length - 1]
+  const summary = `Biểu đồ doanh thu theo tuần. Tuần hiện tại đang diễn ra với doanh thu ${formatUsd(
+    current?.totalUsd ?? 0,
+    true
+  )}.`
+  const linePoints = bars.map((bar) => `${bar.x + bar.width / 2},${TOP_PAD + bar.y}`).join(' ')
 
   return (
     <div>
@@ -31,9 +33,15 @@ export function RevenueBarChart({
         role="img"
         aria-label={summary}
       >
-        <text x={0} y={12} className="revenue-chart__axis">
-          {formatUsd(axisMax)}
-        </text>
+        {current ? (
+          <rect
+            x={(bars.length - 1) * slotWidth + 4}
+            y={TOP_PAD}
+            width={slotWidth - 8}
+            height={CHART_HEIGHT}
+            className="revenue-chart__current-bg"
+          />
+        ) : null}
         {bars.map((bar, index) => (
           <g key={`${bar.label}-${index}`}>
             <rect
@@ -45,10 +53,24 @@ export function RevenueBarChart({
               className={`revenue-chart__bar${bar.isCurrent ? ' revenue-chart__bar--current' : ''}`}
             >
               <title>
-                {bar.label}: {formatUsd(bar.value)}
+                {bar.label}: {formatUsd(bar.value, true)}
                 {bar.isCurrent ? ' (đang diễn ra)' : ''}
               </title>
             </rect>
+            <text
+              x={bar.x + bar.width / 2}
+              y={TOP_PAD + bar.y - 6}
+              textAnchor="middle"
+              className="revenue-chart__value"
+            >
+              {formatUsd(bar.value)}
+            </text>
+            <circle
+              cx={bar.x + bar.width / 2}
+              cy={TOP_PAD + bar.y}
+              r={3}
+              className="revenue-chart__point"
+            />
             <text
               x={bar.x + bar.width / 2}
               y={baselineY + 16}
@@ -59,9 +81,9 @@ export function RevenueBarChart({
             </text>
           </g>
         ))}
+        <polyline points={linePoints} className="revenue-chart__line" />
         <line x1={0} x2={REVENUE_CHART_WIDTH} y1={baselineY} y2={baselineY} className="revenue-chart__baseline" />
       </svg>
-      <p className="muted revenue-chart__note">Cột cuối là tuần hiện tại (đang diễn ra).</p>
       <table className="visually-hidden">
         <thead>
           <tr>
@@ -76,7 +98,7 @@ export function RevenueBarChart({
                 {bar.label}
                 {bar.isCurrent ? ' (tuần hiện tại)' : ''}
               </td>
-              <td>{formatUsd(bar.value)}</td>
+              <td>{formatUsd(bar.value, true)}</td>
             </tr>
           ))}
         </tbody>

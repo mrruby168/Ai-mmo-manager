@@ -125,17 +125,22 @@ export interface RevenueProjectWeekDays {
   days: RevenueDayEntry[]
 }
 
-/** Mục tiêu hiển thị ở Dashboard (bảng `dashboard_targets`), người dùng điền tay. */
-export interface DashboardTarget {
-  id: number
-  title: string
-  targetValue: number | null
-  currentValue: number | null
-  unit: string
-  isDone: boolean
-  sortOrder: number
-  createdAt: string
-  updatedAt: string
+/** Tổng hợp số liệu Dashboard (đợt D), tính toàn bộ ở main process. */
+export interface DashboardSummary {
+  today: { totalUsd: number; yesterdayTotalUsd: number }
+  week: {
+    weekStart: string
+    weekEnd: string
+    totalUsd: number
+    lastWeekTotalUsd: number
+    targetUsd: number | null
+  }
+  /** 5 tuần gần nhất (4 tuần trước + tuần hiện tại), cũ → mới. */
+  weeks: Array<{ weekStart: string; totalUsd: number; closed: boolean; isCurrent: boolean }>
+  /** Tỷ trọng doanh thu tuần hiện tại theo mảng, thứ tự Sales / MMO / AI Work. */
+  shares: Array<{ category: ProjectCategory; totalUsd: number; percent: number }>
+  /** Lịch sử hoạt động mới nhất trước (giới hạn 50 dòng). */
+  activities: ActivityLogEntry[]
 }
 
 /** Một dòng lịch sử hoạt động trên Dashboard (bảng `activity_logs`), chỉ để hiển thị/ghi nhớ. */
@@ -145,13 +150,6 @@ export interface ActivityLogEntry {
   amountUsd: number | null
   createdAt: string
   updatedAt: string
-}
-
-export interface DashboardData {
-  /** 12 tuần đã chốt gần nhất, cũ → mới. */
-  weeks: Array<{ weekStart: string; weekEnd: string; totalUsd: number }>
-  currentWeek: { weekStart: string; totalUsd: number }
-  targets: DashboardTarget[]
 }
 
 export interface ProviderModel {
@@ -414,27 +412,7 @@ export interface RendererApi {
     clearWeekTarget(weekStart: string): Promise<IpcResult<{ weekStart: string; targetUsd: number | null }>>
   }
   dashboard: {
-    get(): Promise<IpcResult<DashboardData>>
-    createTarget(input: {
-      title: string
-      targetValue?: number | null
-      currentValue?: number | null
-      unit?: string
-      isDone?: boolean
-      sortOrder?: number
-    }): Promise<IpcResult<DashboardTarget>>
-    updateTarget(
-      id: number,
-      input: {
-        title?: string
-        targetValue?: number | null
-        currentValue?: number | null
-        unit?: string
-        isDone?: boolean
-        sortOrder?: number
-      }
-    ): Promise<IpcResult<DashboardTarget>>
-    deleteTarget(id: number): Promise<IpcResult<{ id: number }>>
+    getSummary(): Promise<IpcResult<DashboardSummary>>
   }
   activity: {
     list(limit?: number): Promise<IpcResult<ActivityLogEntry[]>>

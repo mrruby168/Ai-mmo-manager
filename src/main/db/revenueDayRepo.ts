@@ -53,6 +53,36 @@ export function getProjectWeekTotal(projectId: string, weekStart: string): numbe
   return Number(row?.total ?? 0)
 }
 
+/** Tổng doanh thu mọi hạng mục của một ngày. */
+export function sumDay(day: string): number {
+  const row = getDatabase()
+    .prepare('SELECT COALESCE(SUM(amount_usd), 0) AS total FROM revenue_days WHERE day = ?')
+    .get(day) as { total?: number } | undefined
+  return Number(row?.total ?? 0)
+}
+
+export interface CategoryWeekSum {
+  category: ProjectCategory
+  totalUsd: number
+}
+
+/** Tổng theo ngày của một tuần, gộp theo mảng (category) của hạng mục. */
+export function listCategoryWeekSums(weekStart: string): CategoryWeekSum[] {
+  const rows = getDatabase()
+    .prepare(
+      `SELECT p.category AS category, COALESCE(SUM(d.amount_usd), 0) AS total
+       FROM projects p
+       LEFT JOIN revenue_days d
+         ON d.project_id = p.id AND d.day >= ? AND d.day <= ?
+       GROUP BY p.category`
+    )
+    .all(weekStart, weekEndOf(weekStart)) as Array<Record<string, unknown>>
+  return rows.map((row) => ({
+    category: row.category as ProjectCategory,
+    totalUsd: Number(row.total)
+  }))
+}
+
 /** Tổng doanh thu mọi hạng mục của một tuần (đọc từ ngày). */
 export function sumWeekTotal(weekStart: string): number {
   const row = getDatabase()

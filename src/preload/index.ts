@@ -47,10 +47,7 @@ const api: RendererApi = {
     clearWeekTarget: (weekStart) => invoke(IPC.revenueWeeksClearTarget, { weekStart })
   },
   dashboard: {
-    get: () => invoke(IPC.dashboardGet),
-    createTarget: (input) => invoke(IPC.dashboardCreateTarget, { input }),
-    updateTarget: (id, input) => invoke(IPC.dashboardUpdateTarget, { id, input }),
-    deleteTarget: (id) => invoke(IPC.dashboardDeleteTarget, { id })
+    getSummary: () => invoke(IPC.dashboardGetSummary)
   },
   activity: {
     list: (limit) => invoke(IPC.activityList, limit === undefined ? {} : { limit }),

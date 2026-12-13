@@ -21,10 +21,7 @@ export const IPC = {
   revenueWeeksSetTarget: 'revenueWeeks:setWeekTarget',
   revenueWeeksClearTarget: 'revenueWeeks:clearWeekTarget',
 
-  dashboardGet: 'dashboard:get',
-  dashboardCreateTarget: 'dashboard:createTarget',
-  dashboardUpdateTarget: 'dashboard:updateTarget',
-  dashboardDeleteTarget: 'dashboard:deleteTarget',
+  dashboardGetSummary: 'dashboard:getSummary',
 
   activityList: 'activity:list',
   activityCreate: 'activity:create',

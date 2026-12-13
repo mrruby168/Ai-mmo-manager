@@ -9,8 +9,7 @@ import {
   providerSaveJsonSchema,
   providerSaveSchema,
   providerTestSchema,
-  stepInputSchema,
-  targetInputSchema
+  stepInputSchema
 } from '@shared/schemas'
 
 /**
@@ -164,15 +163,6 @@ export const revenueSetWeekTargetPayload = z.object({
 export const revenueClearWeekTargetPayload = z.object({
   weekStart: revenueWeekStartPayload
 })
-
-export const dashboardCreateTargetPayload = z.object({ input: targetInputSchema })
-
-export const dashboardUpdateTargetPayload = z.object({
-  id: z.number().int().positive(),
-  input: targetInputSchema.partial()
-})
-
-export const dashboardDeleteTargetPayload = z.object({ id: z.number().int().positive() })
 
 export const activityListPayload = z
   .object({ limit: z.number().int().min(1).max(200).optional() })

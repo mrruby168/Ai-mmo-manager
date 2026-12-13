@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  aiConfigImportSchema,
-  projectImportSchema,
-  stepInputSchema,
-  targetInputSchema
-} from '@shared/schemas'
+import { aiConfigImportSchema, projectImportSchema, stepInputSchema } from '@shared/schemas'
 
 describe('project import schema', () => {
   it('accepts a minimal valid payload', () => {
@@ -82,16 +77,9 @@ describe('project import schema', () => {
   })
 })
 
-describe('step and target schemas (v0.2.0)', () => {
+describe('step schema (v0.2.0)', () => {
   it('step content defaults to an empty string', () => {
     expect(stepInputSchema.parse({ title: 'Bước' })).toEqual({ title: 'Bước', content: '' })
-  })
-
-  it('target accepts empty numeric fields and rejects a blank title or negative value', () => {
-    expect(targetInputSchema.safeParse({ title: 'Mục tiêu' }).success).toBe(true)
-    expect(targetInputSchema.parse({ title: 'Mục tiêu', targetValue: null }).targetValue).toBeNull()
-    expect(targetInputSchema.safeParse({ title: ' ' }).success).toBe(false)
-    expect(targetInputSchema.safeParse({ title: 'Mục tiêu', currentValue: -5 }).success).toBe(false)
   })
 })
 

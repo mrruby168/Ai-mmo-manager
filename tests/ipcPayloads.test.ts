@@ -7,9 +7,6 @@ import {
   appOpenExternalPayload,
   appearancePayload,
   chatSendPayload,
-  dashboardCreateTargetPayload,
-  dashboardDeleteTargetPayload,
-  dashboardUpdateTargetPayload,
   dataPathPayload,
   lastSelectionPayload,
   projectsCreatePayload,
@@ -130,14 +127,6 @@ const contracts: Array<{ channel: string; schema: { parse: (value: unknown) => u
     schema: revenueWeeksGetPayload,
     payload: { weekStart: '2026-11-16', includeZero: true }
   },
-  { channel: IPC.dashboardCreateTarget, schema: dashboardCreateTargetPayload, payload: { input: { title: 'Mục tiêu' } } },
-  {
-    channel: IPC.dashboardUpdateTarget,
-    schema: dashboardUpdateTargetPayload,
-    payload: { id: 5, input: { isDone: true } }
-  },
-  { channel: IPC.dashboardDeleteTarget, schema: dashboardDeleteTargetPayload, payload: { id: 5 } },
-
   {
     channel: IPC.chatSend,
     schema: chatSendPayload,
@@ -279,15 +268,6 @@ describe('steps / revenueWeeks / dashboard payloads (v0.2.0)', () => {
       includeZero: true
     })
     expect(revenueWeeksGetPayload.safeParse({ weekStart: '16/11/2026' }).success).toBe(false)
-  })
-
-  it('accepts dashboard target payloads (create full, update partial)', () => {
-    expect(dashboardCreateTargetPayload.safeParse({ input: { title: 'Mục tiêu' } }).success).toBe(true)
-    expect(dashboardCreateTargetPayload.safeParse({ input: { title: ' ' } }).success).toBe(false)
-    expect(dashboardUpdateTargetPayload.safeParse({ id: 1, input: { isDone: true } }).success).toBe(true)
-    expect(dashboardUpdateTargetPayload.safeParse({ id: 1, input: { targetValue: -1 } }).success).toBe(false)
-    expect(dashboardDeleteTargetPayload.safeParse({ id: 1 }).success).toBe(true)
-    expect(dashboardDeleteTargetPayload.safeParse({ id: 0 }).success).toBe(false)
   })
 
   it('projects list payload now accepts the ai_work category', () => {

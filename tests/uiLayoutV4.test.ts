@@ -129,11 +129,19 @@ describe('U5 (v0.2.0): trang Doanh thu tuần và Dashboard', () => {
     expect(revenueDetail).toContain('showLogoActions={false}')
   })
 
-  it('Dashboard có biểu đồ tuần và card Target quan trọng', () => {
+  it('Dashboard (đợt D) có 3 card số, biểu đồ tuần, donut tỷ trọng và lịch sử hoạt động; hết target cũ', () => {
+    expect(dashboard).toContain('Doanh thu hôm nay')
+    expect(dashboard).toContain('Doanh thu tuần này')
+    expect(dashboard).toContain('Tiến độ mục tiêu')
     expect(dashboard).toContain('Doanh thu theo tuần')
-    expect(dashboard).toContain('Target quan trọng')
+    expect(dashboard).toContain('Tỷ trọng thu nhập 3 mảng')
     expect(dashboard).toContain('RevenueBarChart')
+    expect(dashboard).toContain('CategoryDonut')
+    expect(dashboard).toContain('ActivityHistoryCard')
+    expect(dashboard).not.toContain('Target quan trọng')
+    expect(dashboard).not.toContain('Thêm mục tiêu')
     expect(baseCss).toMatch(/\.revenue-chart__bar\s*\{[^}]*fill:\s*var\(--color-primary\)/)
+    expect(baseCss).toMatch(/\.activity-list\s*\{[^}]*overflow-y:\s*auto/)
   })
 })
 

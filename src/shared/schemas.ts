@@ -153,15 +153,6 @@ export const appearanceSchema = z.object({
 })
 
 /** Mục tiêu Dashboard: người dùng điền tay, mọi số đều tuỳ chọn (để trống = không hiện tiến độ). */
-export const targetInputSchema = z.object({
-  title: z.string().trim().min(1, 'Tên mục tiêu không được rỗng').max(200),
-  targetValue: z.number().min(0).nullable().optional(),
-  currentValue: z.number().min(0).nullable().optional(),
-  unit: z.string().trim().max(50).optional(),
-  isDone: z.boolean().optional(),
-  sortOrder: z.number().int().optional()
-})
-
 /** Nhật ký hoạt động trên Dashboard (đợt D): chỉ ghi nhớ, không cộng vào doanh thu. */
 export const activityInputSchema = z.object({
   content: z.string().trim().min(1, 'Nội dung hoạt động không được rỗng').max(200),
@@ -172,5 +163,4 @@ export type ProjectImport = z.infer<typeof projectImportSchema>
 export type ProjectImportItem = z.infer<typeof projectImportItemSchema>
 export type AiConfigImport = z.infer<typeof aiConfigImportSchema>
 export type StepInput = z.infer<typeof stepInputSchema>
-export type TargetInput = z.infer<typeof targetInputSchema>
 export type ActivityInput = z.infer<typeof activityInputSchema>

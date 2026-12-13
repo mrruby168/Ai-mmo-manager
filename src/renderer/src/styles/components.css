@@ -3354,6 +3354,221 @@ select.field__control {
   margin: var(--space-2) 0 0;
   font-size: 0.8125rem;
 }
+.revenue-chart__current-bg {
+  fill: var(--color-primary);
+  opacity: 0.07;
+}
+.revenue-chart__line {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 2;
+}
+.revenue-chart__point {
+  fill: var(--color-primary);
+}
+.revenue-chart__value {
+  fill: var(--color-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* ===== đợt D: Dashboard mới (stat cards + biểu đồ + donut + lịch sử) ===== */
+.dashboard-page__head-actions {
+  align-items: center;
+  gap: var(--space-2);
+}
+.dashboard-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+.dashboard-stat-card {
+  min-height: 6.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.dashboard-stat-card__value {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+.dashboard-stat-card__value--small {
+  font-size: 1.125rem;
+}
+.dashboard-stat-card__head {
+  justify-content: space-between;
+  align-items: baseline;
+}
+.dashboard-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
+  gap: var(--space-4);
+  align-items: stretch;
+}
+.dashboard-main__left {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.dashboard-chart-card {
+  height: 330px;
+  display: flex;
+  flex-direction: column;
+}
+.dashboard-chart-card__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin-top: var(--space-3);
+}
+.dashboard-donut-card {
+  height: 260px;
+  display: flex;
+  flex-direction: column;
+}
+.dashboard-donut-card__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin-top: var(--space-3);
+}
+.revenue-donut {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+}
+.revenue-donut__svg {
+  width: 9.5rem;
+  height: 9.5rem;
+  flex: 0 0 auto;
+}
+.revenue-donut__track {
+  fill: none;
+  stroke: var(--color-border);
+  stroke-width: 14;
+}
+.revenue-donut__segment {
+  fill: none;
+  stroke-width: 14;
+}
+.revenue-donut__segment--event_mmo {
+  stroke: var(--share-sales);
+}
+.revenue-donut__segment--airdrop {
+  stroke: var(--share-mmo);
+}
+.revenue-donut__segment--ai_work {
+  stroke: var(--share-ai-work);
+}
+.revenue-donut__center-total {
+  fill: var(--color-text);
+  font-size: 15px;
+  font-weight: 700;
+}
+.revenue-donut__center-caption {
+  fill: var(--color-muted);
+  font-size: 10px;
+}
+.revenue-donut__legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.revenue-donut__legend-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.revenue-donut__legend-amount {
+  margin-left: auto;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.revenue-donut__dot {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: var(--radius-pill);
+  flex: 0 0 auto;
+}
+.revenue-donut__dot--event_mmo {
+  background: var(--share-sales);
+}
+.revenue-donut__dot--airdrop {
+  background: var(--share-mmo);
+}
+.revenue-donut__dot--ai_work {
+  background: var(--share-ai-work);
+}
+.activity-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.activity-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding-right: var(--space-1);
+}
+.activity-item {
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+.activity-item__head {
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.activity-item__actions {
+  gap: var(--space-1);
+  flex: 0 0 auto;
+}
+.activity-item__meta {
+  margin-top: var(--space-1);
+}
+.activity-item__amount--positive {
+  color: var(--money-positive);
+  font-weight: 600;
+}
+.activity-item__amount--negative {
+  color: var(--color-error);
+  font-weight: 600;
+}
+.activity-form {
+  margin-top: var(--space-3);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 9rem;
+  gap: var(--space-2);
+  align-items: start;
+}
+.activity-form__actions {
+  grid-column: 1 / -1;
+  gap: var(--space-2);
+}
+@media (max-width: 899px) {
+  .dashboard-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dashboard-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .activity-list {
+    overflow: visible;
+  }
+  .activity-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .dashboard-targets__head {
   align-items: center;
 }

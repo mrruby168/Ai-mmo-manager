@@ -11,7 +11,7 @@ import { CATEGORY_LABEL, categoryTab } from '@shared/tabs'
 import { normalizeNameKey } from '@shared/normalize'
 import { extractMilestoneFromText, findDateInText } from '@shared/deadlineText'
 import { dueWeekToClose, gmt7DateOnly } from '@shared/week'
-import { getDashboard } from '../services/dashboardService'
+import { getDashboardSummary } from '../services/dashboardService'
 import { getWeekView } from '../services/revenueWeekService'
 import { getStep, listSteps } from '../db/stepsRepo'
 import type { PendingAction, Project, AiLogLevel } from '@shared/types'
@@ -270,12 +270,10 @@ const getRevenueSummaryTool: AgentTool = {
 
 const getDashboardTool: AgentTool = {
   name: 'get_dashboard',
-  description: 'Đọc tổng quan Dashboard: tối đa 8 tuần doanh thu gần nhất và danh sách mục tiêu quan trọng.',
+  description:
+    'Đọc tổng quan Dashboard: doanh thu hôm nay/tuần này, mục tiêu tuần, 5 tuần gần nhất, tỷ trọng 3 mảng và lịch sử hoạt động.',
   parameters: { type: 'object', properties: {} },
-  handler: () => {
-    const data = getDashboard()
-    return safeJson({ ...data, weeks: data.weeks.slice(-8) })
-  }
+  handler: () => safeJson(getDashboardSummary())
 }
 
 const DEADLINE_KEYWORD_RE =
