@@ -3,6 +3,7 @@ import { PROJECT_CATEGORIES, PROJECT_STATUSES, WEB_SEARCH_PROVIDERS } from '@sha
 import { TAB_IDS } from '@shared/tabs'
 import { PROJECT_COST_FILTERS, PROJECT_DEADLINE_FILTERS } from '@shared/projectList'
 import {
+  activityInputSchema,
   appearanceSchema,
   isHttpUrl,
   providerSaveJsonSchema,
@@ -172,6 +173,19 @@ export const dashboardUpdateTargetPayload = z.object({
 })
 
 export const dashboardDeleteTargetPayload = z.object({ id: z.number().int().positive() })
+
+export const activityListPayload = z
+  .object({ limit: z.number().int().min(1).max(200).optional() })
+  .optional()
+
+export const activityCreatePayload = z.object({ input: activityInputSchema })
+
+export const activityUpdatePayload = z.object({
+  id: z.string().trim().min(1).max(64),
+  input: activityInputSchema.partial()
+})
+
+export const activityDeletePayload = z.object({ id: z.string().trim().min(1).max(64) })
 
 /* ---------- settings / providers ---------- */
 

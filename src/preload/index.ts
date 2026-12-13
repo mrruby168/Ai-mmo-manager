@@ -52,6 +52,12 @@ const api: RendererApi = {
     updateTarget: (id, input) => invoke(IPC.dashboardUpdateTarget, { id, input }),
     deleteTarget: (id) => invoke(IPC.dashboardDeleteTarget, { id })
   },
+  activity: {
+    list: (limit) => invoke(IPC.activityList, limit === undefined ? {} : { limit }),
+    create: (input) => invoke(IPC.activityCreate, { input }),
+    update: (id, input) => invoke(IPC.activityUpdate, { id, input }),
+    remove: (id) => invoke(IPC.activityDelete, { id })
+  },
   chat: {
     send: (payload) => invoke(IPC.chatSend, payload),
     choose: (choiceId) => invoke(IPC.chatSend, { choiceId }),

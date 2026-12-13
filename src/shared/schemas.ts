@@ -162,8 +162,15 @@ export const targetInputSchema = z.object({
   sortOrder: z.number().int().optional()
 })
 
+/** Nhật ký hoạt động trên Dashboard (đợt D): chỉ ghi nhớ, không cộng vào doanh thu. */
+export const activityInputSchema = z.object({
+  content: z.string().trim().min(1, 'Nội dung hoạt động không được rỗng').max(200),
+  amountUsd: z.number().min(-1_000_000).max(1_000_000).nullable().optional()
+})
+
 export type ProjectImport = z.infer<typeof projectImportSchema>
 export type ProjectImportItem = z.infer<typeof projectImportItemSchema>
 export type AiConfigImport = z.infer<typeof aiConfigImportSchema>
 export type StepInput = z.infer<typeof stepInputSchema>
 export type TargetInput = z.infer<typeof targetInputSchema>
+export type ActivityInput = z.infer<typeof activityInputSchema>

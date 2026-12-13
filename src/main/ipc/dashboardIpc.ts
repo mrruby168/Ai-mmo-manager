@@ -6,6 +6,12 @@ import {
   updateTargetById
 } from '../services/dashboardService'
 import {
+  createActivity,
+  deleteActivityById,
+  listActivityLog,
+  updateActivityById
+} from '../services/activityService'
+import {
   clearWeekTarget,
   getProjectWeekDetail,
   getWeekView,
@@ -15,6 +21,10 @@ import {
 } from '../services/revenueWeekService'
 import { broadcastToRenderers, registerHandler } from './guard'
 import {
+  activityCreatePayload,
+  activityDeletePayload,
+  activityListPayload,
+  activityUpdatePayload,
   dashboardCreateTargetPayload,
   dashboardDeleteTargetPayload,
   dashboardUpdateTargetPayload,
@@ -123,6 +133,45 @@ export function registerDashboardIpc(): void {
     parse: (raw) => dashboardDeleteTargetPayload.parse(raw),
     handler: (input) => {
       deleteTargetById(input.id)
+      notifyDashboardChanged()
+      return { id: input.id }
+    }
+  })
+
+  registerHandler({
+    channel: IPC.activityList,
+    parse: (raw) => activityListPayload.parse(raw ?? undefined),
+    handler: (input) => listActivityLog(input?.limit)
+  })
+
+  registerHandler({
+    channel: IPC.activityCreate,
+    mutating: ['dashboard'],
+    parse: (raw) => activityCreatePayload.parse(raw),
+    handler: (input) => {
+      const created = createActivity(input.input)
+      notifyDashboardChanged()
+      return created
+    }
+  })
+
+  registerHandler({
+    channel: IPC.activityUpdate,
+    mutating: ['dashboard'],
+    parse: (raw) => activityUpdatePayload.parse(raw),
+    handler: (input) => {
+      const updated = updateActivityById(input.id, input.input)
+      notifyDashboardChanged()
+      return updated
+    }
+  })
+
+  registerHandler({
+    channel: IPC.activityDelete,
+    mutating: ['dashboard'],
+    parse: (raw) => activityDeletePayload.parse(raw),
+    handler: (input) => {
+      deleteActivityById(input.id)
       notifyDashboardChanged()
       return { id: input.id }
     }

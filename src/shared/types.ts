@@ -138,6 +138,15 @@ export interface DashboardTarget {
   updatedAt: string
 }
 
+/** Một dòng lịch sử hoạt động trên Dashboard (bảng `activity_logs`), chỉ để hiển thị/ghi nhớ. */
+export interface ActivityLogEntry {
+  id: string
+  content: string
+  amountUsd: number | null
+  createdAt: string
+  updatedAt: string
+}
+
 export interface DashboardData {
   /** 12 tuần đã chốt gần nhất, cũ → mới. */
   weeks: Array<{ weekStart: string; weekEnd: string; totalUsd: number }>
@@ -426,6 +435,15 @@ export interface RendererApi {
       }
     ): Promise<IpcResult<DashboardTarget>>
     deleteTarget(id: number): Promise<IpcResult<{ id: number }>>
+  }
+  activity: {
+    list(limit?: number): Promise<IpcResult<ActivityLogEntry[]>>
+    create(input: { content: string; amountUsd?: number | null }): Promise<IpcResult<ActivityLogEntry>>
+    update(
+      id: string,
+      input: { content?: string; amountUsd?: number | null }
+    ): Promise<IpcResult<ActivityLogEntry>>
+    remove(id: string): Promise<IpcResult<{ id: string }>>
   }
   chat: {
     send(payload: {

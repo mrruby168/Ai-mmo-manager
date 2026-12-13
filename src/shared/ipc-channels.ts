@@ -26,6 +26,11 @@ export const IPC = {
   dashboardUpdateTarget: 'dashboard:updateTarget',
   dashboardDeleteTarget: 'dashboard:deleteTarget',
 
+  activityList: 'activity:list',
+  activityCreate: 'activity:create',
+  activityUpdate: 'activity:update',
+  activityDelete: 'activity:delete',
+
   chatSend: 'chat:send',
   chatNewSession: 'chat:newSession',
   chatSubmitImport: 'chat:submitImport',
