@@ -3413,10 +3413,36 @@ select.field__control {
   width: 100%;
 }
 .revenue-donut__svg {
-  width: min(9rem, 100%);
+  width: min(8rem, 38%);
   height: auto;
   aspect-ratio: 1;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+@media (max-width: 1200px) {
+  .revenue-donut {
+    gap: var(--space-3);
+  }
+  .revenue-donut__svg {
+    width: min(4.5rem, 38%);
+  }
+  .revenue-donut__center-total {
+    font-size: 10px;
+  }
+  .revenue-donut__center-caption {
+    font-size: 8px;
+  }
+  .revenue-donut__legend {
+    gap: var(--space-1);
+  }
+  .revenue-donut__legend-row {
+    gap: var(--space-1);
+    font-size: 0.8125rem;
+  }
+  .revenue-donut__dot {
+    width: 0.5rem;
+    height: 0.5rem;
+  }
 }
 .revenue-donut__track {
   fill: none;
