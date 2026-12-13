@@ -144,6 +144,19 @@ describe('U5 (v0.2.0): trang Doanh thu tuần và Dashboard', () => {
     expect(baseCss).toMatch(/\.activity-list\s*\{[^}]*overflow-y:\s*auto/)
   })
 
+  it('donut (đợt fix): rộng min(10rem, 42%) / ≤1200px min(8.5rem, 44%), legend không còn cột tiền', () => {
+    expect(baseCss).toContain('width: min(10rem, 42%)')
+    expect(css).toContain('width: min(8.5rem, 44%)')
+    expect(baseCss).not.toContain('.revenue-donut__legend-amount')
+  })
+
+  it('chính tả tiêu đề: "Tỉ" là ký tự dựng sẵn U+1EC9', () => {
+    const idx = dashboard.indexOf('Tỉ trọng thu nhập')
+    expect(idx).toBeGreaterThan(-1)
+    expect(dashboard.codePointAt(idx + 1)).toBe(0x1ec9)
+    expect(dashboard[idx + 2]).toBe(' ')
+  })
+
   it('layout Dashboard một grid: chart span 2, donut span 1, lịch sử full ngang, chỉ lịch sử cuộn', () => {
     expect(baseCss).toMatch(/\.dashboard-grid\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/)
     expect(baseCss).toMatch(/\.dashboard-chart-card\s*\{[^}]*grid-column:\s*span 2/)

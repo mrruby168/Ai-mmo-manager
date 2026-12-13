@@ -16,6 +16,11 @@ export interface RevenueChartBar {
 
 export const REVENUE_CHART_WIDTH = 720
 
+/** Cỡ chữ (đơn vị viewBox) của tổng tiền trong lỗ donut: chuỗi dài từ 9 ký tự thì hạ một bậc. */
+export function donutTotalFontSize(totalText: string): number {
+  return Array.from(totalText).length >= 9 ? 10.5 : 15
+}
+
 /** Làm tròn trần trục lên mốc đẹp 1/2/2.5/5 × 10^n; max ≤ 0 hoặc không hữu hạn → 1. */
 export function niceCeiling(max: number): number {
   if (!Number.isFinite(max) || max <= 0) {

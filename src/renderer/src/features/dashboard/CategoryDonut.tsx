@@ -1,4 +1,5 @@
 import { formatUsd } from '@shared/format'
+import { donutTotalFontSize } from '@shared/revenueChart'
 import { CATEGORY_LABEL } from '@shared/tabs'
 import type { DashboardSummary } from '@shared/types'
 
@@ -9,7 +10,10 @@ function percentText(percent: number): string {
   return `${Number.isInteger(percent) ? percent : percent.toFixed(1)}%`
 }
 
-/** Biểu đồ tròn tỷ trọng doanh thu tuần hiện tại theo 3 mảng (đợt D), kèm legend chữ. */
+/**
+ * Biểu đồ tròn tỷ trọng doanh thu tuần hiện tại theo 3 mảng (đợt D fix):
+ * chú giải chỉ gồm chấm màu + tên mảng; số liệu đầy đủ nằm ở aria-label cho đọc màn hình.
+ */
 export function CategoryDonut({ shares }: { shares: DashboardSummary['shares'] }): React.JSX.Element {
   const total = shares.reduce((sum, share) => sum + share.totalUsd, 0)
   let offset = CIRCUMFERENCE * 0.25
@@ -21,12 +25,16 @@ export function CategoryDonut({ shares }: { shares: DashboardSummary['shares'] }
       offset -= length
       return { ...share, length, dashOffset }
     })
+  const totalText = formatUsd(total, true)
   const summary =
     total > 0
-      ? `Tỷ trọng doanh thu tuần này: ${shares
-          .map((share) => `${CATEGORY_LABEL[share.category]} ${formatUsd(share.totalUsd, true)} (${percentText(share.percent)})`)
-          .join(', ')}.`
-      : 'Chưa có doanh thu tuần này.'
+      ? `Tỉ trọng thu nhập tuần này: ${shares
+          .map(
+            (share) =>
+              `${CATEGORY_LABEL[share.category]} ${percentText(share.percent)}, ${formatUsd(share.totalUsd, true)}`
+          )
+          .join('; ')}; tổng ${totalText}`
+      : 'Tỉ trọng thu nhập tuần này: chưa có doanh thu.'
 
   return (
     <div className="revenue-donut">
@@ -45,8 +53,14 @@ export function CategoryDonut({ shares }: { shares: DashboardSummary['shares'] }
         ))}
         {total > 0 ? (
           <>
-            <text x="60" y="59" textAnchor="middle" className="revenue-donut__center-total">
-              {formatUsd(total, true)}
+            <text
+              x="60"
+              y="59"
+              textAnchor="middle"
+              className="revenue-donut__center-total"
+              fontSize={donutTotalFontSize(totalText)}
+            >
+              {totalText}
             </text>
             <text x="60" y="74" textAnchor="middle" className="revenue-donut__center-caption">
               Tổng
@@ -67,10 +81,7 @@ export function CategoryDonut({ shares }: { shares: DashboardSummary['shares'] }
         {shares.map((share) => (
           <li key={share.category} className="revenue-donut__legend-row">
             <span className={`revenue-donut__dot revenue-donut__dot--${share.category}`} aria-hidden="true" />
-            <span>
-              {CATEGORY_LABEL[share.category]} ({percentText(share.percent)})
-            </span>
-            <span className="revenue-donut__legend-amount">{formatUsd(share.totalUsd, true)}</span>
+            <span>{CATEGORY_LABEL[share.category]}</span>
           </li>
         ))}
       </ul>

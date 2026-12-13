@@ -3413,7 +3413,7 @@ select.field__control {
   width: 100%;
 }
 .revenue-donut__svg {
-  width: min(8rem, 38%);
+  width: min(10rem, 42%);
   height: auto;
   aspect-ratio: 1;
   flex: 0 1 auto;
@@ -3424,10 +3424,7 @@ select.field__control {
     gap: var(--space-3);
   }
   .revenue-donut__svg {
-    width: min(4.5rem, 38%);
-  }
-  .revenue-donut__center-total {
-    font-size: 10px;
+    width: min(8.5rem, 44%);
   }
   .revenue-donut__center-caption {
     font-size: 8px;
@@ -3464,7 +3461,6 @@ select.field__control {
 }
 .revenue-donut__center-total {
   fill: var(--color-text);
-  font-size: 15px;
   font-weight: 700;
 }
 .revenue-donut__center-caption {
@@ -3485,11 +3481,6 @@ select.field__control {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-}
-.revenue-donut__legend-amount {
-  margin-left: auto;
-  font-weight: 600;
-  white-space: nowrap;
 }
 .revenue-donut__dot {
   width: 0.625rem;
