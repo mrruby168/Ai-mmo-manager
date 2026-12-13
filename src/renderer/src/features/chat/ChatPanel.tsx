@@ -9,6 +9,7 @@ import {
   validateChatAttachment
 } from '@shared/chatAttachment'
 import { TAB_LABEL } from '@shared/tabs'
+import { toPlainChatText } from '@shared/plainChatText'
 import { Button } from '../../common/Button'
 import { useApp } from '../../state/AppContext'
 import { useLock } from '../../state/LockContext'
@@ -429,7 +430,9 @@ export function ChatPanel(): React.JSX.Element {
                       </span>
                     ) : null}
                     {message.text.length > 0 ? (
-                      <div className={`chat-bubble chat-bubble--${message.role}`}>{message.text}</div>
+                      <div className={`chat-bubble chat-bubble--${message.role}`}>
+                        {message.role === 'assistant' ? toPlainChatText(message.text) : message.text}
+                      </div>
                     ) : null}
                     {message.choices && message.choices.length > 0 ? (
                       <div className="chat-choices">

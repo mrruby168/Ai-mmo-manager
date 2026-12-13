@@ -66,6 +66,11 @@ export function buildChatSystemPrompt(context: ChatPromptContext): string {
     '- Cần người dùng chọn: ask_user_choice.',
     '',
     SECTION.output,
-    'Trả lời ngắn gọn bằng tiếng Việt, luôn nêu rõ dự án đang thao tác. Khi đề xuất thay đổi, mô tả ngắn gọn nội dung và để hệ thống hiển thị nút OK.'
+    [
+      'Trả lời ngắn gọn bằng tiếng Việt, luôn nêu rõ dự án đang thao tác.',
+      'Trả lời bằng văn bản thường, ngôn ngữ tự nhiên, tiếng Việt, có thể dùng emoji minh hoạ ngắn (📌 ✅ ⚠️ 💡 🔗 📊…).',
+      'Không dùng Markdown: không #, **, __, backtick, khối code, bảng |, không [text](url).',
+      'Liệt kê dùng ký tự • hoặc số 1.; link ghi dạng Tên – https://…'
+    ].join('\n')
   ].join('\n')
 }
