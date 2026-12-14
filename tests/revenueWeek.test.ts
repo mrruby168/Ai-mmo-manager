@@ -88,13 +88,18 @@ describe('revenueWeekService.closeDueWeeks (đợt D: snapshot từ revenue_days
 
   it('tuần hiện tại cộng từ revenue_days và cộng dồn đúng', () => {
     const alpha = getProjectByName('Alpha Week')
-    const currentWeek = weekStartOf(new Date())
-    const saved = saveProjectDays(alpha, currentWeek, [
-      { day: addDays(currentWeek, 2), amountUsd: 20, note: '' }
-    ])
+    // Mốc "bây giờ" cố định, xa mọi ngày được seed bên dưới để test không phụ thuộc lịch thật.
+    const fixedNow = new Date('2027-06-02T05:00:00.000Z')
+    const currentWeek = weekStartOf(fixedNow)
+    const saved = saveProjectDays(
+      alpha,
+      currentWeek,
+      [{ day: addDays(currentWeek, 2), amountUsd: 20, note: '' }],
+      fixedNow
+    )
     expect(saved.days[2]?.amountUsd).toBe(20)
 
-    const view = getWeekView()
+    const view = getWeekView(undefined, false, fixedNow)
     expect(view.isCurrent).toBe(true)
     expect(view.closed).toBe(false)
     expect(view.weekStart).toBe(currentWeek)
@@ -104,7 +109,7 @@ describe('revenueWeekService.closeDueWeeks (đợt D: snapshot từ revenue_days
     expect(view.rows[0]?.amountUsd).toBe(20)
     expect(view.rows[0]?.cumulativeUsd).toBe(120)
 
-    const withZero = getWeekView(undefined, true)
+    const withZero = getWeekView(undefined, true, fixedNow)
     expect(withZero.rows.map((r) => r.projectName).sort()).toEqual(['Alpha Week', 'Beta Week', 'Gamma Week'])
     const beta = withZero.rows.find((r) => r.projectName === 'Beta Week')
     expect(beta?.amountUsd).toBe(0)

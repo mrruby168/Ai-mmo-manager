@@ -124,6 +124,36 @@ export function sumClosedTotals(upToWeekStart?: string): number {
   return Number(row?.total ?? 0)
 }
 
+/**
+ * Cập nhật ảnh chụp của MỘT hạng mục trong một tuần đã chốt sau khi sửa dữ liệu ngày.
+ * Chỉ đụng dòng của hạng mục này; dòng của hạng mục khác (kể cả đã xoá) giữ nguyên.
+ * Gọi bên trong transaction.
+ */
+export function updateClosedWeekProject(weekStart: string, row: ClosedWeekRowInput): void {
+  const database = getDatabase()
+  const previous = database
+    .prepare('SELECT amount_usd FROM revenue_week_rows WHERE week_start = ? AND project_id = ?')
+    .get(weekStart, row.projectId)
+  database
+    .prepare('DELETE FROM revenue_week_rows WHERE week_start = ? AND project_id = ?')
+    .run(weekStart, row.projectId)
+  if (row.amountUsd > 0) {
+    database
+      .prepare(
+        'INSERT INTO revenue_week_rows (week_start, project_id, project_name, category, amount_usd) VALUES (?, ?, ?, ?, ?)'
+      )
+      .run(weekStart, row.projectId, row.projectName, row.category, row.amountUsd)
+  }
+  database
+    .prepare('UPDATE revenue_weeks SET total_usd = ROUND(total_usd - ? + ?, 2) WHERE week_start = ?')
+    .run(Number(previous?.amount_usd ?? 0), row.amountUsd, weekStart)
+}
+
+/** Sửa ảnh chụp mục tiêu của một tuần đã chốt (tuần chưa chốt: không có dòng nên không đổi gì). */
+export function setClosedWeekTarget(weekStart: string, targetUsd: number | null): void {
+  getDatabase().prepare('UPDATE revenue_weeks SET target_usd = ? WHERE week_start = ?').run(targetUsd, weekStart)
+}
+
 export function countProjects(): number {
   const row = getDatabase().prepare('SELECT COUNT(*) AS total FROM projects').get()
   return Number(row?.total ?? 0)
