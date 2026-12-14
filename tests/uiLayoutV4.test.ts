@@ -157,11 +157,12 @@ describe('U5 (v0.2.0): trang Doanh thu tuần và Dashboard', () => {
     expect(dashboard[idx + 2]).toBe(' ')
   })
 
-  it('layout Dashboard một grid: chart span 2, donut span 1, lịch sử full ngang, chỉ lịch sử cuộn', () => {
+  it('layout Dashboard một grid: chart span 2, donut span 1, lịch sử span 2 + lịch span 1', () => {
     expect(baseCss).toMatch(/\.dashboard-grid\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/)
     expect(baseCss).toMatch(/\.dashboard-chart-card\s*\{[^}]*grid-column:\s*span 2/)
     expect(baseCss).toMatch(/\.dashboard-donut-card\s*\{[^}]*grid-column:\s*span 1/)
-    expect(baseCss).toMatch(/\.dashboard-history-card\s*\{[^}]*grid-column:\s*1 \/ -1/)
+    expect(baseCss).toMatch(/\.dashboard-history-card\s*\{[^}]*grid-column:\s*span 2/)
+    expect(baseCss).toMatch(/\.dashboard-calendar-card\s*\{[^}]*grid-column:\s*span 1/)
     expect(baseCss).not.toMatch(/\.dashboard-chart-card\s*\{[^}]*overflow/)
     expect(baseCss).not.toMatch(/\.dashboard-donut-card\s*\{[^}]*overflow/)
     expect(baseCss).not.toMatch(/\.dashboard-page\s*\{[^}]*overflow-y:\s*auto/)

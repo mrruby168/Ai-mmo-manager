@@ -67,15 +67,6 @@
   position: relative;
 }
 
-.sidebar__spinner {
-  width: 1.05rem;
-  height: 1.05rem;
-  border-radius: 50%;
-  border: 2px solid var(--color-border-strong);
-  border-top-color: var(--color-primary);
-  animation: spin 700ms linear infinite;
-}
-
 .sidebar__label {
   white-space: nowrap;
   overflow: hidden;
@@ -3330,9 +3321,8 @@ select.field__control {
 }
 
 /* ===== đợt D: Dashboard mới (stat cards + biểu đồ + donut + lịch sử) ===== */
-.dashboard-page__head-actions {
-  align-items: center;
-  gap: var(--space-2);
+.dashboard-refresh-btn {
+  flex: 0 0 auto;
 }
 /* đợt D fix layout: một grid duy nhất để mọi mép thẳng hàng */
 .dashboard-grid {
@@ -3340,9 +3330,15 @@ select.field__control {
   min-height: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-rows: auto minmax(14rem, 1.2fr) minmax(9rem, 1fr);
+  grid-template-rows: max-content minmax(11rem, 1.2fr) minmax(15rem, 1fr);
   gap: var(--space-4);
   margin-top: var(--space-4);
+  /* Cửa sổ thấp: cuộn trong grid thay vì cắt mất card Lịch. */
+  overflow-y: auto;
+}
+/* Card Dashboard gọn hơn để hàng Lịch vừa một màn hình. */
+.dashboard-grid > .card {
+  padding: var(--space-4);
 }
 .dashboard-stat-card {
   display: flex;
@@ -3352,6 +3348,10 @@ select.field__control {
 .dashboard-stat-card__value {
   font-size: 1.5rem;
   font-weight: 700;
+}
+.dashboard-stat-card__delta--down {
+  color: var(--color-error);
+  font-weight: 600;
 }
 .dashboard-stat-card__value--small {
   font-size: 1.125rem;
@@ -3375,7 +3375,68 @@ select.field__control {
   min-width: 0;
 }
 .dashboard-history-card {
-  grid-column: 1 / -1;
+  grid-column: span 2;
+  min-width: 0;
+}
+.dashboard-calendar-card {
+  grid-column: span 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.dashboard-calendar-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+}
+.dashboard-calendar {
+  /* Chừa mép hai bên để nút chat nổi không che cột Chủ nhật. */
+  width: calc(100% - 2.5rem);
+  margin-inline: auto;
+  table-layout: fixed;
+  border-collapse: collapse;
+  text-align: center;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.dashboard-calendar caption {
+  font-weight: 600;
+  padding-bottom: var(--space-1);
+}
+.dashboard-calendar th {
+  color: var(--color-muted);
+  font-weight: 500;
+}
+.dashboard-calendar th,
+.dashboard-calendar td {
+  padding: 0;
+  height: 1.375rem;
+}
+.dashboard-calendar td > span {
+  display: inline-grid;
+  place-items: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: var(--radius-pill);
+}
+.dashboard-calendar__week--current {
+  background: var(--color-primary-soft);
+}
+.dashboard-calendar td[aria-current='date'] > span {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: 700;
+}
+/* Tab Dashboard bị AI khoá: grid vẫn cuộn được, card bên trong vẫn không bấm được. */
+.tab-host--locked .dashboard-page > .dashboard-grid {
+  pointer-events: auto;
+}
+.tab-host--locked .dashboard-grid > * {
+  pointer-events: none;
 }
 .dashboard-card-title {
   font-size: 1.125rem;
@@ -3557,7 +3618,8 @@ select.field__control {
   }
   .dashboard-chart-card,
   .dashboard-donut-card,
-  .dashboard-history-card {
+  .dashboard-history-card,
+  .dashboard-calendar-card {
     grid-column: auto;
   }
   .dashboard-chart-card {

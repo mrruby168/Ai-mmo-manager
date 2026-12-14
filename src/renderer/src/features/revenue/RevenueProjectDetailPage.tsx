@@ -201,10 +201,10 @@ export function RevenueProjectDetailPage({
               Theo dõi doanh thu từng ngày trong tuần {formatDay(detail.weekStart)} –{' '}
               {formatDay(detail.days[detail.days.length - 1]?.day ?? detail.weekStart)}
             </p>
-            {detail.closed ? <p className="muted">Tuần đã chốt — không sửa được.</p> : null}
-            {!detail.closed && !detail.editable ? (
-              <p className="muted">Chỉ sửa doanh thu của tuần hiện tại.</p>
+            {detail.closed ? (
+              <p className="muted">Tuần đã chốt — lưu thay đổi sẽ cập nhật lại tổng tuần và biểu đồ.</p>
             ) : null}
+            {!detail.editable ? <p className="muted">Không thể nhập doanh thu cho tuần chưa diễn ra.</p> : null}
           </div>
           <Button variant="primary" size="sm" loading={saving} disabled={!dirty || !canMutate} onClick={() => void handleSave()}>
             Lưu thay đổi

@@ -26,13 +26,13 @@ function truncateName(name: string): string {
 }
 
 export function RevenuePage(): React.JSX.Element {
-  const { dataVersion, openRevenueProject } = useApp()
+  const { route, dataVersion, openRevenueProject } = useApp()
   const [view, setView] = useState<RevenueWeekView | null>(null)
   const [projectsById, setProjectsById] = useState<Map<string, Project>>(new Map())
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   // weekStart = undefined nghĩa là tuần hiện tại.
-  const [weekStart, setWeekStart] = useState<string | undefined>(undefined)
+  const [weekStart, setWeekStart] = useState<string | undefined>(route.revenueWeekStart ?? undefined)
   // Đợt D: luôn mặc định bật khi mở trang (không đọc giá trị tắt đã lưu trước đây).
   const [includeZero, setIncludeZero] = useState(true)
 
@@ -199,7 +199,7 @@ export function RevenuePage(): React.JSX.Element {
           <WeekTargetPanel
             key={`${view.weekStart}:${view.targetUsd ?? 'none'}`}
             view={view}
-            editable={!view.closed && isCurrentWeek}
+            editable={view.weekStart <= currentWeekStart}
             onSaved={() => void load()}
           />
         ) : null}
@@ -259,7 +259,7 @@ function WeekTargetPanel({
       <h2 className="revenue-target-panel__title">
         <Target size={18} aria-hidden="true" /> Mục tiêu doanh thu tuần
       </h2>
-      <p className="muted">Đặt và theo dõi tiến độ mục tiêu tuần này</p>
+      <p className="muted">Đặt và theo dõi tiến độ mục tiêu của tuần đang xem</p>
 
       <div className="stack revenue-target-panel__body">
         <label className="field" htmlFor="revenue-week-target-input">

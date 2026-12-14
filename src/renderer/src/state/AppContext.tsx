@@ -63,7 +63,8 @@ export function AppProvider({ children }: { children: ReactNode }): React.JSX.El
   }, [])
 
   const closeRevenueProject = useCallback(() => {
-    setRoute((current) => ({ ...current, revenueProjectId: null, revenueWeekStart: null }))
+    // Giữ revenueWeekStart để quay về đúng tuần vừa sửa.
+    setRoute((current) => ({ ...current, revenueProjectId: null }))
   }, [])
 
   const value = useMemo<AppContextValue>(

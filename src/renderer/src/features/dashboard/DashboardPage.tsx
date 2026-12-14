@@ -1,17 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
+import { RefreshCw } from 'lucide-react'
 import { formatUsd } from '@shared/format'
 import type { DashboardSummary } from '@shared/types'
-import { Badge } from '../../common/Badge'
 import { Button } from '../../common/Button'
 import { ErrorBlock, LoadingBlock } from '../../common/EmptyState'
 import { useApp } from '../../state/AppContext'
 import { ActivityHistoryCard } from './ActivityHistoryCard'
+import { CalendarCard } from './CalendarCard'
 import { CategoryDonut } from './CategoryDonut'
 import { RevenueBarChart } from './RevenueBarChart'
-
-function formatShortDay(dateOnly: string): string {
-  return /^\d{4}-\d{2}-\d{2}$/.test(dateOnly) ? `${dateOnly.slice(8, 10)}/${dateOnly.slice(5, 7)}` : dateOnly
-}
 
 function deltaText(current: number, previous: number, vsLabel: string, previousLabel: string): string {
   if (previous > 0) {
@@ -22,7 +19,7 @@ function deltaText(current: number, previous: number, vsLabel: string, previousL
 }
 
 export function DashboardPage(): React.JSX.Element {
-  const { dataVersion, navigateTab } = useApp()
+  const { dataVersion, navigateTab, refreshData } = useApp()
   const [data, setData] = useState<DashboardSummary | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -58,16 +55,17 @@ export function DashboardPage(): React.JSX.Element {
           <h1>Dashboard</h1>
           <span className="page-header__subtitle">Tổng quan doanh thu và mục tiêu quan trọng</span>
         </div>
-        <div className="row dashboard-page__head-actions">
-          {data ? (
-            <Badge tone="info">
-              Tuần này ({formatShortDay(data.week.weekStart)} – {formatShortDay(data.week.weekEnd)})
-            </Badge>
-          ) : null}
-          <Button variant="secondary" size="sm" onClick={() => void load()}>
-            Làm mới
-          </Button>
-        </div>
+        <Button
+          className="dashboard-refresh-btn"
+          variant="primary"
+          size="sm"
+          loading={loading}
+          title="Làm mới dữ liệu (Shift+Click: tải lại toàn bộ app)"
+          onClick={(event) => (event.shiftKey ? window.location.reload() : refreshData())}
+        >
+          {loading ? null : <RefreshCw size={16} strokeWidth={2} aria-hidden="true" />}
+          Làm mới
+        </Button>
       </div>
 
       {error ? (
@@ -86,7 +84,13 @@ export function DashboardPage(): React.JSX.Element {
           <section className="card dashboard-stat-card">
             <span className="muted">Doanh thu tuần này</span>
             <strong className="dashboard-stat-card__value">{formatUsd(data.week.totalUsd, true)}</strong>
-            <span className="muted">
+            <span
+              className={
+                data.week.lastWeekTotalUsd > 0 && data.week.totalUsd < data.week.lastWeekTotalUsd
+                  ? 'dashboard-stat-card__delta--down'
+                  : 'muted'
+              }
+            >
               {deltaText(data.week.totalUsd, data.week.lastWeekTotalUsd, 'vs tuần trước', 'Tuần trước')}
             </span>
           </section>
@@ -149,6 +153,8 @@ export function DashboardPage(): React.JSX.Element {
           </section>
 
           <ActivityHistoryCard activities={data.activities} onChanged={() => void load()} />
+
+          <CalendarCard />
         </div>
       ) : null}
     </div>
