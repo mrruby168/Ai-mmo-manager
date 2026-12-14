@@ -23,12 +23,14 @@ export function DashboardPage(): React.JSX.Element {
   const [data, setData] = useState<DashboardSummary | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [refreshing, setRefreshing] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
     const result = await window.api.dashboard.getSummary()
     if (result.ok) {
-      setData(result.data)
+      // Giữ nguyên object khi số không đổi để tự tải lại không làm màn hình vẽ lại.
+      setData((previous) => (JSON.stringify(previous) === JSON.stringify(result.data) ? previous : result.data))
       setError(null)
     } else {
       setError(result.error.message)
@@ -39,6 +41,25 @@ export function DashboardPage(): React.JSX.Element {
   useEffect(() => {
     void load()
   }, [load, dataVersion])
+
+  // DB có thể bị sửa từ ngoài app: tải ngầm khi cửa sổ được focus và mỗi 30 giây.
+  useEffect(() => {
+    const reload = (): void => void load()
+    window.addEventListener('focus', reload)
+    const timer = window.setInterval(reload, 30_000)
+    return () => {
+      window.removeEventListener('focus', reload)
+      window.clearInterval(timer)
+    }
+  }, [load])
+
+  async function handleRefresh(): Promise<void> {
+    setRefreshing(true)
+    // Làm mới toàn app (mọi tab) như nút cũ ở sidebar, đồng thời chờ tối thiểu 500ms để thấy trạng thái tải.
+    refreshData()
+    await Promise.all([load(), new Promise((resolve) => window.setTimeout(resolve, 500))])
+    setRefreshing(false)
+  }
 
   if (loading && data === null) {
     return <LoadingBlock message="Đang tải tổng quan…" />
@@ -59,12 +80,13 @@ export function DashboardPage(): React.JSX.Element {
           className="dashboard-refresh-btn"
           variant="primary"
           size="sm"
-          loading={loading}
+          loading={loading || refreshing}
+          disabled={refreshing}
           title="Làm mới dữ liệu (Shift+Click: tải lại toàn bộ app)"
-          onClick={(event) => (event.shiftKey ? window.location.reload() : refreshData())}
+          onClick={(event) => (event.shiftKey ? window.location.reload() : void handleRefresh())}
         >
-          {loading ? null : <RefreshCw size={16} strokeWidth={2} aria-hidden="true" />}
-          Làm mới
+          {loading || refreshing ? null : <RefreshCw size={16} strokeWidth={2} aria-hidden="true" />}
+          {refreshing ? 'Đang tải…' : 'Làm mới'}
         </Button>
       </div>
 

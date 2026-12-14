@@ -140,7 +140,7 @@ describe('U5 (v0.2.0): trang Doanh thu tuần và Dashboard', () => {
     expect(dashboard).toContain('ActivityHistoryCard')
     expect(dashboard).not.toContain('Target quan trọng')
     expect(dashboard).not.toContain('Thêm mục tiêu')
-    expect(baseCss).toMatch(/\.revenue-chart__bar\s*\{[^}]*fill:\s*var\(--color-primary\)/)
+    expect(baseCss).toMatch(/\.revenue-chart\s*\{[^}]*min-height/)
     expect(baseCss).toMatch(/\.activity-list\s*\{[^}]*overflow-y:\s*auto/)
   })
 
