@@ -22,6 +22,7 @@ const api: RendererApi = {
     list: (category) => invoke(IPC.projectsList, category ? { category } : {}),
     listPage: (query) => invoke(IPC.projectsListPage, query),
     get: (id) => invoke(IPC.projectsGet, { id }),
+    getDeletionImpact: (id) => invoke(IPC.projectsGetDeletionImpact, { id }),
     create: (input) => invoke(IPC.projectsCreate, { input }),
     update: (id, input, expectedRowVersion) => invoke(IPC.projectsUpdate, { id, input, expectedRowVersion }),
     remove: (id) => invoke(IPC.projectsDelete, { id }),

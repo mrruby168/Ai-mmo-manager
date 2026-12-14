@@ -125,28 +125,23 @@ export function sumClosedTotals(upToWeekStart?: string): number {
 }
 
 /**
- * Cập nhật ảnh chụp của MỘT hạng mục trong một tuần đã chốt sau khi sửa dữ liệu ngày.
- * Chỉ đụng dòng của hạng mục này; dòng của hạng mục khác (kể cả đã xoá) giữ nguyên.
- * Gọi bên trong transaction.
+ * Gỡ một hạng mục khỏi ảnh chụp các tuần đã chốt khi xoá hạng mục (đợt fix chốt 2):
+ * trừ tiền của nó khỏi `total_usd` từng tuần TRƯỚC, rồi mới xoá các dòng snapshot —
+ * ngược thứ tự sẽ biến số tiền thành phần "không gắn hạng mục".
+ * Gọi bên trong transaction, trước khi xoá dòng trong `projects`.
  */
-export function updateClosedWeekProject(weekStart: string, row: ClosedWeekRowInput): void {
+export function removeProjectFromClosedWeeks(projectId: string): void {
   const database = getDatabase()
-  const previous = database
-    .prepare('SELECT amount_usd FROM revenue_week_rows WHERE week_start = ? AND project_id = ?')
-    .get(weekStart, row.projectId)
-  database
-    .prepare('DELETE FROM revenue_week_rows WHERE week_start = ? AND project_id = ?')
-    .run(weekStart, row.projectId)
-  if (row.amountUsd > 0) {
-    database
-      .prepare(
-        'INSERT INTO revenue_week_rows (week_start, project_id, project_name, category, amount_usd) VALUES (?, ?, ?, ?, ?)'
-      )
-      .run(weekStart, row.projectId, row.projectName, row.category, row.amountUsd)
+  const rows = database
+    .prepare('SELECT week_start, amount_usd FROM revenue_week_rows WHERE project_id = ?')
+    .all(projectId) as Array<Record<string, unknown>>
+  const updateWeek = database.prepare(
+    'UPDATE revenue_weeks SET total_usd = MAX(0, ROUND(total_usd - ?, 2)) WHERE week_start = ?'
+  )
+  for (const row of rows) {
+    updateWeek.run(Number(row.amount_usd), String(row.week_start))
   }
-  database
-    .prepare('UPDATE revenue_weeks SET total_usd = ROUND(total_usd - ? + ?, 2) WHERE week_start = ?')
-    .run(Number(previous?.amount_usd ?? 0), row.amountUsd, weekStart)
+  database.prepare('DELETE FROM revenue_week_rows WHERE project_id = ?').run(projectId)
 }
 
 /** Sửa ảnh chụp mục tiêu của một tuần đã chốt (tuần chưa chốt: không có dòng nên không đổi gì). */

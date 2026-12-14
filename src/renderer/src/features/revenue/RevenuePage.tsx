@@ -143,14 +143,20 @@ export function RevenuePage(): React.JSX.Element {
               <tbody>
                 {view.rows.map((row) => {
                   const project = projectsById.get(row.projectId)
-                  const openDetail = () => openRevenueProject(row.projectId, view.weekStart)
+                  const readOnlyRow = row.kind === 'unattributed'
+                  const openDetail = () => {
+                    if (!readOnlyRow) {
+                      openRevenueProject(row.projectId, view.weekStart)
+                    }
+                  }
                   return (
                     <tr
-                      key={row.projectId}
+                      key={row.projectId || 'unattributed'}
                       className="revenue-week-row"
                       tabIndex={0}
                       role="button"
-                      aria-label={`${row.projectName} — nhập doanh thu theo ngày`}
+                      aria-label={readOnlyRow ? row.projectName : `${row.projectName} — nhập doanh thu theo ngày`}
+                      aria-disabled={readOnlyRow}
                       onClick={openDetail}
                       onKeyDown={(event) => {
                         if (event.key === 'Enter' || event.key === ' ') {
@@ -199,7 +205,7 @@ export function RevenuePage(): React.JSX.Element {
           <WeekTargetPanel
             key={`${view.weekStart}:${view.targetUsd ?? 'none'}`}
             view={view}
-            editable={view.weekStart <= currentWeekStart}
+            editable={!view.closed && isCurrentWeek}
             onSaved={() => void load()}
           />
         ) : null}

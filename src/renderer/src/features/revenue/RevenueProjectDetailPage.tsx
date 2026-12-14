@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { formatUsd } from '@shared/format'
-import type { Project, RevenueDayEntry, RevenueProjectWeekDays } from '@shared/types'
+import type { Project, ProjectDeletionImpact, RevenueDayEntry, RevenueProjectWeekDays } from '@shared/types'
 import { todayGmt7, weekStartOf } from '@shared/week'
 import { Button } from '../../common/Button'
 import { ErrorBlock, LoadingBlock } from '../../common/EmptyState'
@@ -64,6 +64,23 @@ export function RevenueProjectDetailPage({
   const [formOpen, setFormOpen] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [deletionImpact, setDeletionImpact] = useState<ProjectDeletionImpact | null>(null)
+
+  useEffect(() => {
+    if (!confirmDelete || !project) {
+      setDeletionImpact(null)
+      return
+    }
+    let active = true
+    void window.api.projects.getDeletionImpact(project.id).then((result) => {
+      if (active && result.ok) {
+        setDeletionImpact(result.data)
+      }
+    })
+    return () => {
+      active = false
+    }
+  }, [confirmDelete, project])
   const [confirmLeave, setConfirmLeave] = useState(false)
 
   const load = useCallback(async () => {
@@ -201,10 +218,10 @@ export function RevenueProjectDetailPage({
               Theo dõi doanh thu từng ngày trong tuần {formatDay(detail.weekStart)} –{' '}
               {formatDay(detail.days[detail.days.length - 1]?.day ?? detail.weekStart)}
             </p>
-            {detail.closed ? (
-              <p className="muted">Tuần đã chốt — lưu thay đổi sẽ cập nhật lại tổng tuần và biểu đồ.</p>
+            {detail.closed ? <p className="muted">Tuần đã chốt — không sửa được.</p> : null}
+            {!detail.closed && !detail.editable ? (
+              <p className="muted">Chỉ sửa doanh thu của tuần hiện tại.</p>
             ) : null}
-            {!detail.editable ? <p className="muted">Không thể nhập doanh thu cho tuần chưa diễn ra.</p> : null}
           </div>
           <Button variant="primary" size="sm" loading={saving} disabled={!dirty || !canMutate} onClick={() => void handleSave()}>
             Lưu thay đổi
@@ -314,7 +331,15 @@ export function RevenueProjectDetailPage({
             <p>
               Bạn sắp xóa <strong>{project.name}</strong> ({project.id}).
             </p>
-            <p className="muted">Khoản doanh thu liên quan được giữ lại (không gắn dự án). Tin tức của dự án sẽ bị xóa.</p>
+            {deletionImpact ? (
+              <p className="muted">
+                Doanh thu của dự án này sẽ bị mất hẳn: tuần này {formatUsd(deletionImpact.currentWeekUsd, true)} · các
+                tuần trước {formatUsd(deletionImpact.pastWeeksUsd, true)} · tổng{' '}
+                {formatUsd(deletionImpact.totalUsd, true)}. Không hoàn tác được.
+              </p>
+            ) : (
+              <p className="muted">Doanh thu của dự án này sẽ bị xóa theo. Không hoàn tác được.</p>
+            )}
           </div>
         }
         confirmLabel="Xóa hạng mục"

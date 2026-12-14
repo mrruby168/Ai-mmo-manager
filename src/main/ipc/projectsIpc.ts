@@ -8,7 +8,7 @@ import { categoryTab } from '@shared/tabs'
 import type { LockScope } from '@shared/types'
 import { EVENTS, IPC } from '@shared/ipc-channels'
 import { parseJsonText } from '@shared/coerce'
-import { createProject, deleteProjectById, getProject, importProjects, listProjects, listProjectsPage, ProjectError, setProjectLogo, updateProjectById } from '../services/projectService'
+import { createProject, deleteProjectById, getDeletionImpact, getProject, importProjects, listProjects, listProjectsPage, ProjectError, setProjectLogo, updateProjectById } from '../services/projectService'
 import { defaultExportDirectory, defaultExportFileName, exportProjects } from '../services/exportService'
 import { captureLogoFromFile, fetchLogoForProject } from '../services/logoService'
 import { broadcastToRenderers, registerHandler } from './guard'
@@ -61,6 +61,12 @@ export function registerProjectsIpc(): void {
     channel: IPC.projectsGet,
     parse: (raw) => projectsIdPayload.parse(raw),
     handler: (input) => getProject(input.id)
+  })
+
+  registerHandler({
+    channel: IPC.projectsGetDeletionImpact,
+    parse: (raw) => projectsIdPayload.parse(raw),
+    handler: (input) => getDeletionImpact(input.id)
   })
 
   registerHandler({

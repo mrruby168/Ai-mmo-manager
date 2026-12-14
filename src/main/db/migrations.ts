@@ -260,6 +260,38 @@ function convertV3ToV4(database: DatabaseSync): void {
   }
 }
 
+/**
+ * v5: `revenue_days` là nguồn chính cho MỌI tuần. Dọn dòng snapshot của dự án đã xoá (trừ tổng
+ * rồi xoá dòng); tuần đã chốt kiểu cũ chỉ có snapshot thì chép sang một dòng ngày Thứ Hai.
+ * Thêm nhật ký sửa dữ liệu cho chế độ toàn quyền.
+ */
+const SCHEMA_V5 = `
+-- Dọn dòng snapshot của dự án đã xoá trước đây: trừ khỏi tổng tuần TRƯỚC rồi mới xoá dòng.
+UPDATE revenue_weeks SET total_usd = MAX(0, total_usd - COALESCE((SELECT SUM(r.amount_usd)
+  FROM revenue_week_rows r WHERE r.week_start = revenue_weeks.week_start
+  AND NOT EXISTS (SELECT 1 FROM projects p WHERE p.id = r.project_id)), 0));
+DELETE FROM revenue_week_rows WHERE NOT EXISTS
+  (SELECT 1 FROM projects p WHERE p.id = revenue_week_rows.project_id);
+
+INSERT INTO revenue_days (project_id, day, amount_usd, note, updated_at)
+SELECT r.project_id, r.week_start, r.amount_usd, 'Chuyển từ tuần đã chốt', strftime('%Y-%m-%dT%H:%M:%fZ','now')
+FROM revenue_week_rows r
+JOIN projects p ON p.id = r.project_id
+WHERE r.amount_usd > 0 AND NOT EXISTS (
+  SELECT 1 FROM revenue_days d
+  WHERE d.project_id = r.project_id AND d.day >= r.week_start AND d.day <= date(r.week_start, '+6 day')
+);
+
+CREATE TABLE IF NOT EXISTS data_edit_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  edited_at TEXT NOT NULL,
+  table_name TEXT NOT NULL,
+  row_key TEXT NOT NULL,
+  old_value TEXT,
+  new_value TEXT
+);
+`
+
 interface Migration {
   version: number
   sql: string
@@ -275,7 +307,8 @@ const MIGRATIONS: readonly Migration[] = [
   { version: 1, sql: SCHEMA_V1 },
   { version: 2, sql: SCHEMA_V2 },
   { version: 3, sql: SCHEMA_V3, foreignKeysOff: true },
-  { version: 4, sql: SCHEMA_V4, apply: convertV3ToV4, checkForeignKeys: true }
+  { version: 4, sql: SCHEMA_V4, apply: convertV3ToV4, checkForeignKeys: true },
+  { version: 5, sql: SCHEMA_V5, checkForeignKeys: true }
 ]
 
 export function runMigrations(database: DatabaseSync): void {

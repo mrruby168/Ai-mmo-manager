@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { closeDatabase, openDatabase } from '../src/main/db/connection'
+import { createProject } from '../src/main/services/projectService'
 import { weekStartOf } from '../src/shared/week'
 
 const dir = mkdtempSync(join(tmpdir(), 'mmo-migration-'))
@@ -161,7 +162,7 @@ describe('migration v1 -> v4 (FIX 1 + v0.2.0 + đợt D)', () => {
 
     const database = openDatabase(dbPath)
 
-    expect(userVersion(database)).toBe(4)
+    expect(userVersion(database)).toBe(5)
     const columns = (
       database.prepare('PRAGMA table_info(news_items)').all() as unknown as Array<{ name: string }>
     ).map((column) => column.name)
@@ -183,7 +184,7 @@ describe('migration v1 -> v4 (FIX 1 + v0.2.0 + đợt D)', () => {
     // Mở lại lần nữa không chạy lại migration và không ghi đè bản sao.
     closeDatabase()
     const reopened = openDatabase(dbPath)
-    expect(userVersion(reopened)).toBe(4)
+    expect(userVersion(reopened)).toBe(5)
     expect(Number(reopened.prepare('SELECT COUNT(*) AS count FROM news_items').get()?.count)).toBe(1)
     expect(Number(reopened.prepare('SELECT COUNT(*) AS count FROM projects').get()?.count)).toBe(1)
   })
@@ -192,7 +193,7 @@ describe('migration v1 -> v4 (FIX 1 + v0.2.0 + đợt D)', () => {
     const freshPath = join(dir, 'fresh.db')
     const database = openDatabase(freshPath)
 
-    expect(userVersion(database)).toBe(4)
+    expect(userVersion(database)).toBe(5)
     expect(existsSync(`${freshPath}.bak-v1`)).toBe(false)
     expect(existsSync(`${freshPath}.bak-v2`)).toBe(false)
     expect(existsSync(`${freshPath}.bak-v3`)).toBe(false)
@@ -210,7 +211,7 @@ describe('migration v2 -> v4 (v0.2.0 + đợt D)', () => {
 
     const database = openDatabase(path)
 
-    expect(userVersion(database)).toBe(4)
+    expect(userVersion(database)).toBe(5)
     expect(existsSync(`${path}.bak-v2`)).toBe(true)
     const backup = new DatabaseSync(`${path}.bak-v2`)
     expect(userVersion(backup)).toBe(2)
@@ -255,7 +256,7 @@ describe('migration v2 -> v4 (v0.2.0 + đợt D)', () => {
     // Chạy lại runMigrations (mở lại DB) không đổi gì.
     closeDatabase()
     const reopened = openDatabase(path)
-    expect(userVersion(reopened)).toBe(4)
+    expect(userVersion(reopened)).toBe(5)
     expect(Number(reopened.prepare('SELECT COUNT(*) AS c FROM projects').get()?.c)).toBe(1)
     expect(reopened.prepare('PRAGMA foreign_key_check').all()).toEqual([])
   })
@@ -288,7 +289,7 @@ describe('migration v3 -> v4 (đợt D)', () => {
     closeDatabase()
 
     const database = openDatabase(path)
-    expect(userVersion(database)).toBe(4)
+    expect(userVersion(database)).toBe(5)
     expect(existsSync(`${path}.bak-v3`)).toBe(true)
     const backup = new DatabaseSync(`${path}.bak-v3`)
     expect(userVersion(backup)).toBe(3)
@@ -320,8 +321,67 @@ describe('migration v3 -> v4 (đợt D)', () => {
     // Idempotent: mở lại không nhân đôi dòng chuyển đổi/mục tiêu.
     closeDatabase()
     const reopened = openDatabase(path)
-    expect(userVersion(reopened)).toBe(4)
+    expect(userVersion(reopened)).toBe(5)
     expect(Number(reopened.prepare('SELECT COUNT(*) AS c FROM revenue_days').get()?.c)).toBe(1)
     expect(Number(reopened.prepare('SELECT COUNT(*) AS c FROM revenue_week_targets').get()?.c)).toBe(1)
+  })
+})
+
+describe('migration v5', () => {
+  it('chép tuần đã chốt chỉ có snapshot sang revenue_days, không tạo trùng', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'mmo-v5-'))
+    const file = join(dir, 'a.db')
+    const database = openDatabase(file)
+    const project = createProject({ category: 'airdrop', name: 'Legacy V5' }).id
+    database.exec('DROP TABLE data_edit_log; PRAGMA user_version = 4')
+    database.exec("INSERT INTO revenue_weeks (week_start, week_end, total_usd, closed_at) VALUES ('2026-10-05','2026-10-11',70,'x')")
+    database.exec(`INSERT INTO revenue_week_rows VALUES ('2026-10-05','${project}','Legacy V5','airdrop',70)`)
+    closeDatabase()
+    openDatabase(file)
+    closeDatabase()
+    const reopened = openDatabase(file)
+    const rows = reopened.prepare('SELECT day, amount_usd FROM revenue_days').all()
+    expect(rows.map((row) => [row.day, row.amount_usd])).toEqual([['2026-10-05', 70]])
+    expect(existsSync(`${file}.bak-v4`)).toBe(true)
+    closeDatabase()
+    rmSync(dir, { recursive: true, force: true })
+  })
+
+  it('dọn dòng snapshot của dự án đã xoá: trừ tổng trước khi xoá dòng, chạy lại không đổi', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'mmo-v5-orphan-'))
+    const file = join(dir, 'b.db')
+    const database = openDatabase(file)
+    const keep = createProject({ category: 'airdrop', name: 'Còn Lại V5' }).id
+    database.exec('DROP TABLE data_edit_log; PRAGMA user_version = 4')
+    database.exec(
+      "INSERT INTO revenue_weeks (week_start, week_end, total_usd, closed_at) VALUES ('2026-10-05','2026-10-11',109,'x')"
+    )
+    database.exec(
+      `INSERT INTO revenue_week_rows VALUES ('2026-10-05','${keep}','Còn Lại V5','airdrop',7), ('2026-10-05','PRJ-GONE','Đã Xoá','airdrop',102)`
+    )
+    closeDatabase()
+
+    const migrated = openDatabase(file)
+    expect(userVersion(migrated)).toBe(5)
+    expect(existsSync(`${file}.bak-v4`)).toBe(true)
+    const week = migrated.prepare('SELECT total_usd FROM revenue_weeks WHERE week_start = ?').get('2026-10-05') as {
+      total_usd: number
+    }
+    expect(Number(week.total_usd)).toBe(7)
+    const rows = migrated
+      .prepare('SELECT project_id, amount_usd FROM revenue_week_rows ORDER BY project_id')
+      .all() as Array<Record<string, unknown>>
+    expect(rows).toEqual([{ project_id: keep, amount_usd: 7 }])
+    expect(migrated.prepare('PRAGMA foreign_key_check').all()).toEqual([])
+
+    closeDatabase()
+    const reopened = openDatabase(file)
+    const weekAgain = reopened
+      .prepare('SELECT total_usd FROM revenue_weeks WHERE week_start = ?')
+      .get('2026-10-05') as { total_usd: number }
+    expect(Number(weekAgain.total_usd)).toBe(7)
+    expect(Number(reopened.prepare('SELECT COUNT(*) AS c FROM revenue_week_rows').get()?.c)).toBe(1)
+    closeDatabase()
+    rmSync(dir, { recursive: true, force: true })
   })
 })

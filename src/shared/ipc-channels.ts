@@ -2,6 +2,7 @@ export const IPC = {
   projectsList: 'projects:list',
   projectsListPage: 'projects:listPage',
   projectsGet: 'projects:get',
+  projectsGetDeletionImpact: 'projects:getDeletionImpact',
   projectsCreate: 'projects:create',
   projectsUpdate: 'projects:update',
   projectsDelete: 'projects:delete',
