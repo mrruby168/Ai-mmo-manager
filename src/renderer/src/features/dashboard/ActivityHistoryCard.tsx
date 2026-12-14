@@ -1,3 +1,5 @@
+import { CreatedAtField } from '../../common/AdvancedFields'
+import { useFullEdit } from '../../state/FullEditContext'
 import { useState } from 'react'
 import { formatUsd } from '@shared/format'
 import type { ActivityLogEntry } from '@shared/types'
@@ -56,6 +58,7 @@ export function ActivityHistoryCard({
   activities: ActivityLogEntry[]
   onChanged: () => void
 }): React.JSX.Element {
+  const fullEdit = useFullEdit()
   const { isTabLocked } = useLock()
   const { pushToast } = useToast()
   const [formOpen, setFormOpen] = useState(false)
@@ -248,7 +251,11 @@ export function ActivityHistoryCard({
                     {' · '}
                   </>
                 ) : null}
-                {relativeActivityTime(entry.createdAt)}
+                {fullEdit.enabled ? (
+                    <CreatedAtField kind="activity" id={entry.id} createdAt={entry.createdAt} />
+                  ) : (
+                    relativeActivityTime(entry.createdAt)
+                  )}
               </p>
             </article>
           )

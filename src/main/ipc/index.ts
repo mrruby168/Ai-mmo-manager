@@ -1,3 +1,4 @@
+import { registerFullEditIpc } from './fullEditIpc'
 import { shell } from 'electron'
 import { IPC } from '@shared/ipc-channels'
 import { registerHandler } from './guard'
@@ -17,6 +18,7 @@ export function registerAllIpc(updateService: UpdateService | null = null): void
   registerSettingsIpc()
   registerStepsIpc()
   registerDashboardIpc()
+  registerFullEditIpc()
   registerChatIpc()
   registerAiIpc()
   registerLockIpc()

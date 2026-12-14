@@ -377,7 +377,32 @@ export interface ProjectDeletionImpact {
   totalUsd: number
 }
 
+export interface FullEditWeek {
+  weekStart: string
+  closed: boolean
+  projects: Array<{ projectId: string; projectName: string; days: RevenueDayEntry[] }>
+  unattributedUsd: number
+}
+
+export interface FullEditWeekInput {
+  weekStart: string
+  days: Array<{ projectId: string; day: string; amountUsd: number; note: string }>
+  unattributedUsd?: number
+}
+
+export type FullEditMetaInput =
+  | { kind: 'step'; id: number; createdAt: string }
+  | { kind: 'activity'; id: string; createdAt: string }
+  | { kind: 'project'; id: string; createdAt: string; verification: VerificationState; sources: string[] }
+
 export interface RendererApi {
+  fullEdit: {
+    get(): Promise<IpcResult<{ enabled: boolean }>>
+    set(enabled: boolean): Promise<IpcResult<{ enabled: boolean; backupPath: string | null }>>
+    getWeek(weekStart: string): Promise<IpcResult<FullEditWeek>>
+    saveWeek(input: FullEditWeekInput): Promise<IpcResult<{ saved: boolean }>>
+    saveMeta(input: FullEditMetaInput): Promise<IpcResult<{ saved: boolean }>>
+  }
   projects: {
     list(category?: ProjectCategory): Promise<IpcResult<Project[]>>
     listPage(query: ProjectListQuery): Promise<IpcResult<ProjectListResult>>
@@ -492,6 +517,7 @@ export interface RendererApi {
     openRelease(): Promise<IpcResult<{ opened: boolean }>>
   }
   events: {
+    onFullEditChanged(listener: (payload: { enabled: boolean }) => void): () => void
     onLockChanged(listener: (state: LockState) => void): () => void
     onDataChanged(listener: (payload: { entity: string }) => void): () => void
     onAiProgress(listener: (progress: AiProgress) => void): () => void

@@ -9,6 +9,8 @@ import { ActivityHistoryCard } from './ActivityHistoryCard'
 import { CalendarCard } from './CalendarCard'
 import { CategoryDonut } from './CategoryDonut'
 import { RevenueBarChart } from './RevenueBarChart'
+import { WeekEditDialog } from './WeekEditDialog'
+import { useFullEdit } from '../../state/FullEditContext'
 
 function deltaText(current: number, previous: number, vsLabel: string, previousLabel: string): string {
   if (previous > 0) {
@@ -24,6 +26,8 @@ export function DashboardPage(): React.JSX.Element {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [refreshing, setRefreshing] = useState(false)
+  const fullEdit = useFullEdit()
+  const [editingWeek, setEditingWeek] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -163,7 +167,7 @@ export function DashboardPage(): React.JSX.Element {
               </span>
             </div>
             <div className="dashboard-chart-card__body">
-              <RevenueBarChart weeks={data.weeks} />
+              <RevenueBarChart weeks={data.weeks} onSelectWeek={fullEdit.enabled ? setEditingWeek : undefined} />
             </div>
           </section>
 
@@ -173,6 +177,10 @@ export function DashboardPage(): React.JSX.Element {
               <CategoryDonut shares={data.shares} />
             </div>
           </section>
+
+          {editingWeek && fullEdit.enabled ? (
+            <WeekEditDialog weekStart={editingWeek} onClose={() => setEditingWeek(null)} />
+          ) : null}
 
           <ActivityHistoryCard activities={data.activities} onChanged={() => void load()} />
 

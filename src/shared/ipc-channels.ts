@@ -24,6 +24,12 @@ export const IPC = {
 
   dashboardGetSummary: 'dashboard:getSummary',
 
+  fullEditGet: 'fullEdit:get',
+  fullEditSet: 'fullEdit:set',
+  fullEditGetWeek: 'fullEdit:getWeek',
+  fullEditSaveWeek: 'fullEdit:saveWeek',
+  fullEditSaveMeta: 'fullEdit:saveMeta',
+
   activityList: 'activity:list',
   activityCreate: 'activity:create',
   activityUpdate: 'activity:update',
@@ -68,6 +74,7 @@ export const EVENTS = {
   aiProgress: 'ai:progress',
   aiLog: 'ai:log',
   dataChanged: 'data:changed',
+  fullEditChanged: 'fullEdit:changed',
   updateState: 'update:state'
 } as const
 

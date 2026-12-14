@@ -10,6 +10,7 @@ import { ProjectError } from '../services/projectService'
 import { ProviderError } from '../ai/providerService'
 import { AiError } from '../ai/types'
 import { ActivityError } from '../services/activityService'
+import { FullEditError } from '../services/fullEdit'
 import { formatZodError } from './zodErrorMessage'
 
 export interface HandlerOptions<T> {
@@ -41,6 +42,9 @@ function toIpcError(error: unknown, channel?: string): { code: string; message: 
     return { code: error.code, message: error.message }
   }
   if (error instanceof ProviderError) {
+    return { code: error.code, message: error.message }
+  }
+  if (error instanceof FullEditError) {
     return { code: error.code, message: error.message }
   }
   if (error instanceof ActivityError) {

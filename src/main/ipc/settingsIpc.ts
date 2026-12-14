@@ -21,6 +21,7 @@ import {
   saveModelConfig
 } from '../services/settingsStore'
 import { getWebSearchView, saveWebSearch, testWebSearch } from '../services/webSearchService'
+import { turnOffFullEdit } from './fullEditIpc'
 import { broadcastToRenderers, registerHandler } from './guard'
 import {
   appearancePayload,
@@ -107,6 +108,7 @@ export function registerSettingsIpc(): void {
         throw new Error('Đường dẫn dữ liệu phải là đường dẫn tuyệt đối')
       }
       changeDataPath(input.path, input.copyExisting)
+      turnOffFullEdit()
       const settings = getSettings()
       broadcastToRenderers(EVENTS.dataChanged, { entity: 'settings' })
       return settings

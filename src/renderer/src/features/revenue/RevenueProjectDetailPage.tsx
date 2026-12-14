@@ -1,3 +1,4 @@
+import { useFullEdit } from '../../state/FullEditContext'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { formatUsd } from '@shared/format'
 import type { Project, ProjectDeletionImpact, RevenueDayEntry, RevenueProjectWeekDays } from '@shared/types'
@@ -55,6 +56,7 @@ export function RevenueProjectDetailPage({
   const { isTabLocked, beginUserEditing, endUserEditing } = useLock()
   const { pushToast } = useToast()
 
+  const fullEdit = useFullEdit()
   const [project, setProject] = useState<Project | null>(null)
   const [detail, setDetail] = useState<RevenueProjectWeekDays | null>(null)
   const [drafts, setDrafts] = useState<DayDraft[]>([])
@@ -102,7 +104,7 @@ export function RevenueProjectDetailPage({
 
   useEffect(() => {
     void load()
-  }, [load, dataVersion])
+  }, [load, dataVersion, fullEdit.enabled])
 
   const dirty = useMemo(() => {
     if (!detail || drafts.length !== detail.days.length) {
@@ -113,6 +115,11 @@ export function RevenueProjectDetailPage({
       return parseAmountDraft(draft.amountText) !== original.amountUsd || draft.note.trim() !== original.note
     })
   }, [detail, drafts])
+
+  useEffect(() => {
+    fullEdit.setDirty('day-form', dirty)
+    return () => fullEdit.setDirty('day-form', false)
+  }, [dirty, fullEdit.setDirty])
 
   const totalUsd = useMemo(
     () =>
@@ -142,7 +149,9 @@ export function RevenueProjectDetailPage({
     const payload: RevenueDayEntry[] = []
     for (let index = 0; index < detail.days.length; index += 1) {
       const draft = drafts[index]
-      const amountUsd = parseAmountDraft(draft.amountText)
+      const stored = detail.days[index].amountUsd
+      // Ô không đổi giữ nguyên, kể cả số cũ vượt giới hạn.
+      const amountUsd = draft.amountText === String(stored) ? stored : parseAmountDraft(draft.amountText)
       if (amountUsd === null) {
         pushToast(
           `Doanh thu ${DAY_LABELS[index]} không hợp lệ (số từ 0 đến 1,000,000, tối đa 2 chữ số thập phân)`,
@@ -218,7 +227,7 @@ export function RevenueProjectDetailPage({
               Theo dõi doanh thu từng ngày trong tuần {formatDay(detail.weekStart)} –{' '}
               {formatDay(detail.days[detail.days.length - 1]?.day ?? detail.weekStart)}
             </p>
-            {detail.closed ? <p className="muted">Tuần đã chốt — không sửa được.</p> : null}
+            {detail.closed && !detail.editable ? <p className="muted">Tuần đã chốt — không sửa được.</p> : null}
             {!detail.closed && !detail.editable ? (
               <p className="muted">Chỉ sửa doanh thu của tuần hiện tại.</p>
             ) : null}

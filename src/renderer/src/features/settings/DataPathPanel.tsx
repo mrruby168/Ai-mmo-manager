@@ -1,3 +1,5 @@
+import { Switch } from '../../common/Switch'
+import { useFullEdit } from '../../state/FullEditContext'
 import { useState } from 'react'
 import { Button } from '../../common/Button'
 import { CheckboxField } from '../../common/Field'
@@ -8,6 +10,8 @@ import { useToast } from '../../state/ToastContext'
 export function DataPathPanel({ dataPath, onChanged }: { dataPath: string; onChanged: () => void }): React.JSX.Element {
   const { isAiBusy } = useLock()
   const { pushToast } = useToast()
+  const fullEdit = useFullEdit()
+  const [confirmFullEdit, setConfirmFullEdit] = useState(false)
   const [choosing, setChoosing] = useState(false)
   const [pendingPath, setPendingPath] = useState<string | null>(null)
   const [copyExisting, setCopyExisting] = useState(true)
@@ -84,6 +88,31 @@ export function DataPathPanel({ dataPath, onChanged }: { dataPath: string; onCha
           </div>
         ) : null}
       </section>
+
+      <section className="card stack">
+        <Switch
+          label="Toàn quyền sửa dữ liệu"
+          checked={fullEdit.enabled}
+          disabled={isAiBusy}
+          onChange={(next) => (next ? setConfirmFullEdit(true) : void fullEdit.setEnabled(false))}
+        />
+        <p className="muted">
+          Cho sửa doanh thu, mục tiêu và lịch sử của mọi tuần, kể cả đã chốt. App sao lưu database trước khi bật. Tự tắt
+          khi mở lại app.
+        </p>
+      </section>
+
+      <ConfirmDialog
+        open={confirmFullEdit}
+        title="Bật toàn quyền sửa dữ liệu?"
+        confirmLabel="Sao lưu và bật"
+        message={<p>Số cũ sẽ bị ghi đè khi bạn lưu. App sẽ tạo một bản sao database trong thư mục database/backups.</p>}
+        onCancel={() => setConfirmFullEdit(false)}
+        onConfirm={() => {
+          setConfirmFullEdit(false)
+          void fullEdit.setEnabled(true)
+        }}
+      />
 
       <ConfirmDialog
         open={pendingPath !== null}

@@ -19,6 +19,7 @@ import {
   getMetaValue,
   insertClosedWeek,
   listClosedWeeks,
+  setClosedWeekTarget,
   setMetaValue
 } from '../db/revenueWeekRepo'
 import {
@@ -27,6 +28,7 @@ import {
   unattributedOfWeek,
   weekTotal
 } from './revenueLedger'
+import { isFullEdit, logEdit } from './fullEdit'
 
 export type RevenueWeekErrorCode = 'NOT_FOUND' | 'WEEK_CLOSED' | 'WEEK_NOT_EDITABLE' | 'INVALID'
 
@@ -158,12 +160,15 @@ export function getProjectWeekDetail(
   return {
     weekStart: start,
     closed,
-    editable: !closed && start === weekStartOf(now),
+    editable: isFullEdit() ? start <= weekStartOf(now) : !closed && start === weekStartOf(now),
     days: getProjectWeekDays(projectId, start)
   }
 }
 
 function assertWeekEditable(weekStart: string, closed: boolean, now: Date): void {
+  if (isFullEdit() && weekStart <= weekStartOf(now)) {
+    return
+  }
   if (closed) {
     throw new RevenueWeekError('WEEK_CLOSED', 'Tuần đã chốt — không sửa được')
   }
@@ -194,6 +199,7 @@ export function saveProjectDays(
 
   const validDays = new Set(weekDays(start))
   const seen = new Set<string>()
+  const stored = new Map(detail.days.map((day) => [day.day, day]))
   const entries = daysInput.map((entry) => {
     const day = typeof entry?.day === 'string' ? entry.day : ''
     if (!validDays.has(day)) {
@@ -203,7 +209,11 @@ export function saveProjectDays(
       throw new RevenueWeekError('INVALID', `Ngày ${day} bị lặp lại trong dữ liệu gửi lên`)
     }
     seen.add(day)
-    const amountUsd = assertValidAmount(entry.amountUsd, `Doanh thu ngày ${day}`)
+    // Ô không đổi được giữ nguyên, kể cả dòng cũ lớn hơn giới hạn.
+    const amountUsd =
+      entry.amountUsd === stored.get(day)?.amountUsd
+        ? entry.amountUsd
+        : assertValidAmount(entry.amountUsd, `Doanh thu ngày ${day}`)
     const note = typeof entry.note === 'string' ? entry.note.trim() : ''
     if (note.length > MAX_DAY_NOTE_CHARS) {
       throw new RevenueWeekError('INVALID', `Ghi chú ngày ${day} dài tối đa ${MAX_DAY_NOTE_CHARS} ký tự`)
@@ -214,6 +224,13 @@ export function saveProjectDays(
   const updatedAt = now.toISOString()
   return withTransaction(() => {
     for (const entry of entries) {
+      const old = stored.get(entry.day)
+      logEdit(
+        'revenue_days',
+        `${projectId}/${entry.day}`,
+        { amountUsd: old?.amountUsd ?? 0, note: old?.note ?? '' },
+        { amountUsd: entry.amountUsd, note: entry.note }
+      )
       if (entry.amountUsd === 0 && entry.note === '') {
         deleteDay(projectId, entry.day)
       } else {
@@ -262,6 +279,19 @@ export function formatTodayRevenueReport(report: TodayRevenueReport): string {
   return lines.join('\n')
 }
 
+/** Tuần đã chốt ghi vào snapshot của chính tuần đó, không ảnh hưởng tuần khác. */
+function writeTarget(start: string, value: number | null, now: Date): void {
+  const closed = getClosedWeek(start)
+  logEdit('week_target', start, closed ? closed.targetUsd : inheritedTargetUsd(start), value)
+  if (closed) {
+    setClosedWeekTarget(start, value)
+  } else if (value === null) {
+    deleteWeekTargetRow(start)
+  } else {
+    setWeekTargetRow(start, value, now.toISOString())
+  }
+}
+
 export type WeekTargetResult = { weekStart: string; targetUsd: number | null }
 
 export function setWeekTarget(weekStart: string, targetUsd: number, now: Date = new Date()): WeekTargetResult {
@@ -271,13 +301,13 @@ export function setWeekTarget(weekStart: string, targetUsd: number, now: Date = 
   if (value > MAX_TARGET_USD) {
     throw new RevenueWeekError('INVALID', `Mục tiêu tuần tối đa ${MAX_TARGET_USD.toLocaleString('en-US')}`)
   }
-  setWeekTargetRow(start, value, now.toISOString())
-  return { weekStart: start, targetUsd: inheritedTargetUsd(start) }
+  writeTarget(start, value, now)
+  return { weekStart: start, targetUsd: getClosedWeek(start)?.targetUsd ?? inheritedTargetUsd(start) }
 }
 
 export function clearWeekTarget(weekStart: string, now: Date = new Date()): WeekTargetResult {
   const start = weekStartOf(weekStart)
   assertWeekEditable(start, getClosedWeek(start) !== null, now)
-  deleteWeekTargetRow(start)
+  writeTarget(start, null, now)
   return { weekStart: start, targetUsd: inheritedTargetUsd(start) }
 }

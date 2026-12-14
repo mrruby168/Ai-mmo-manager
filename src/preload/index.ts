@@ -18,6 +18,13 @@ function subscribe<T>(channel: string, listener: (payload: T) => void): () => vo
 }
 
 const api: RendererApi = {
+  fullEdit: {
+    get: () => invoke(IPC.fullEditGet),
+    set: (enabled) => invoke(IPC.fullEditSet, { enabled }),
+    getWeek: (weekStart) => invoke(IPC.fullEditGetWeek, { weekStart }),
+    saveWeek: (input) => invoke(IPC.fullEditSaveWeek, input),
+    saveMeta: (input) => invoke(IPC.fullEditSaveMeta, input)
+  },
   projects: {
     list: (category) => invoke(IPC.projectsList, category ? { category } : {}),
     listPage: (query) => invoke(IPC.projectsListPage, query),
@@ -99,6 +106,7 @@ const api: RendererApi = {
   },
   events: {
     onLockChanged: (listener) => subscribe<LockState>(EVENTS.lockChanged, listener),
+    onFullEditChanged: (listener) => subscribe<{ enabled: boolean }>(EVENTS.fullEditChanged, listener),
     onDataChanged: (listener) => subscribe<{ entity: string }>(EVENTS.dataChanged, listener),
     onAiProgress: (listener) => subscribe<AiProgress>(EVENTS.aiProgress, listener),
     onAiLog: (listener) => subscribe<AiLogEvent>(EVENTS.aiLog, listener),

@@ -1,3 +1,5 @@
+import { ProjectAdvancedCard } from '../../common/AdvancedFields'
+import { useFullEdit } from '../../state/FullEditContext'
 import { useCallback, useEffect, useState } from 'react'
 import { categoryTab } from '@shared/tabs'
 import { formatUsd } from '@shared/format'
@@ -42,6 +44,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }): React.J
   const { isTabLocked, beginUserEditing, endUserEditing } = useLock()
   const { pushToast } = useToast()
 
+  const fullEdit = useFullEdit()
   const [project, setProject] = useState<Project | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -242,6 +245,8 @@ export function ProjectDetailPage({ projectId }: { projectId: string }): React.J
             </div>
           </section>
         </div>
+
+        {fullEdit.enabled ? <ProjectAdvancedCard key={project.rowVersion} project={project} /> : null}
 
         <section className="card project-detail__steps-card">
           <StepList projectId={project.id} canMutate={canMutate} />

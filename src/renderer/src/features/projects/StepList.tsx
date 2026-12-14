@@ -1,3 +1,5 @@
+import { CreatedAtField } from '../../common/AdvancedFields'
+import { useFullEdit } from '../../state/FullEditContext'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ProjectStep } from '@shared/types'
 import { Button } from '../../common/Button'
@@ -28,6 +30,7 @@ export function StepList({
   projectId: string
   canMutate: boolean
 }): React.JSX.Element {
+  const fullEdit = useFullEdit()
   const { dataVersion, refreshData } = useApp()
   const { pushToast } = useToast()
   const [steps, setSteps] = useState<ProjectStep[] | null>(null)
@@ -121,7 +124,11 @@ export function StepList({
                       Bước {index + 1}
                       {isLatest ? ' – Hiện tại' : ''}
                     </span>
-                    <span className="muted step-card__date">{formatStepDate(step.createdAt)}</span>
+                    {fullEdit.enabled ? (
+                      <CreatedAtField kind="step" id={step.id} createdAt={step.createdAt} />
+                    ) : (
+                      <span className="muted step-card__date">{formatStepDate(step.createdAt)}</span>
+                    )}
                     {canMutate ? (
                       <span className="row step-card__actions">
                         <Button variant="ghost" size="sm" onClick={() => openEdit(step)}>
