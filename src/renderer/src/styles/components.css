@@ -3284,15 +3284,20 @@ select.field__control {
 .revenue-chart-wrap {
   display: flex;
   flex-direction: column;
+  height: 100%;
+  min-height: 0;
 }
 .revenue-chart {
   width: 100%;
-  flex: 1;
-  min-height: 190px;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 .revenue-chart__edit-row {
   justify-content: space-around;
-  flex-wrap: wrap;
+  flex: 0 0 auto;
+  height: 1.75rem;
+  margin-top: var(--space-2);
+  flex-wrap: nowrap;
 }
 .revenue-chart__edit-button {
   background: none;
@@ -3301,7 +3306,8 @@ select.field__control {
   color: var(--color-muted);
   cursor: pointer;
   font-size: 0.75rem;
-  padding: 2px 6px;
+  padding: 2px 4px;
+  white-space: nowrap;
 }
 
 /* ===== đợt D: Dashboard mới (stat cards + biểu đồ + donut + lịch sử) ===== */
@@ -3438,6 +3444,7 @@ select.field__control {
 .dashboard-chart-card__body > div {
   flex: 1;
   min-width: 0;
+  min-height: 0;
 }
 .dashboard-donut-card__body {
   flex: 1;
@@ -3866,13 +3873,28 @@ select.field__control {
 
 /* ===== toàn quyền sửa dữ liệu ===== */
 .full-edit-banner {
+  /* Nằm tuyệt đối trong vùng đệm trên của nội dung: bật/tắt toàn quyền
+     không đẩy layout, vùng biểu đồ giữ nguyên vị trí/kích thước. */
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
   display: flex;
   justify-content: center;
   align-items: center;
   gap: var(--space-3);
-  padding: 4px var(--space-3);
+  height: var(--screen-padding);
+  padding: 0 var(--space-3);
+  font-size: 0.8125rem;
   background: var(--color-primary-soft);
   border-bottom: 1px solid var(--color-primary);
+}
+.full-edit-banner button {
+  height: 1.125rem;
+  padding: 0 var(--space-2);
+  font-size: 0.75rem;
+  line-height: 1;
 }
 .week-edit__head {
   display: flex;

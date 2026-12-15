@@ -99,20 +99,27 @@ export function RevenueBarChart({
   return (
     <div className="revenue-chart-wrap">
       <div ref={hostRef} className="revenue-chart" role="img" aria-label={summary} />
-      {onSelectWeek ? (
-        <div className="row revenue-chart__edit-row" aria-label="Chọn tuần để sửa">
-          {weeks.map((week) => (
-            <button
-              key={week.weekStart}
-              type="button"
-              className="revenue-chart__edit-button"
-              onClick={() => onSelectWeek(week.weekStart)}
-            >
-              ✎ {dayMonthLabel(week.weekStart)}
-            </button>
-          ))}
-        </div>
-      ) : null}
+      {/* Chỗ này luôn chiếm chiều cao cố định (CSS) kể cả khi tắt toàn quyền:
+          vùng biểu đồ không thay đổi kích thước khi bật/tắt chế độ sửa. */}
+      <div
+        className="row revenue-chart__edit-row"
+        aria-label={onSelectWeek ? 'Chọn tuần để sửa' : undefined}
+        aria-hidden={onSelectWeek ? undefined : true}
+      >
+        {onSelectWeek
+          ? weeks.map((week) => (
+              <button
+                key={week.weekStart}
+                type="button"
+                className="revenue-chart__edit-button"
+                title={`Sửa tuần ${dayMonthLabel(week.weekStart)}`}
+                onClick={() => onSelectWeek(week.weekStart)}
+              >
+                ✎ {dayMonthLabel(week.weekStart)}
+              </button>
+            ))
+          : null}
+      </div>
       <table className="visually-hidden">
         <thead>
           <tr>
