@@ -172,7 +172,7 @@ export function DashboardPage(): React.JSX.Element {
           </section>
 
           <section className="card dashboard-donut-card">
-            <h2 className="dashboard-card-title">Tỉ trọng thu nhập</h2>
+            <h2 className="dashboard-card-title">Tỉ trọng thu nhập theo tuần</h2>
             <div className="dashboard-donut-card__body">
               <CategoryDonut shares={data.shares} />
             </div>
