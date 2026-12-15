@@ -1,6 +1,9 @@
+import { ProjectAdvancedCard } from '../../common/AdvancedFields'
+import { useFullEdit } from '../../state/FullEditContext'
 import { useCallback, useEffect, useState } from 'react'
 import { categoryTab } from '@shared/tabs'
-import type { Project } from '@shared/types'
+import { formatUsd } from '@shared/format'
+import type { Project, ProjectDeletionImpact } from '@shared/types'
 import { Button } from '../../common/Button'
 import { ErrorBlock, LoadingBlock } from '../../common/EmptyState'
 import { ConfirmDialog } from '../../common/Modal'
@@ -41,12 +44,30 @@ export function ProjectDetailPage({ projectId }: { projectId: string }): React.J
   const { isTabLocked, beginUserEditing, endUserEditing } = useLock()
   const { pushToast } = useToast()
 
+  const fullEdit = useFullEdit()
   const [project, setProject] = useState<Project | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [formOpen, setFormOpen] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [deletionImpact, setDeletionImpact] = useState<ProjectDeletionImpact | null>(null)
+
+  useEffect(() => {
+    if (!confirmDelete || !project) {
+      setDeletionImpact(null)
+      return
+    }
+    let active = true
+    void window.api.projects.getDeletionImpact(project.id).then((result) => {
+      if (active && result.ok) {
+        setDeletionImpact(result.data)
+      }
+    })
+    return () => {
+      active = false
+    }
+  }, [confirmDelete, project])
   const [notesDraft, setNotesDraft] = useState('')
   const [savingNotes, setSavingNotes] = useState(false)
   const [notesSaved, setNotesSaved] = useState(false)
@@ -225,6 +246,8 @@ export function ProjectDetailPage({ projectId }: { projectId: string }): React.J
           </section>
         </div>
 
+        {fullEdit.enabled ? <ProjectAdvancedCard key={project.rowVersion} project={project} /> : null}
+
         <section className="card project-detail__steps-card">
           <StepList projectId={project.id} canMutate={canMutate} />
         </section>
@@ -253,7 +276,15 @@ export function ProjectDetailPage({ projectId }: { projectId: string }): React.J
             <p>
               Bạn sắp xóa <strong>{project.name}</strong> ({project.id}).
             </p>
-            <p className="muted">Khoản doanh thu liên quan được giữ lại (không gắn dự án). Tin tức của dự án sẽ bị xóa.</p>
+            {deletionImpact ? (
+              <p className="muted">
+                Doanh thu của dự án này sẽ bị mất hẳn: tuần này {formatUsd(deletionImpact.currentWeekUsd, true)} · các
+                tuần trước {formatUsd(deletionImpact.pastWeeksUsd, true)} · tổng{' '}
+                {formatUsd(deletionImpact.totalUsd, true)}. Không hoàn tác được.
+              </p>
+            ) : (
+              <p className="muted">Doanh thu của dự án này sẽ bị xóa theo. Không hoàn tác được.</p>
+            )}
           </div>
         }
         confirmLabel="Xóa hạng mục"

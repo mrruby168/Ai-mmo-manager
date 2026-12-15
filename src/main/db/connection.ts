@@ -9,7 +9,8 @@ let transactionDepth = 0
 const BACKUP_SUFFIX_BY_VERSION: Record<number, string> = {
   1: '.bak-v1',
   2: '.bak-v2',
-  3: '.bak-v3'
+  3: '.bak-v3',
+  4: '.bak-v4'
 }
 
 /**

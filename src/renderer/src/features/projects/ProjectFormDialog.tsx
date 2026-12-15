@@ -172,6 +172,14 @@ export function ProjectFormDialog({
   }
 
   async function handleSave(): Promise<void> {
+    if (
+      mode === 'edit' &&
+      project &&
+      form.category !== project.category &&
+      !window.confirm('Đổi loại hạng mục sẽ chuyển cả doanh thu cũ sang mảng mới. Tiếp tục?')
+    ) {
+      return
+    }
     if (!form.name.trim()) {
       setError('Tên hạng mục không được rỗng')
       return

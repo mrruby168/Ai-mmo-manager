@@ -1,6 +1,7 @@
+import { useFullEdit } from '../../state/FullEditContext'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { formatUsd } from '@shared/format'
-import type { Project, RevenueDayEntry, RevenueProjectWeekDays } from '@shared/types'
+import type { Project, ProjectDeletionImpact, RevenueDayEntry, RevenueProjectWeekDays } from '@shared/types'
 import { todayGmt7, weekStartOf } from '@shared/week'
 import { Button } from '../../common/Button'
 import { ErrorBlock, LoadingBlock } from '../../common/EmptyState'
@@ -55,6 +56,7 @@ export function RevenueProjectDetailPage({
   const { isTabLocked, beginUserEditing, endUserEditing } = useLock()
   const { pushToast } = useToast()
 
+  const fullEdit = useFullEdit()
   const [project, setProject] = useState<Project | null>(null)
   const [detail, setDetail] = useState<RevenueProjectWeekDays | null>(null)
   const [drafts, setDrafts] = useState<DayDraft[]>([])
@@ -64,6 +66,23 @@ export function RevenueProjectDetailPage({
   const [formOpen, setFormOpen] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [deletionImpact, setDeletionImpact] = useState<ProjectDeletionImpact | null>(null)
+
+  useEffect(() => {
+    if (!confirmDelete || !project) {
+      setDeletionImpact(null)
+      return
+    }
+    let active = true
+    void window.api.projects.getDeletionImpact(project.id).then((result) => {
+      if (active && result.ok) {
+        setDeletionImpact(result.data)
+      }
+    })
+    return () => {
+      active = false
+    }
+  }, [confirmDelete, project])
   const [confirmLeave, setConfirmLeave] = useState(false)
 
   const load = useCallback(async () => {
@@ -85,7 +104,7 @@ export function RevenueProjectDetailPage({
 
   useEffect(() => {
     void load()
-  }, [load, dataVersion])
+  }, [load, dataVersion, fullEdit.enabled])
 
   const dirty = useMemo(() => {
     if (!detail || drafts.length !== detail.days.length) {
@@ -96,6 +115,11 @@ export function RevenueProjectDetailPage({
       return parseAmountDraft(draft.amountText) !== original.amountUsd || draft.note.trim() !== original.note
     })
   }, [detail, drafts])
+
+  useEffect(() => {
+    fullEdit.setDirty('day-form', dirty)
+    return () => fullEdit.setDirty('day-form', false)
+  }, [dirty, fullEdit.setDirty])
 
   const totalUsd = useMemo(
     () =>
@@ -125,7 +149,9 @@ export function RevenueProjectDetailPage({
     const payload: RevenueDayEntry[] = []
     for (let index = 0; index < detail.days.length; index += 1) {
       const draft = drafts[index]
-      const amountUsd = parseAmountDraft(draft.amountText)
+      const stored = detail.days[index].amountUsd
+      // Ô không đổi giữ nguyên, kể cả số cũ vượt giới hạn.
+      const amountUsd = draft.amountText === String(stored) ? stored : parseAmountDraft(draft.amountText)
       if (amountUsd === null) {
         pushToast(
           `Doanh thu ${DAY_LABELS[index]} không hợp lệ (số từ 0 đến 1,000,000, tối đa 2 chữ số thập phân)`,
@@ -201,7 +227,7 @@ export function RevenueProjectDetailPage({
               Theo dõi doanh thu từng ngày trong tuần {formatDay(detail.weekStart)} –{' '}
               {formatDay(detail.days[detail.days.length - 1]?.day ?? detail.weekStart)}
             </p>
-            {detail.closed ? <p className="muted">Tuần đã chốt — không sửa được.</p> : null}
+            {detail.closed && !detail.editable ? <p className="muted">Tuần đã chốt — không sửa được.</p> : null}
             {!detail.closed && !detail.editable ? (
               <p className="muted">Chỉ sửa doanh thu của tuần hiện tại.</p>
             ) : null}
@@ -314,7 +340,15 @@ export function RevenueProjectDetailPage({
             <p>
               Bạn sắp xóa <strong>{project.name}</strong> ({project.id}).
             </p>
-            <p className="muted">Khoản doanh thu liên quan được giữ lại (không gắn dự án). Tin tức của dự án sẽ bị xóa.</p>
+            {deletionImpact ? (
+              <p className="muted">
+                Doanh thu của dự án này sẽ bị mất hẳn: tuần này {formatUsd(deletionImpact.currentWeekUsd, true)} · các
+                tuần trước {formatUsd(deletionImpact.pastWeeksUsd, true)} · tổng{' '}
+                {formatUsd(deletionImpact.totalUsd, true)}. Không hoàn tác được.
+              </p>
+            ) : (
+              <p className="muted">Doanh thu của dự án này sẽ bị xóa theo. Không hoàn tác được.</p>
+            )}
           </div>
         }
         confirmLabel="Xóa hạng mục"

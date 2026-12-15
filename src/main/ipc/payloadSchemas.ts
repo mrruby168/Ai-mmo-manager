@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { PROJECT_CATEGORIES, PROJECT_STATUSES, WEB_SEARCH_PROVIDERS } from '@shared/constants'
+import { PROJECT_CATEGORIES, PROJECT_STATUSES, VERIFICATION_STATES, WEB_SEARCH_PROVIDERS } from '@shared/constants'
 import { TAB_IDS } from '@shared/tabs'
 import { PROJECT_COST_FILTERS, PROJECT_DEADLINE_FILTERS } from '@shared/projectList'
 import {
@@ -237,3 +237,34 @@ export const webSearchTestPayload = z.object({
 export const appOpenExternalPayload = z.object({
   url: z.string().max(2048).refine(isHttpUrl, 'Chỉ mở được link http:// hoặc https://')
 })
+
+/* ---------- toàn quyền sửa dữ liệu ---------- */
+
+const projectIdValue = z.string().trim().min(1).max(64)
+const usdValue = z.number().min(0).max(1_000_000)
+const dayValue = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+const createdAtValue = z.iso.datetime()
+
+export const fullEditSetPayload = z.object({ enabled: z.boolean() })
+
+export const revenueWeekOnlyPayload = z.object({ weekStart: dayValue })
+
+export const fullEditWeekPayload = z.object({
+  weekStart: dayValue,
+  days: z
+    .array(z.object({ projectId: projectIdValue, day: dayValue, amountUsd: usdValue, note: z.string().max(100) }))
+    .max(20_000),
+  unattributedUsd: usdValue.optional()
+})
+
+export const fullEditMetaPayload = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('step'), id: z.number().int().positive(), createdAt: createdAtValue }),
+  z.object({ kind: z.literal('activity'), id: projectIdValue, createdAt: createdAtValue }),
+  z.object({
+    kind: z.literal('project'),
+    id: projectIdValue,
+    createdAt: createdAtValue,
+    verification: z.enum(VERIFICATION_STATES),
+    sources: z.array(z.string().refine(isHttpUrl, 'Nguồn phải là link http(s)')).max(20)
+  })
+])

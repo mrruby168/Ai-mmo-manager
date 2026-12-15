@@ -1,5 +1,7 @@
+import { useFullEdit } from '../../state/FullEditContext'
+import { WeekEditDialog } from '../dashboard/WeekEditDialog'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Target } from 'lucide-react'
+import { Bot, ShoppingCart, Smartphone, Target } from 'lucide-react'
 import { formatUsd } from '@shared/format'
 import { CATEGORY_LABEL } from '@shared/tabs'
 import type { Project, RevenueWeekView } from '@shared/types'
@@ -26,15 +28,18 @@ function truncateName(name: string): string {
 }
 
 export function RevenuePage(): React.JSX.Element {
-  const { dataVersion, openRevenueProject } = useApp()
+  const { route, dataVersion, openRevenueProject } = useApp()
+  const fullEdit = useFullEdit()
   const [view, setView] = useState<RevenueWeekView | null>(null)
   const [projectsById, setProjectsById] = useState<Map<string, Project>>(new Map())
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   // weekStart = undefined nghĩa là tuần hiện tại.
-  const [weekStart, setWeekStart] = useState<string | undefined>(undefined)
+  const [weekStart, setWeekStart] = useState<string | undefined>(route.revenueWeekStart ?? undefined)
   // Đợt D: luôn mặc định bật khi mở trang (không đọc giá trị tắt đã lưu trước đây).
   const [includeZero, setIncludeZero] = useState(true)
+
+  const [editingWeek, setEditingWeek] = useState<string | null>(null)
 
   const currentWeekStart = weekStartOf(new Date())
   const viewingStart = weekStart ?? currentWeekStart
@@ -60,7 +65,7 @@ export function RevenuePage(): React.JSX.Element {
 
   useEffect(() => {
     void load()
-  }, [load, dataVersion])
+  }, [load, dataVersion, fullEdit.enabled])
 
   const weekLabel = useMemo(() => {
     if (!view) {
@@ -115,6 +120,14 @@ export function RevenuePage(): React.JSX.Element {
         <div className="row revenue-week-controls">
           <Switch label="Hiện cả hạng mục bằng 0" checked={includeZero} onChange={setIncludeZero} />
           <span className="muted">Bấm vào một hạng mục để nhập doanh thu từng ngày.</span>
+          {fullEdit.enabled ? (
+            <Button size="sm" variant="secondary" onClick={() => setEditingWeek(viewingStart)}>
+              Sửa cả tuần
+            </Button>
+          ) : null}
+          {editingWeek && fullEdit.enabled ? (
+            <WeekEditDialog weekStart={editingWeek} onClose={() => setEditingWeek(null)} />
+          ) : null}
         </div>
       </div>
 
@@ -143,14 +156,20 @@ export function RevenuePage(): React.JSX.Element {
               <tbody>
                 {view.rows.map((row) => {
                   const project = projectsById.get(row.projectId)
-                  const openDetail = () => openRevenueProject(row.projectId, view.weekStart)
+                  const readOnlyRow = row.kind === 'unattributed'
+                  const openDetail = () => {
+                    if (!readOnlyRow) {
+                      openRevenueProject(row.projectId, view.weekStart)
+                    }
+                  }
                   return (
                     <tr
-                      key={row.projectId}
+                      key={row.projectId || 'unattributed'}
                       className="revenue-week-row"
                       tabIndex={0}
                       role="button"
-                      aria-label={`${row.projectName} — nhập doanh thu theo ngày`}
+                      aria-label={readOnlyRow ? row.projectName : `${row.projectName} — nhập doanh thu theo ngày`}
+                      aria-disabled={readOnlyRow}
                       onClick={openDetail}
                       onKeyDown={(event) => {
                         if (event.key === 'Enter' || event.key === ' ') {
@@ -172,7 +191,20 @@ export function RevenuePage(): React.JSX.Element {
                             <span className="revenue-week-row__name" title={row.projectName}>
                               {truncateName(row.projectName)}
                             </span>
-                            <span className="muted revenue-week-row__category"> {CATEGORY_LABEL[row.category]}</span>
+                            <span
+                              className="muted revenue-week-row__category"
+                              role="img"
+                              aria-label={CATEGORY_LABEL[row.category]}
+                              title={CATEGORY_LABEL[row.category]}
+                            >
+                              {row.category === 'event_mmo' ? (
+                                <ShoppingCart size={14} strokeWidth={1.75} aria-hidden="true" />
+                              ) : row.category === 'airdrop' ? (
+                                <Smartphone size={14} strokeWidth={1.75} aria-hidden="true" />
+                              ) : (
+                                <Bot size={14} strokeWidth={1.75} aria-hidden="true" />
+                              )}
+                            </span>
                           </span>
                         </span>
                       </td>
@@ -199,7 +231,7 @@ export function RevenuePage(): React.JSX.Element {
           <WeekTargetPanel
             key={`${view.weekStart}:${view.targetUsd ?? 'none'}`}
             view={view}
-            editable={!view.closed && isCurrentWeek}
+            editable={fullEdit.enabled || (!view.closed && isCurrentWeek)}
             onSaved={() => void load()}
           />
         ) : null}
@@ -259,7 +291,10 @@ function WeekTargetPanel({
       <h2 className="revenue-target-panel__title">
         <Target size={18} aria-hidden="true" /> Mục tiêu doanh thu tuần
       </h2>
-      <p className="muted">Đặt và theo dõi tiến độ mục tiêu tuần này</p>
+      <p className="muted">Đặt và theo dõi tiến độ mục tiêu của tuần đang xem</p>
+      {editable && !view.isCurrent && !view.closed ? (
+        <p className="muted">Tuần này chưa chốt: các tuần sau chưa đặt mục tiêu riêng sẽ dùng theo số này.</p>
+      ) : null}
 
       <div className="stack revenue-target-panel__body">
         <label className="field" htmlFor="revenue-week-target-input">

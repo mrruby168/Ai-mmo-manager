@@ -12,6 +12,7 @@ import { ProjectListPage } from './features/projects/ProjectListPage'
 import { AppShell } from './layout/AppShell'
 import { AppProvider, useApp } from './state/AppContext'
 import { AppearanceProvider } from './state/AppearanceProvider'
+import { FullEditProvider } from './state/FullEditContext'
 import { LockProvider, useLock } from './state/LockContext'
 import { ToastProvider } from './state/ToastContext'
 import { UpdateProvider } from './state/UpdateContext'
@@ -69,6 +70,7 @@ export default function App(): React.JSX.Element {
   return (
     <AppearanceProvider>
       <ToastProvider>
+        <FullEditProvider>
         <LockProvider>
           <UpdateProvider>
             <AppProvider>
@@ -79,6 +81,7 @@ export default function App(): React.JSX.Element {
             </AppProvider>
           </UpdateProvider>
         </LockProvider>
+        </FullEditProvider>
       </ToastProvider>
     </AppearanceProvider>
   )

@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react'
-import { Bot, Download, LayoutDashboard, RefreshCw, Settings, ShoppingCart, Smartphone, Wallet } from 'lucide-react'
+import { Bot, Download, LayoutDashboard, Settings, ShoppingCart, Smartphone, Wallet } from 'lucide-react'
 import { TAB_LABEL } from '@shared/tabs'
 import { useApp } from '../state/AppContext'
 import type { TabId } from '../state/AppContext'
@@ -48,26 +47,8 @@ const settingsTab: TabDefinition = {
 }
 
 export function Sidebar(): React.JSX.Element {
-  const { route, navigateTab, refreshData } = useApp()
+  const { route, navigateTab } = useApp()
   const { state: updateState, openDialog } = useUpdate()
-  const [refreshing, setRefreshing] = useState(false)
-
-  useEffect(() => {
-    if (!refreshing) {
-      return
-    }
-    const timer = window.setTimeout(() => setRefreshing(false), 700)
-    return () => window.clearTimeout(timer)
-  }, [refreshing])
-
-  function handleRefresh(forceReload: boolean): void {
-    if (forceReload) {
-      window.location.reload()
-      return
-    }
-    refreshData()
-    setRefreshing(true)
-  }
 
   function renderItem(tab: TabDefinition): React.JSX.Element {
     const active = route.tab === tab.id
@@ -108,18 +89,6 @@ export function Sidebar(): React.JSX.Element {
       </div>
       {TABS.map(renderItem)}
       <div className="spacer" />
-      <button
-        type="button"
-        className="sidebar__item"
-        title="Làm mới dữ liệu và logo (Shift+Click: tải lại toàn bộ app)"
-        aria-label="Làm mới dữ liệu"
-        onClick={(event) => handleRefresh(event.shiftKey)}
-      >
-        <span className="sidebar__icon" aria-hidden="true">
-          {refreshing ? <span className="sidebar__spinner" /> : <RefreshCw size={20} strokeWidth={1.75} />}
-        </span>
-        <span className="sidebar__label">Làm mới</span>
-      </button>
       {renderItem(settingsTab)}
       <div className="sidebar__footer">
         {hasUpdate ? (

@@ -124,6 +124,31 @@ export function sumClosedTotals(upToWeekStart?: string): number {
   return Number(row?.total ?? 0)
 }
 
+/**
+ * Gỡ một hạng mục khỏi ảnh chụp các tuần đã chốt khi xoá hạng mục (đợt fix chốt 2):
+ * trừ tiền của nó khỏi `total_usd` từng tuần TRƯỚC, rồi mới xoá các dòng snapshot —
+ * ngược thứ tự sẽ biến số tiền thành phần "không gắn hạng mục".
+ * Gọi bên trong transaction, trước khi xoá dòng trong `projects`.
+ */
+export function removeProjectFromClosedWeeks(projectId: string): void {
+  const database = getDatabase()
+  const rows = database
+    .prepare('SELECT week_start, amount_usd FROM revenue_week_rows WHERE project_id = ?')
+    .all(projectId) as Array<Record<string, unknown>>
+  const updateWeek = database.prepare(
+    'UPDATE revenue_weeks SET total_usd = MAX(0, ROUND(total_usd - ?, 2)) WHERE week_start = ?'
+  )
+  for (const row of rows) {
+    updateWeek.run(Number(row.amount_usd), String(row.week_start))
+  }
+  database.prepare('DELETE FROM revenue_week_rows WHERE project_id = ?').run(projectId)
+}
+
+/** Sửa ảnh chụp mục tiêu của một tuần đã chốt (tuần chưa chốt: không có dòng nên không đổi gì). */
+export function setClosedWeekTarget(weekStart: string, targetUsd: number | null): void {
+  getDatabase().prepare('UPDATE revenue_weeks SET target_usd = ? WHERE week_start = ?').run(targetUsd, weekStart)
+}
+
 export function countProjects(): number {
   const row = getDatabase().prepare('SELECT COUNT(*) AS total FROM projects').get()
   return Number(row?.total ?? 0)

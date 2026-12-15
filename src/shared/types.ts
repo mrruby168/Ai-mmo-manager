@@ -81,6 +81,8 @@ export interface RevenueWeekRow {
   amountUsd: number
   /** Cộng dồn của hạng mục tính đến tuần đang xem. */
   cumulativeUsd: number
+  /** `unattributed` = dữ liệu cũ không gắn hạng mục; chỉ xem, không mở được chi tiết. */
+  kind?: 'project' | 'unattributed'
 }
 
 /** Một tuần doanh thu để hiển thị ở tab Doanh thu. */
@@ -368,11 +370,44 @@ export interface UpdateState {
   dataInsideInstallDir: boolean | null
 }
 
+/** Số tiền sẽ mất khi xoá một hạng mục (đợt Bước 1 chốt 2), để hiển thị trong hộp xác nhận. */
+export interface ProjectDeletionImpact {
+  currentWeekUsd: number
+  pastWeeksUsd: number
+  totalUsd: number
+}
+
+export interface FullEditWeek {
+  weekStart: string
+  closed: boolean
+  projects: Array<{ projectId: string; projectName: string; days: RevenueDayEntry[] }>
+  unattributedUsd: number
+}
+
+export interface FullEditWeekInput {
+  weekStart: string
+  days: Array<{ projectId: string; day: string; amountUsd: number; note: string }>
+  unattributedUsd?: number
+}
+
+export type FullEditMetaInput =
+  | { kind: 'step'; id: number; createdAt: string }
+  | { kind: 'activity'; id: string; createdAt: string }
+  | { kind: 'project'; id: string; createdAt: string; verification: VerificationState; sources: string[] }
+
 export interface RendererApi {
+  fullEdit: {
+    get(): Promise<IpcResult<{ enabled: boolean }>>
+    set(enabled: boolean): Promise<IpcResult<{ enabled: boolean; backupPath: string | null }>>
+    getWeek(weekStart: string): Promise<IpcResult<FullEditWeek>>
+    saveWeek(input: FullEditWeekInput): Promise<IpcResult<{ saved: boolean }>>
+    saveMeta(input: FullEditMetaInput): Promise<IpcResult<{ saved: boolean }>>
+  }
   projects: {
     list(category?: ProjectCategory): Promise<IpcResult<Project[]>>
     listPage(query: ProjectListQuery): Promise<IpcResult<ProjectListResult>>
     get(id: string): Promise<IpcResult<Project | null>>
+    getDeletionImpact(id: string): Promise<IpcResult<ProjectDeletionImpact>>
     create(input: unknown): Promise<IpcResult<Project>>
     update(id: string, input: unknown, expectedRowVersion?: number): Promise<IpcResult<Project>>
     remove(id: string): Promise<IpcResult<{ id: string }>>
@@ -482,6 +517,7 @@ export interface RendererApi {
     openRelease(): Promise<IpcResult<{ opened: boolean }>>
   }
   events: {
+    onFullEditChanged(listener: (payload: { enabled: boolean }) => void): () => void
     onLockChanged(listener: (state: LockState) => void): () => void
     onDataChanged(listener: (payload: { entity: string }) => void): () => void
     onAiProgress(listener: (progress: AiProgress) => void): () => void

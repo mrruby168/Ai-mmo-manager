@@ -1,51 +1,40 @@
 import { describe, expect, it } from 'vitest'
-import { buildChartBars, niceCeiling } from '../src/shared/revenueChart'
+import { formatUsd } from '../src/shared/format'
+import { buildRevenueChartOption } from '../src/shared/revenueChart'
 
 const week = (weekStart: string, totalUsd: number) => ({ weekStart, totalUsd })
+const colors = { primary: '#00f', text: '#000', muted: '#666', border: '#999', surface: '#fff', font: 'sans-serif' }
 
-describe('buildChartBars (v0.2.0)', () => {
-  it('không có tuần đã chốt: chỉ một cột tuần hiện tại bằng 0', () => {
-    const bars = buildChartBars([], week('2026-11-16', 0), 180)
-    expect(bars).toHaveLength(1)
-    expect(bars[0]).toMatchObject({ value: 0, ratio: 0, height: 0, isCurrent: true, label: '16/11' })
+describe('buildRevenueChartOption', () => {
+  it('chỉ có một series cột, không có đường nối', () => {
+    const option = buildRevenueChartOption([week('2026-11-09', 1)], colors, formatUsd)
+    expect(option.series.map((series) => series.type)).toEqual(['bar'])
   })
 
-  it('một tuần đã chốt + tuần hiện tại: tỉ lệ theo trục làm tròn đẹp', () => {
-    const bars = buildChartBars([week('2026-11-09', 50)], week('2026-11-16', 100), 180)
-    expect(bars).toHaveLength(2)
-    expect(bars[0]?.ratio).toBeCloseTo(0.5)
-    expect(bars[1]?.ratio).toBe(1)
-    expect(bars[1]?.isCurrent).toBe(true)
-    expect(bars[0]!.x).toBeLessThan(bars[1]!.x)
-    expect(bars[0]!.y + bars[0]!.height).toBe(180)
+  it('giá trị cột đúng bằng totalUsd; tuần 0 không có cột; cột nhỏ vẫn hiện', () => {
+    const option = buildRevenueChartOption(
+      [week('2026-11-02', 100), week('2026-11-09', 0), week('2026-11-16', 100000)],
+      colors,
+      formatUsd
+    )
+    expect(option.series[0].data.map((item) => item.value)).toEqual([100, null, 100000])
+    expect(option.series[0].barMinHeight).toBe(3)
+    // Mọi cột cùng màu/độ đậm, không markArea làm mờ tuần hiện tại.
+    expect(option.series[0].data.every((item) => item.itemStyle.color === '#00f')).toBe(true)
+    expect(
+      option.series[0].data.every((item) => (item.itemStyle as { opacity?: number }).opacity === undefined)
+    ).toBe(true)
+    expect((option.series[0] as { markArea?: unknown }).markArea).toBeUndefined()
   })
 
-  it('max = 0 ở mọi tuần: mọi cột đều phẳng', () => {
-    const bars = buildChartBars([week('2026-11-02', 0), week('2026-11-09', 0)], week('2026-11-16', 0), 120)
-    expect(bars.every((bar) => bar.ratio === 0 && bar.height === 0)).toBe(true)
+  it('8 tuần đều 0 vẫn đủ nhãn; nhãn dd/MM qua năm mới', () => {
+    const option = buildRevenueChartOption([week('2026-12-28', 0), week('2027-01-04', 0)], colors, formatUsd)
+    expect(option.xAxis.data).toEqual(['28/12', '04/01'])
+    expect(option.series[0].data.every((item) => item.value === null)).toBe(true)
   })
 
-  it('số rất lớn: tỉ lệ vẫn nằm trong [0, 1] theo trục tròn đẹp', () => {
-    const bars = buildChartBars([week('2026-11-09', 3_700_000_000)], week('2026-11-16', 1_000_000_000), 180)
-    expect(bars[0]?.ratio).toBeCloseTo(0.74)
-    expect(bars[1]?.ratio).toBeCloseTo(0.2)
-    expect(bars.every((bar) => bar.ratio >= 0 && bar.ratio <= 1)).toBe(true)
-  })
-
-  it('nhãn là ngày/tháng của thứ Hai đầu tuần', () => {
-    const bars = buildChartBars([week('2026-12-28', 10)], week('2027-01-04', 10))
-    expect(bars.map((bar) => bar.label)).toEqual(['28/12', '04/01'])
-  })
-})
-
-describe('niceCeiling', () => {
-  it('làm tròn lên mốc 1/2/2.5/5 × 10^n', () => {
-    expect(niceCeiling(0)).toBe(1)
-    expect(niceCeiling(-5)).toBe(1)
-    expect(niceCeiling(1)).toBe(1)
-    expect(niceCeiling(7)).toBe(10)
-    expect(niceCeiling(250)).toBe(250)
-    expect(niceCeiling(251)).toBe(500)
-    expect(niceCeiling(3.7e9)).toBe(5e9)
+  it('tooltip ghi đủ 2 chữ số lẻ và đánh dấu tuần hiện tại', () => {
+    const option = buildRevenueChartOption([week('2026-11-09', 1), week('2026-11-16', 5)], colors, formatUsd)
+    expect(option.tooltip.formatter([{ dataIndex: 1 }])).toBe('16/11: $5.00 (đang diễn ra)')
   })
 })

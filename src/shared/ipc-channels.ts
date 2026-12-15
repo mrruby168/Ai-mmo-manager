@@ -2,6 +2,7 @@ export const IPC = {
   projectsList: 'projects:list',
   projectsListPage: 'projects:listPage',
   projectsGet: 'projects:get',
+  projectsGetDeletionImpact: 'projects:getDeletionImpact',
   projectsCreate: 'projects:create',
   projectsUpdate: 'projects:update',
   projectsDelete: 'projects:delete',
@@ -22,6 +23,12 @@ export const IPC = {
   revenueWeeksClearTarget: 'revenueWeeks:clearWeekTarget',
 
   dashboardGetSummary: 'dashboard:getSummary',
+
+  fullEditGet: 'fullEdit:get',
+  fullEditSet: 'fullEdit:set',
+  fullEditGetWeek: 'fullEdit:getWeek',
+  fullEditSaveWeek: 'fullEdit:saveWeek',
+  fullEditSaveMeta: 'fullEdit:saveMeta',
 
   activityList: 'activity:list',
   activityCreate: 'activity:create',
@@ -67,6 +74,7 @@ export const EVENTS = {
   aiProgress: 'ai:progress',
   aiLog: 'ai:log',
   dataChanged: 'data:changed',
+  fullEditChanged: 'fullEdit:changed',
   updateState: 'update:state'
 } as const
 

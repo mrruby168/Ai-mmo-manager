@@ -1,91 +1,125 @@
-import { useMemo } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { BarChart } from 'echarts/charts'
+import { GridComponent, TooltipComponent } from 'echarts/components'
+import * as echarts from 'echarts/core'
+import { CanvasRenderer } from 'echarts/renderers'
 import { formatUsd } from '@shared/format'
-import { buildChartBars, REVENUE_CHART_WIDTH } from '@shared/revenueChart'
+import { buildRevenueChartOption, dayMonthLabel } from '@shared/revenueChart'
+import type { RevenueChartColors } from '@shared/revenueChart'
 import type { DashboardSummary } from '@shared/types'
 
-const CHART_HEIGHT = 170
-const TOP_PAD = 22
-const LABEL_HEIGHT = 22
+echarts.use([BarChart, GridComponent, TooltipComponent, CanvasRenderer])
 
-/**
- * Biểu đồ doanh thu 5 tuần gần nhất (đợt D): cột + đường nối, nhãn tiền trên đầu cột,
- * tuần hiện tại tô nền nhạt. Có bảng dữ liệu ẩn cho người đọc màn hình.
- */
-export function RevenueBarChart({ weeks }: { weeks: DashboardSummary['weeks'] }): React.JSX.Element {
-  const bars = useMemo(
-    () => buildChartBars(weeks.slice(0, -1), weeks[weeks.length - 1], CHART_HEIGHT),
-    [weeks]
-  )
-  const baselineY = TOP_PAD + CHART_HEIGHT
-  const slotWidth = REVENUE_CHART_WIDTH / Math.max(1, bars.length)
+/** Canvas không hiểu var() nên phải đọc giá trị thật của biến CSS. */
+function readColors(element: HTMLElement): RevenueChartColors {
+  const style = getComputedStyle(element)
+  const read = (name: string): string => style.getPropertyValue(name).trim()
+  return {
+    primary: read('--color-primary'),
+    text: read('--color-text'),
+    muted: read('--color-muted'),
+    border: read('--color-border-strong'),
+    surface: read('--color-surface'),
+    font: style.fontFamily
+  }
+}
+
+/** Tăng mỗi khi theme hoặc font đổi để biểu đồ đọc lại màu. */
+function useAppearanceVersion(): number {
+  const [version, setVersion] = useState(0)
+  useEffect(() => {
+    const bump = (): void => setVersion((current) => current + 1)
+    const observer = new MutationObserver(bump)
+    observer.observe(document.documentElement, { attributes: true })
+    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    media.addEventListener('change', bump)
+    return () => {
+      observer.disconnect()
+      media.removeEventListener('change', bump)
+    }
+  }, [])
+  return version
+}
+
+export function RevenueBarChart({
+  weeks,
+  onSelectWeek
+}: {
+  weeks: DashboardSummary['weeks']
+  /** Có giá trị khi đang bật toàn quyền sửa dữ liệu. */
+  onSelectWeek?: (weekStart: string) => void
+}): React.JSX.Element {
+  const hostRef = useRef<HTMLDivElement>(null)
+  const chartRef = useRef<echarts.ECharts | null>(null)
+  const weeksRef = useRef(weeks)
+  const selectRef = useRef(onSelectWeek)
+  weeksRef.current = weeks
+  selectRef.current = onSelectWeek
+  const appearance = useAppearanceVersion()
+  // Chỉ vẽ lại khi số thật sự đổi, tránh chạy lại animation sau mỗi lần tự tải.
+  const signature = weeks.map((week) => `${week.weekStart}:${week.totalUsd}`).join('|')
+
+  useEffect(() => {
+    const host = hostRef.current
+    if (!host) {
+      return
+    }
+    const chart = echarts.init(host)
+    chartRef.current = chart
+    // Bắt click trên cả ô của tuần, kể cả tuần bằng 0 không có cột.
+    chart.getZr().on('click', (event) => {
+      const [index] = chart.convertFromPixel({ gridIndex: 0 }, [event.offsetX, event.offsetY])
+      const week = weeksRef.current[Math.round(index)]
+      if (week) {
+        selectRef.current?.(week.weekStart)
+      }
+    })
+    const observer = new ResizeObserver(() => chart.resize())
+    observer.observe(host)
+    return () => {
+      observer.disconnect()
+      chart.dispose()
+      chartRef.current = null
+    }
+  }, [])
+
+  useEffect(() => {
+    const host = hostRef.current
+    if (host && chartRef.current) {
+      chartRef.current.setOption(buildRevenueChartOption(weeksRef.current, readColors(host), formatUsd))
+    }
+  }, [signature, appearance])
+
   const current = weeks[weeks.length - 1]
   const summary = `Biểu đồ doanh thu theo tuần. Tuần hiện tại đang diễn ra với doanh thu ${formatUsd(
     current?.totalUsd ?? 0,
     true
   )}.`
-  const linePoints = bars.map((bar) => `${bar.x + bar.width / 2},${TOP_PAD + bar.y}`).join(' ')
 
   return (
-    <div>
-      <svg
-        viewBox={`0 0 ${REVENUE_CHART_WIDTH} ${baselineY + LABEL_HEIGHT}`}
-        className="revenue-chart"
-        role="img"
-        aria-label={summary}
+    <div className="revenue-chart-wrap">
+      <div ref={hostRef} className="revenue-chart" role="img" aria-label={summary} />
+      {/* Chỗ này luôn chiếm chiều cao cố định (CSS) kể cả khi tắt toàn quyền:
+          vùng biểu đồ không thay đổi kích thước khi bật/tắt chế độ sửa. */}
+      <div
+        className="row revenue-chart__edit-row"
+        aria-label={onSelectWeek ? 'Chọn tuần để sửa' : undefined}
+        aria-hidden={onSelectWeek ? undefined : true}
       >
-        {current ? (
-          <rect
-            x={(bars.length - 1) * slotWidth + 4}
-            y={TOP_PAD}
-            width={slotWidth - 8}
-            height={CHART_HEIGHT}
-            className="revenue-chart__current-bg"
-          />
-        ) : null}
-        {bars.map((bar, index) => (
-          <g key={`${bar.label}-${index}`}>
-            <rect
-              x={bar.x}
-              y={TOP_PAD + bar.y}
-              width={bar.width}
-              height={bar.height}
-              rx={3}
-              className={`revenue-chart__bar${bar.isCurrent ? ' revenue-chart__bar--current' : ''}`}
-            >
-              <title>
-                {bar.label}: {formatUsd(bar.value, true)}
-                {bar.isCurrent ? ' (đang diễn ra)' : ''}
-              </title>
-            </rect>
-            {bar.value > 0 ? (
-              <text
-                x={bar.x + bar.width / 2}
-                y={TOP_PAD + bar.y - 6}
-                textAnchor="middle"
-                className="revenue-chart__value"
+        {onSelectWeek
+          ? weeks.map((week) => (
+              <button
+                key={week.weekStart}
+                type="button"
+                className="revenue-chart__edit-button"
+                title={`Sửa tuần ${dayMonthLabel(week.weekStart)}`}
+                onClick={() => onSelectWeek(week.weekStart)}
               >
-                {formatUsd(bar.value)}
-              </text>
-            ) : null}
-            <circle
-              cx={bar.x + bar.width / 2}
-              cy={TOP_PAD + bar.y}
-              r={3}
-              className="revenue-chart__point"
-            />
-            <text
-              x={bar.x + bar.width / 2}
-              y={baselineY + 16}
-              textAnchor="middle"
-              className="revenue-chart__label"
-            >
-              {bar.label}
-            </text>
-          </g>
-        ))}
-        <polyline points={linePoints} className="revenue-chart__line" />
-        <line x1={0} x2={REVENUE_CHART_WIDTH} y1={baselineY} y2={baselineY} className="revenue-chart__baseline" />
-      </svg>
+                ✎ {dayMonthLabel(week.weekStart)}
+              </button>
+            ))
+          : null}
+      </div>
       <table className="visually-hidden">
         <thead>
           <tr>
@@ -94,13 +128,13 @@ export function RevenueBarChart({ weeks }: { weeks: DashboardSummary['weeks'] })
           </tr>
         </thead>
         <tbody>
-          {bars.map((bar, index) => (
-            <tr key={`${bar.label}-data-${index}`}>
+          {weeks.map((week) => (
+            <tr key={week.weekStart}>
               <td>
-                {bar.label}
-                {bar.isCurrent ? ' (tuần hiện tại)' : ''}
+                {dayMonthLabel(week.weekStart)}
+                {week.isCurrent ? ' (tuần hiện tại)' : ''}
               </td>
-              <td>{formatUsd(bar.value, true)}</td>
+              <td>{formatUsd(week.totalUsd, true)}</td>
             </tr>
           ))}
         </tbody>

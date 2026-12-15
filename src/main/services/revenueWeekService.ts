@@ -1,6 +1,6 @@
 import { formatUsd } from '@shared/format'
 import { dueWeekToClose, todayGmt7, weekDays, weekEndOf, weekStartOf } from '@shared/week'
-import type { RevenueDayEntry, RevenueProjectWeekDays, RevenueWeekSummary, RevenueWeekView } from '@shared/types'
+import type { RevenueDayEntry, RevenueProjectWeekDays, RevenueWeekRow, RevenueWeekSummary, RevenueWeekView } from '@shared/types'
 import { withTransaction } from '../db/connection'
 import { getProject as repoGetProject, listProjects } from '../db/projectsRepo'
 import {
@@ -8,7 +8,6 @@ import {
   deleteWeekTargetRow,
   getInheritedWeekTarget,
   getProjectWeekDays,
-  listDaysUpTo,
   listProjectWeekSums,
   listTodayProjectSums,
   setWeekTargetRow,
@@ -20,11 +19,16 @@ import {
   getMetaValue,
   insertClosedWeek,
   listClosedWeeks,
-  listWeekRows,
-  setMetaValue,
-  sumClosedForProject,
-  sumClosedTotals
+  setClosedWeekTarget,
+  setMetaValue
 } from '../db/revenueWeekRepo'
+import {
+  cumulativeTotalUpTo,
+  projectCumulativeUpTo,
+  unattributedOfWeek,
+  weekTotal
+} from './revenueLedger'
+import { isFullEdit, logEdit } from './fullEdit'
 
 export type RevenueWeekErrorCode = 'NOT_FOUND' | 'WEEK_CLOSED' | 'WEEK_NOT_EDITABLE' | 'INVALID'
 
@@ -68,6 +72,11 @@ export function closeDueWeeks(now: Date = new Date()): { closed: string | null }
     if (last >= due) {
       return { closed: null }
     }
+    // Tuần đã được chốt sớm khi xoá hạng mục: chỉ dời mốc, không chèn trùng.
+    if (getClosedWeek(due)) {
+      setMetaValue(REVENUE_LAST_CLOSED_WEEK_KEY, due)
+      return { closed: due }
+    }
     const rows = listProjectWeekSums(due)
     const totalUsd = rows.reduce((sum, row) => sum + row.totalUsd, 0)
     insertClosedWeek(
@@ -90,82 +99,50 @@ export function closeDueWeeks(now: Date = new Date()): { closed: string | null }
 
 export function listWeeks(limit = 52): RevenueWeekSummary[] {
   const safeLimit = Math.min(Math.max(1, Math.floor(limit) || 52), 520)
-  return listClosedWeeks(safeLimit)
-}
-
-interface OpenCumulative {
-  /** projectId → tổng các ngày thuộc tuần chưa chốt, tính đến tuần đang xem. */
-  byProject: Map<string, number>
-  total: number
-}
-
-function openCumulativeUpTo(weekStart: string, closedWeekStarts: ReadonlySet<string>): OpenCumulative {
-  const byProject = new Map<string, number>()
-  let total = 0
-  for (const row of listDaysUpTo(weekEndOf(weekStart))) {
-    const rowWeek = weekStartOf(row.day)
-    if (rowWeek > weekStart || closedWeekStarts.has(rowWeek)) {
-      continue
-    }
-    total += row.amountUsd
-    byProject.set(row.projectId, (byProject.get(row.projectId) ?? 0) + row.amountUsd)
-  }
-  return { byProject, total }
+  return listClosedWeeks(safeLimit).map((week) => ({ ...week, totalUsd: weekTotal(week.weekStart) }))
 }
 
 export function getWeekView(weekStart?: string, includeZero = false, now: Date = new Date()): RevenueWeekView {
   const currentStart = weekStartOf(now)
   const start = weekStart === undefined ? currentStart : weekStartOf(weekStart)
   const closedWeek = getClosedWeek(start)
-  const closedWeekStarts = new Set(
-    listClosedWeeks(520)
-      .map((week) => week.weekStart)
-      .filter((week) => week <= start)
-  )
-  const open = openCumulativeUpTo(start, closedWeekStarts)
-  const closedTotal = sumClosedTotals(start)
-  const cumulativeUsd = closedTotal + open.total
-
-  if (closedWeek) {
-    const rows = listWeekRows(start).map((row) => ({
-      projectId: row.projectId,
-      projectName: row.projectName,
-      category: row.category,
-      amountUsd: row.amountUsd,
-      cumulativeUsd: sumClosedForProject(row.projectId, start) + (open.byProject.get(row.projectId) ?? 0)
-    }))
-    return {
-      weekStart: start,
-      weekEnd: weekEndOf(start),
-      isCurrent: start === currentStart,
-      closed: true,
-      targetUsd: closedWeek.targetUsd ?? inheritedTargetUsd(start),
-      rows,
-      totalUsd: closedWeek.totalUsd,
-      cumulativeUsd
-    }
-  }
 
   const totals = new Map(listProjectWeekSums(start).map((row) => [row.projectId, row.totalUsd]))
-  const allRows = listProjects().map((project) => ({
-    projectId: project.id,
-    projectName: project.name,
-    category: project.category,
-    amountUsd: totals.get(project.id) ?? 0,
-    cumulativeUsd: sumClosedForProject(project.id, start) + (open.byProject.get(project.id) ?? 0)
-  }))
-  allRows.sort((a, b) => a.projectName.localeCompare(b.projectName, 'vi'))
-  const rows = includeZero ? allRows : allRows.filter((row) => row.amountUsd > 0)
-  const totalUsd = [...totals.values()].reduce((sum, value) => sum + value, 0)
+  const rows: RevenueWeekRow[] = listProjects()
+    .map((project) => ({
+      projectId: project.id,
+      projectName: project.name,
+      category: project.category,
+      amountUsd: totals.get(project.id) ?? 0,
+      cumulativeUsd: projectCumulativeUpTo(project.id, start),
+      kind: 'project' as const
+    }))
+    .filter((row) => includeZero || row.amountUsd > 0)
+
+
+  rows.sort((a, b) => a.projectName.localeCompare(b.projectName, 'vi'))
+
+  const unattributed = unattributedOfWeek(start)
+  if (unattributed > 0) {
+    rows.push({
+      projectId: '',
+      projectName: 'Không gắn hạng mục',
+      category: 'event_mmo',
+      amountUsd: unattributed,
+      cumulativeUsd: unattributed,
+      kind: 'unattributed'
+    })
+  }
+
   return {
     weekStart: start,
     weekEnd: weekEndOf(start),
     isCurrent: start === currentStart,
-    closed: false,
-    targetUsd: inheritedTargetUsd(start),
+    closed: closedWeek !== null,
+    targetUsd: closedWeek?.targetUsd ?? inheritedTargetUsd(start),
     rows,
-    totalUsd,
-    cumulativeUsd
+    totalUsd: weekTotal(start),
+    cumulativeUsd: cumulativeTotalUpTo(start)
   }
 }
 
@@ -183,12 +160,15 @@ export function getProjectWeekDetail(
   return {
     weekStart: start,
     closed,
-    editable: !closed && start === weekStartOf(now),
+    editable: isFullEdit() ? start <= weekStartOf(now) : !closed && start === weekStartOf(now),
     days: getProjectWeekDays(projectId, start)
   }
 }
 
 function assertWeekEditable(weekStart: string, closed: boolean, now: Date): void {
+  if (isFullEdit() && weekStart <= weekStartOf(now)) {
+    return
+  }
   if (closed) {
     throw new RevenueWeekError('WEEK_CLOSED', 'Tuần đã chốt — không sửa được')
   }
@@ -219,6 +199,7 @@ export function saveProjectDays(
 
   const validDays = new Set(weekDays(start))
   const seen = new Set<string>()
+  const stored = new Map(detail.days.map((day) => [day.day, day]))
   const entries = daysInput.map((entry) => {
     const day = typeof entry?.day === 'string' ? entry.day : ''
     if (!validDays.has(day)) {
@@ -228,7 +209,11 @@ export function saveProjectDays(
       throw new RevenueWeekError('INVALID', `Ngày ${day} bị lặp lại trong dữ liệu gửi lên`)
     }
     seen.add(day)
-    const amountUsd = assertValidAmount(entry.amountUsd, `Doanh thu ngày ${day}`)
+    // Ô không đổi được giữ nguyên, kể cả dòng cũ lớn hơn giới hạn.
+    const amountUsd =
+      entry.amountUsd === stored.get(day)?.amountUsd
+        ? entry.amountUsd
+        : assertValidAmount(entry.amountUsd, `Doanh thu ngày ${day}`)
     const note = typeof entry.note === 'string' ? entry.note.trim() : ''
     if (note.length > MAX_DAY_NOTE_CHARS) {
       throw new RevenueWeekError('INVALID', `Ghi chú ngày ${day} dài tối đa ${MAX_DAY_NOTE_CHARS} ký tự`)
@@ -239,6 +224,13 @@ export function saveProjectDays(
   const updatedAt = now.toISOString()
   return withTransaction(() => {
     for (const entry of entries) {
+      const old = stored.get(entry.day)
+      logEdit(
+        'revenue_days',
+        `${projectId}/${entry.day}`,
+        { amountUsd: old?.amountUsd ?? 0, note: old?.note ?? '' },
+        { amountUsd: entry.amountUsd, note: entry.note }
+      )
       if (entry.amountUsd === 0 && entry.note === '') {
         deleteDay(projectId, entry.day)
       } else {
@@ -287,6 +279,19 @@ export function formatTodayRevenueReport(report: TodayRevenueReport): string {
   return lines.join('\n')
 }
 
+/** Tuần đã chốt ghi vào snapshot của chính tuần đó, không ảnh hưởng tuần khác. */
+function writeTarget(start: string, value: number | null, now: Date): void {
+  const closed = getClosedWeek(start)
+  logEdit('week_target', start, closed ? closed.targetUsd : inheritedTargetUsd(start), value)
+  if (closed) {
+    setClosedWeekTarget(start, value)
+  } else if (value === null) {
+    deleteWeekTargetRow(start)
+  } else {
+    setWeekTargetRow(start, value, now.toISOString())
+  }
+}
+
 export type WeekTargetResult = { weekStart: string; targetUsd: number | null }
 
 export function setWeekTarget(weekStart: string, targetUsd: number, now: Date = new Date()): WeekTargetResult {
@@ -296,13 +301,13 @@ export function setWeekTarget(weekStart: string, targetUsd: number, now: Date = 
   if (value > MAX_TARGET_USD) {
     throw new RevenueWeekError('INVALID', `Mục tiêu tuần tối đa ${MAX_TARGET_USD.toLocaleString('en-US')}`)
   }
-  setWeekTargetRow(start, value, now.toISOString())
-  return { weekStart: start, targetUsd: inheritedTargetUsd(start) }
+  writeTarget(start, value, now)
+  return { weekStart: start, targetUsd: getClosedWeek(start)?.targetUsd ?? inheritedTargetUsd(start) }
 }
 
 export function clearWeekTarget(weekStart: string, now: Date = new Date()): WeekTargetResult {
   const start = weekStartOf(weekStart)
   assertWeekEditable(start, getClosedWeek(start) !== null, now)
-  deleteWeekTargetRow(start)
+  writeTarget(start, null, now)
   return { weekStart: start, targetUsd: inheritedTargetUsd(start) }
 }

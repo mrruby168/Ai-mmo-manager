@@ -1,3 +1,5 @@
+import { existsSync, mkdirSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { ZodError } from 'zod'
 import { normalizeDomainKey, normalizeNameKey } from '@shared/normalize'
 import { coerceProjectItem, extractProjectItems, formatZodError } from '@shared/coerce'
@@ -8,7 +10,7 @@ import type { ProjectCategory, ProjectOrigin } from '@shared/constants'
 import type { Project, ProjectInput, SocialLinks } from '@shared/types'
 import type { ProjectListQuery, ProjectListResult } from '@shared/projectList'
 import type { ProjectMutableFields } from '../db/projectsRepo'
-import { withTransaction } from '../db/connection'
+import { getDatabase, getDatabasePath, withTransaction } from '../db/connection'
 import {
   allocateProjectId,
   deleteProject as repoDeleteProject,
@@ -24,13 +26,19 @@ import {
 } from '../db/projectsRepo'
 import type { ProjectIndexEntry } from '../db/projectsRepo'
 import { insertStep } from '../db/stepsRepo'
-import { setProjectWeekTotalFromLegacy, upsertDay } from '../db/revenueDayRepo'
-import { getClosedWeek } from '../db/revenueWeekRepo'
+import { getProjectWeekTotal, setProjectWeekTotalFromLegacy, upsertDay } from '../db/revenueDayRepo'
+import { getClosedWeek, removeProjectFromClosedWeeks } from '../db/revenueWeekRepo'
 import { weekStartOf } from '@shared/week'
 import { deleteLogoFile } from './logoService'
 import { logError } from './logger'
 
-export type ProjectErrorCode = 'INVALID' | 'DUPLICATE' | 'NOT_FOUND' | 'VERSION_CONFLICT' | 'WRITE_MISMATCH'
+export type ProjectErrorCode =
+  | 'INVALID'
+  | 'DUPLICATE'
+  | 'NOT_FOUND'
+  | 'VERSION_CONFLICT'
+  | 'WRITE_MISMATCH'
+  | 'BACKUP_FAILED'
 
 export class ProjectError extends Error {
   readonly code: ProjectErrorCode
@@ -358,12 +366,68 @@ export function updateProjectById(id: string, rawInput: unknown, expectedRowVers
   })
 }
 
+export interface DeletionImpact {
+  currentWeekUsd: number
+  pastWeeksUsd: number
+  totalUsd: number
+}
+
+/**
+ * Số tiền doanh thu sẽ mất khi xoá dự án này (chỉ đọc). Khớp đúng mức giảm của mọi tổng
+ * doanh thu sau khi xoá: chỉ các dòng `revenue_days` của dự án biến mất (ảnh chụp tuần đã
+ * chốt được trừ tương ứng trong cùng transaction xoá, phần không gắn hạng mục giữ nguyên).
+ */
+export function getDeletionImpact(id: string): DeletionImpact {
+  const project = repoGetProject(id)
+  if (!project) {
+    throw new ProjectError('NOT_FOUND', 'Không tìm thấy dự án cần xóa')
+  }
+  const currentStart = weekStartOf(new Date())
+  const currentWeekUsd = getProjectWeekTotal(id, currentStart)
+  const row = getDatabase()
+    .prepare(
+      'SELECT COALESCE(SUM(amount_usd), 0) AS total FROM revenue_days WHERE project_id = ? AND day < ?'
+    )
+    .get(id, currentStart) as { total?: number } | undefined
+  const pastWeeksUsd = Number(row?.total ?? 0)
+  const round2 = (value: number): number => Math.round(value * 100) / 100
+  return {
+    currentWeekUsd: round2(currentWeekUsd),
+    pastWeeksUsd: round2(pastWeeksUsd),
+    totalUsd: round2(currentWeekUsd + pastWeeksUsd)
+  }
+}
+
+/** Sao lưu DB bằng VACUUM INTO trước khi xoá (ngoài transaction). Lỗi thì không xoá. */
+function backupDatabaseBeforeDelete(): void {
+  const path = getDatabasePath()
+  if (!path || path === ':memory:') {
+    return
+  }
+  try {
+    const directory = join(dirname(path), 'backups')
+    mkdirSync(directory, { recursive: true })
+    const backupPath = join(directory, `mmo-manager-${new Date().toISOString().replace(/[:.]/g, '-')}.db`)
+    getDatabase().prepare('VACUUM INTO ?').run(backupPath)
+    if (!existsSync(backupPath)) {
+      throw new Error('không thấy file sao lưu sau VACUUM INTO')
+    }
+  } catch (error) {
+    logError('Sao lưu database trước khi xoá dự án thất bại', error)
+    throw new ProjectError('BACKUP_FAILED', 'Sao lưu cơ sở dữ liệu thất bại nên chưa xoá dự án')
+  }
+}
+
 export function deleteProjectById(id: string): void {
   const existing = repoGetProject(id)
   if (!existing) {
     throw new ProjectError('NOT_FOUND', 'Không tìm thấy dự án cần xóa')
   }
-  const removed = repoDeleteProject(id)
+  backupDatabaseBeforeDelete()
+  const removed = withTransaction(() => {
+    removeProjectFromClosedWeeks(id)
+    return repoDeleteProject(id)
+  })
   if (!removed) {
     throw new ProjectError('NOT_FOUND', 'Không tìm thấy dự án cần xóa')
   }

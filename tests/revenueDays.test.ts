@@ -1,7 +1,8 @@
 import { afterAll, describe, expect, it } from 'vitest'
 import { closeDatabase, getDatabase, openDatabase } from '../src/main/db/connection'
-import { listProjectWeekSums } from '../src/main/db/revenueDayRepo'
-import { createProject, deleteProjectById } from '../src/main/services/projectService'
+import { listProjectWeekSums, upsertDay } from '../src/main/db/revenueDayRepo'
+import { getDashboardSummary } from '../src/main/services/dashboardService'
+import { createProject, deleteProjectById, getDeletionImpact } from '../src/main/services/projectService'
 import {
   clearWeekTarget,
   getProjectWeekDetail,
@@ -75,8 +76,9 @@ describe('revenue_days: lưu ngày + chặn ghi (đợt D)', () => {
     ).toThrow('không thuộc tuần đang xem')
   })
 
-  it('chỉ sửa tuần hiện tại: tuần trước/sau bị từ chối', () => {
+  it('tuần đã qua bị khóa qua đường thường; tuần tương lai bị từ chối', () => {
     const id = createPlain('Ngày Bốn')
+    expect(getProjectWeekDetail(id, lastWeek).editable).toBe(false)
     expect(() =>
       saveProjectDays(id, lastWeek, [{ day: lastWeek, amountUsd: 5, note: '' }])
     ).toThrow('Chỉ sửa doanh thu')
@@ -104,30 +106,26 @@ describe('revenue_week_targets: đặt/kế thừa/đặt lại', () => {
   })
 
   it('không đặt/sửa mục tiêu cho tuần không phải tuần hiện tại', () => {
+    expect(() => setWeekTarget(addDays(currentWeek, -14), 150)).toThrow('Chỉ sửa doanh thu')
     expect(() => setWeekTarget(lastWeek, 100)).toThrow('Chỉ sửa doanh thu')
-    expect(() => setWeekTarget(nextWeek, 100)).toThrow('Chỉ sửa doanh thu')
     expect(() => clearWeekTarget(lastWeek)).toThrow('Chỉ sửa doanh thu')
+    expect(() => setWeekTarget(nextWeek, 100)).toThrow('Chỉ sửa doanh thu')
+    expect(() => clearWeekTarget(nextWeek)).toThrow('Chỉ sửa doanh thu')
   })
 })
 
-// Đặt describe này sau cùng trong file: nó chèn bản ghi tuần đã chốt cho tuần hiện tại
-// vào DB dùng chung của file, sẽ khoá mọi thao tác ghi của các test chạy sau.
+// Đặt describe này sau cùng trong file: nó chèn bản ghi tuần đã chốt vào DB dùng chung của file.
 describe('revenue_days: xoá dự án (chạy cuối file)', () => {
-  it('xoá dự án cascade revenue_days nhưng giữ dòng tuần đã chốt; tuần đã chốt bị chặn ghi', () => {
+  it('xoá dự án xoá luôn dòng ngày và dòng tuần đã chốt, tổng tuần giảm đúng', () => {
     const id = createPlain('Ngày Năm')
     saveProjectDays(id, currentWeek, [{ day: monday, amountUsd: 7, note: '' }])
-    // Giả lập tuần này đã chốt trước đó (ảnh chụp giữ nguyên sau khi xoá dự án).
+    // Giả lập tuần này đã chốt trước đó (ảnh chụp của dự án trước khi xoá).
     getDatabase()
       .prepare('INSERT INTO revenue_weeks (week_start, week_end, total_usd, closed_at) VALUES (?, ?, ?, ?)')
       .run(currentWeek, addDays(currentWeek, 6), 7, '2026-01-01T00:00:00.000Z')
     getDatabase()
       .prepare('INSERT INTO revenue_week_rows (week_start, project_id, project_name, category, amount_usd) VALUES (?, ?, ?, ?, ?)')
       .run(currentWeek, id, 'Ngày Năm', 'event_mmo', 7)
-
-    expect(() =>
-      saveProjectDays(id, currentWeek, [{ day: monday, amountUsd: 9, note: '' }])
-    ).toThrow('Tuần đã chốt')
-    expect(() => setWeekTarget(currentWeek, 300)).toThrow('Tuần đã chốt')
 
     deleteProjectById(id)
 
@@ -136,6 +134,49 @@ describe('revenue_days: xoá dự án (chạy cuối file)', () => {
       .get(id) as { c: number } | undefined
     expect(Number(dayRows?.c)).toBe(0)
     expect(listProjectWeekSums(currentWeek).some((row) => row.projectId === id)).toBe(false)
-    expect(getWeekView(currentWeek).rows.find((r) => r.projectName === 'Ngày Năm')?.amountUsd).toBe(7)
+    const snapshotRows = getDatabase()
+      .prepare('SELECT COUNT(*) AS c FROM revenue_week_rows WHERE project_id = ?')
+      .get(id) as { c: number } | undefined
+    expect(Number(snapshotRows?.c)).toBe(0)
+    const weekTotal = getDatabase()
+      .prepare('SELECT total_usd FROM revenue_weeks WHERE week_start = ?')
+      .get(currentWeek) as { total_usd: number } | undefined
+    expect(Number(weekTotal?.total_usd)).toBe(0)
+    expect(getWeekView(currentWeek).rows.some((r) => r.projectName === 'Ngày Năm')).toBe(false)
+  })
+})
+
+describe('tuần đã chốt mặc định khóa (Bước 1)', () => {
+  const oldWeek = addDays(currentWeek, -28)
+
+  it('saveProjectDays tuần đã chốt bị từ chối; xoá dự án làm giảm đúng tổng tuần chốt', () => {
+    const a = createPlain('Chốt A')
+    const b = createPlain('Chốt B')
+    upsertDay(a, oldWeek, 40, '', 'x')
+    upsertDay(b, oldWeek, 5, '', 'x')
+    getDatabase()
+      .prepare('INSERT INTO revenue_weeks (week_start, week_end, total_usd, closed_at) VALUES (?, ?, ?, ?)')
+      .run(oldWeek, addDays(oldWeek, 6), 45, '2026-01-01T00:00:00.000Z')
+    getDatabase()
+      .prepare('INSERT INTO revenue_week_rows (week_start, project_id, project_name, category, amount_usd) VALUES (?, ?, ?, ?, ?)')
+      .run(oldWeek, a, 'Chốt A', 'event_mmo', 40)
+    getDatabase()
+      .prepare('INSERT INTO revenue_week_rows (week_start, project_id, project_name, category, amount_usd) VALUES (?, ?, ?, ?, ?)')
+      .run(oldWeek, b, 'Chốt B', 'event_mmo', 5)
+
+    expect(getProjectWeekDetail(a, oldWeek).editable).toBe(false)
+    expect(() =>
+      saveProjectDays(a, oldWeek, [{ day: addDays(oldWeek, 2), amountUsd: 10, note: '' }])
+    ).toThrow('Tuần đã chốt')
+
+    const impact = getDeletionImpact(a)
+    expect(impact).toEqual({ currentWeekUsd: 0, pastWeeksUsd: 40, totalUsd: 40 })
+    expect(getWeekView(oldWeek).totalUsd).toBe(45)
+
+    deleteProjectById(a)
+
+    expect(getWeekView(oldWeek).totalUsd).toBe(5)
+    expect(getDashboardSummary().weeks.find((w) => w.weekStart === oldWeek)?.totalUsd).toBe(5)
+    expect(getWeekView(oldWeek, true).rows.map((r) => r.projectName)).not.toContain('Chốt A')
   })
 })

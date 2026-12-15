@@ -1,6 +1,6 @@
 {
   "name": "mmo-manager",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": "mrruby168",
   "description": "MMO Manager - local-first desktop app for Event MMO and Airdrop projects",
   "main": "./out/main/index.js",
@@ -13,6 +13,7 @@
     "dist": "electron-vite build && electron-builder --win --x64 --publish never"
   },
   "dependencies": {
+    "echarts": "6.1.0",
     "electron-updater": "^6.8.11",
     "lucide-react": "^1.74.0",
     "zod": "^4.6.7"
