@@ -19,7 +19,12 @@ describe('buildRevenueChartOption', () => {
     )
     expect(option.series[0].data.map((item) => item.value)).toEqual([100, null, 100000])
     expect(option.series[0].barMinHeight).toBe(3)
-    expect(option.series[0].data[2].itemStyle.opacity).toBeLessThan(1)
+    // Mọi cột cùng màu/độ đậm, không markArea làm mờ tuần hiện tại.
+    expect(option.series[0].data.every((item) => item.itemStyle.color === '#00f')).toBe(true)
+    expect(
+      option.series[0].data.every((item) => (item.itemStyle as { opacity?: number }).opacity === undefined)
+    ).toBe(true)
+    expect((option.series[0] as { markArea?: unknown }).markArea).toBeUndefined()
   })
 
   it('8 tuần đều 0 vẫn đủ nhãn; nhãn dd/MM qua năm mới', () => {

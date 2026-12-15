@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { BarChart } from 'echarts/charts'
-import { GridComponent, MarkAreaComponent, TooltipComponent } from 'echarts/components'
+import { GridComponent, TooltipComponent } from 'echarts/components'
 import * as echarts from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
 import { formatUsd } from '@shared/format'
@@ -8,7 +8,7 @@ import { buildRevenueChartOption, dayMonthLabel } from '@shared/revenueChart'
 import type { RevenueChartColors } from '@shared/revenueChart'
 import type { DashboardSummary } from '@shared/types'
 
-echarts.use([BarChart, GridComponent, MarkAreaComponent, TooltipComponent, CanvasRenderer])
+echarts.use([BarChart, GridComponent, TooltipComponent, CanvasRenderer])
 
 /** Canvas không hiểu var() nên phải đọc giá trị thật của biến CSS. */
 function readColors(element: HTMLElement): RevenueChartColors {

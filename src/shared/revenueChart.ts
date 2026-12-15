@@ -62,9 +62,9 @@ export function buildRevenueChartOption(
         barMaxWidth: 40,
         // Cột > 0 luôn nhìn thấy; tuần = 0 để null nên không có cột.
         barMinHeight: 3,
-        data: weeks.map((week, index) => ({
+        data: weeks.map((week) => ({
           value: week.totalUsd > 0 ? week.totalUsd : null,
-          itemStyle: { color: colors.primary, opacity: index === currentIndex ? 0.45 : 1, borderRadius: [3, 3, 0, 0] }
+          itemStyle: { color: colors.primary, borderRadius: [3, 3, 0, 0] }
         })),
         label: {
           show: true,
@@ -76,11 +76,6 @@ export function buildRevenueChartOption(
             const value = weeks[params.dataIndex]?.totalUsd ?? 0
             return value > 0 ? formatMoney(value) : ''
           }
-        },
-        markArea: {
-          silent: true,
-          itemStyle: { color: colors.primary, opacity: 0.07 },
-          data: weeks.length > 0 ? [[{ xAxis: labels[currentIndex] }, { xAxis: labels[currentIndex] }]] : []
         }
       }
     ]
