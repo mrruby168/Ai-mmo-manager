@@ -13,6 +13,7 @@
     "dist": "electron-vite build && electron-builder --win --x64 --publish never"
   },
   "dependencies": {
+    "echarts": "6.1.0",
     "electron-updater": "^6.8.11",
     "lucide-react": "^1.74.0",
     "zod": "^4.6.7"
