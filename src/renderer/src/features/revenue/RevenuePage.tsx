@@ -1,7 +1,7 @@
 import { useFullEdit } from '../../state/FullEditContext'
 import { WeekEditDialog } from '../dashboard/WeekEditDialog'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Target } from 'lucide-react'
+import { Bot, ShoppingCart, Smartphone, Target } from 'lucide-react'
 import { formatUsd } from '@shared/format'
 import { CATEGORY_LABEL } from '@shared/tabs'
 import type { Project, RevenueWeekView } from '@shared/types'
@@ -191,7 +191,20 @@ export function RevenuePage(): React.JSX.Element {
                             <span className="revenue-week-row__name" title={row.projectName}>
                               {truncateName(row.projectName)}
                             </span>
-                            <span className="muted revenue-week-row__category"> {CATEGORY_LABEL[row.category]}</span>
+                            <span
+                              className="muted revenue-week-row__category"
+                              role="img"
+                              aria-label={CATEGORY_LABEL[row.category]}
+                              title={CATEGORY_LABEL[row.category]}
+                            >
+                              {row.category === 'event_mmo' ? (
+                                <ShoppingCart size={14} strokeWidth={1.75} aria-hidden="true" />
+                              ) : row.category === 'airdrop' ? (
+                                <Smartphone size={14} strokeWidth={1.75} aria-hidden="true" />
+                              ) : (
+                                <Bot size={14} strokeWidth={1.75} aria-hidden="true" />
+                              )}
+                            </span>
                           </span>
                         </span>
                       </td>

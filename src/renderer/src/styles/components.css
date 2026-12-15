@@ -3138,7 +3138,10 @@ select.field__control {
   overflow-wrap: anywhere;
 }
 .revenue-week-row__category {
-  font-size: 0.8125rem;
+  display: inline-flex;
+  align-items: center;
+  margin-left: var(--space-1);
+  vertical-align: middle;
 }
 /* fix(revenue): bảng còn 2 cột — Doanh thu căn phải sát mép phải */
 .revenue-week-table th:nth-child(2),
