@@ -89,3 +89,15 @@ Tính năng "thông báo và cập nhật app" được bắt đầu từ bản 
 - Đã gỡ: News/Check News, Scan Project, chế độ No AI, chọn dự án ưu tiên, cache AI. Bảng cũ trong DB giữ nguyên, không còn hiển thị.
 - Dữ liệu: nâng cấp tự chạy migration v3 (sao lưu `.bak-v2` khi nâng từ v2) và v4 (sao lưu `.bak-v3` khi nâng từ v3): thêm doanh thu theo ngày, mục tiêu tuần và lịch sử hoạt động; cột doanh thu tổng cũ giữ trong DB nhưng không còn là nguồn sự thật.
 - Lưu ý tương thích JSON: alias `mmo` bị bỏ vì mơ hồ; file JSON viết tay dùng `mmo` phải đổi thành event_mmo/sales hoặc airdrop. File export chính thức không ảnh hưởng.
+
+### v0.3.0 — Biểu đồ doanh thu ECharts, chế độ Toàn quyền, xoá dự án xoá doanh thu
+
+- Biểu đồ doanh thu theo tuần dùng ECharts: cột thuần (bỏ đường nối), 8 tuần gần nhất, tuần hiện tại vẫn ghi “(Đang tích lũy)” trên tiêu đề và “(đang diễn ra)” trong tooltip; tự tải lại khi bấm Làm mới, khi cửa sổ được lấy lại focus và mỗi 30 giây.
+- Chế độ Toàn quyền sửa dữ liệu (Settings → Data Path): mặc định mọi tuần đã chốt đều bị khoá; chỉ khi bật Toàn quyền mới sửa được doanh thu của tuần cũ và các trường nâng cao (ngày tạo, xác minh, nguồn). App tự sao lưu dữ liệu khi bật, tự tắt khi mở lại app hoặc đổi thư mục dữ liệu, và ghi log mọi chỉnh sửa.
+- Một quy tắc doanh thu thống nhất giữa Dashboard và tab Doanh thu: tổng tuần luôn tính từ doanh thu theo ngày của các dự án còn tồn tại cộng phần dữ liệu cũ không gắn hạng mục, nên hai màn hình không còn lệch số.
+- Tab Doanh thu: tên hạng mục trong bảng tuần hiển thị bằng icon giống sidebar (Sales/MMO/AI Work); Dashboard đổi tiêu đề thẻ tỉ trọng thành “Tỉ trọng thu nhập theo tuần”.
+- **Thay đổi quan trọng:** xoá dự án nay xoá luôn doanh thu của dự án đó ở mọi tuần (đảo ngược hành vi cũ giữ lại lịch sử). Trước khi xoá, app tự sao lưu DB vào `database/backups/` và hộp xác nhận hiện đúng số tiền sẽ mất kèm cảnh báo không hoàn tác được; nếu sao lưu lỗi thì không xoá.
+- **Cảnh báo nâng cấp:** migration v5 tự chạy ở lần mở đầu của 0.3.0 và không đảo ngược được. Migration dọn các dòng doanh thu mồ côi thuộc dự án đã xoá trước đây, nên tổng của một số tuần cũ có thể giảm (tuần chỉ gồm dữ liệu mồ côi sẽ về 0). Trước khi nâng cấp, hãy sao lưu thủ công thư mục dữ liệu.
+- **Không chạy xen kẽ 0.2.0 và 0.3.0 trên cùng một thư mục dữ liệu:** sau khi 0.3.0 đã mở và nâng DB lên v5, bản 0.2.0 vẫn mở được DB đó nhưng không cảnh báo gì; chỉ dùng tiếp 0.3.0 trở lên trên dữ liệu đã nâng.
+- Kích thước: JavaScript tăng khoảng 1,2 MB (gzip khoảng 290 KB) do ECharts, nên bộ cài lớn hơn các bản trước tương ứng.
+- Cập nhật qua auto-update hiện có: người dùng các bản đã có tính năng cập nhật sẽ được thông báo và cài đè 0.3.0 qua bản NSIS; migration v5 chạy ở lần mở đầu ngay sau khi cập nhật.
