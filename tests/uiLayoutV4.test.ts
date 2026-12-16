@@ -129,7 +129,7 @@ describe('U5 (v0.2.0): trang Doanh thu tuần và Dashboard', () => {
   it('Dashboard (đợt D) có 3 card số, biểu đồ tuần, donut tỷ trọng và lịch sử hoạt động; hết target cũ', () => {
     expect(dashboard).toContain('Doanh thu hôm nay')
     expect(dashboard).toContain('Doanh thu tuần này')
-    expect(dashboard).toContain('Tiến độ mục tiêu')
+    expect(dashboard).toContain('<span className="muted">Tiến độ mục tiêu tuần</span>')
     expect(dashboard).toContain('Doanh thu theo tuần')
     expect(dashboard).toContain('Doanh thu 8 tuần gần nhất')
     expect(dashboard).toContain('Tỉ trọng thu nhập')
