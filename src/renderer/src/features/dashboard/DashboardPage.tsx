@@ -121,7 +121,7 @@ export function DashboardPage(): React.JSX.Element {
             </span>
           </section>
           <section className="card dashboard-stat-card">
-            <span className="muted">Tiến độ mục tiêu</span>
+            <span className="muted">Tiến độ mục tiêu tuần</span>
             {target !== null ? (
               <>
                 <div className="row dashboard-stat-card__head">
