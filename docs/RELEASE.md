@@ -101,3 +101,8 @@ Tính năng "thông báo và cập nhật app" được bắt đầu từ bản 
 - **Không chạy xen kẽ 0.2.0 và 0.3.0 trên cùng một thư mục dữ liệu:** sau khi 0.3.0 đã mở và nâng DB lên v5, bản 0.2.0 vẫn mở được DB đó nhưng không cảnh báo gì; chỉ dùng tiếp 0.3.0 trở lên trên dữ liệu đã nâng.
 - Kích thước: JavaScript tăng khoảng 1,2 MB (gzip khoảng 290 KB) do ECharts, nên bộ cài lớn hơn các bản trước tương ứng.
 - Cập nhật qua auto-update hiện có: người dùng các bản đã có tính năng cập nhật sẽ được thông báo và cài đè 0.3.0 qua bản NSIS; migration v5 chạy ở lần mở đầu ngay sau khi cập nhật.
+
+### v0.3.1 — Đổi tên thẻ tiến độ mục tiêu
+
+- Đổi tên thẻ Dashboard “Tiến độ mục tiêu” thành “Tiến độ mục tiêu tuần” cho rõ phạm vi của số liệu.
+- Không đổi dữ liệu, không có migration; nâng cấp từ 0.3.0 an toàn.
