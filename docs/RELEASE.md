@@ -106,3 +106,9 @@ Tính năng "thông báo và cập nhật app" được bắt đầu từ bản 
 
 - Đổi tên thẻ Dashboard “Tiến độ mục tiêu” thành “Tiến độ mục tiêu tuần” cho rõ phạm vi của số liệu.
 - Không đổi dữ liệu, không có migration; nâng cấp từ 0.3.0 an toàn.
+
+### v0.3.2 — Thẻ Lịch kiểu tờ lịch
+
+- Mới: thẻ Lịch trên Dashboard đổi sang kiểu tờ lịch — tháng/năm và thứ trong tuần ở dải đầu thẻ, số ngày lớn ở chính giữa, kèm ngày âm lịch (múi giờ GMT+7, có tháng nhuận); màu theme tối dịu hơn.
+- Thay đổi: thẻ Lịch chỉ hiện ngày hôm nay, không còn bảng lịch cả tháng.
+- Không thay đổi dữ liệu, không có migration; nâng cấp từ 0.3.1 an toàn.

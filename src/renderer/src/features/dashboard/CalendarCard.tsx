@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { WEEKDAY_SHORT, buildMonthWeeks, formatFullDate, formatMonthTitle } from '@shared/calendar'
+import { formatMonthTitle, formatWeekdayName } from '@shared/calendar'
+import { formatLunarDate } from '@shared/lunar'
 import { todayGmt7 } from '@shared/week'
 import { useApp } from '../../state/AppContext'
 
@@ -16,33 +17,18 @@ export function CalendarCard(): React.JSX.Element {
 
   return (
     <section className="card dashboard-calendar-card" aria-label="Lịch">
-      <div className="dashboard-calendar-card__head">
-        <h2 className="dashboard-card-title">Lịch</h2>
-        <span className="muted dashboard-card-subtitle">{formatFullDate(today)}</span>
+      <header className="dashboard-calendar-card__head">
+        <h2 className="dashboard-calendar-card__month">{formatMonthTitle(today)}</h2>
+        <p className="dashboard-calendar-card__weekday">{formatWeekdayName(today)}</p>
+      </header>
+      <div className="dashboard-calendar-card__body">
+        <time className="dashboard-calendar-card__day" dateTime={today}>
+          {Number(today.slice(8, 10))}
+        </time>
+        <p className="dashboard-calendar-card__lunar">
+          Âm lịch: <strong>{formatLunarDate(today)}</strong>
+        </p>
       </div>
-      <table className="dashboard-calendar">
-        <caption>{formatMonthTitle(today)}</caption>
-        <thead>
-          <tr>
-            {WEEKDAY_SHORT.map((label) => (
-              <th key={label} scope="col">
-                {label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {buildMonthWeeks(today).map((week, index) => (
-            <tr key={index} className={week.includes(today) ? 'dashboard-calendar__week--current' : undefined}>
-              {week.map((day, column) => (
-                <td key={column} aria-current={day === today ? 'date' : undefined}>
-                  {day ? <span>{Number(day.slice(8, 10))}</span> : null}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </section>
   )
 }
