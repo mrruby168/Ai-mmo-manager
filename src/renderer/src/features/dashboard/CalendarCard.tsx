@@ -22,20 +22,9 @@ export function CalendarCard(): React.JSX.Element {
         <p className="dashboard-calendar-card__weekday">{formatWeekdayName(today)}</p>
       </header>
       <div className="dashboard-calendar-card__body">
-        <div className="dashboard-calendar-card__day-wrap">
-          <time className="dashboard-calendar-card__day" dateTime={today}>
-            {Number(today.slice(8, 10))}
-          </time>
-          <svg
-            className="dashboard-calendar-card__star"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <path d="M12 2c.8 5.5 4.5 9.2 10 10-5.5.8-9.2 4.5-10 10-.8-5.5-4.5-9.2-10-10 5.5-.8 9.2-4.5 10-10z" />
-          </svg>
-        </div>
+        <time className="dashboard-calendar-card__day" dateTime={today}>
+          {Number(today.slice(8, 10))}
+        </time>
         <p className="dashboard-calendar-card__lunar">
           Âm lịch: <strong>{formatLunarDate(today)}</strong>
         </p>

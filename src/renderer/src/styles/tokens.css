@@ -179,8 +179,6 @@
   --calendar-lunar: #d198a1;
   --calendar-body-bg: #1b2638;
   --calendar-divider: #2b364a;
-  --calendar-star: #717885;
-  --calendar-star-display: block;
 }
 :root[data-theme='light'] {
   --calendar-head-bg: var(--color-error-soft);
@@ -190,6 +188,4 @@
   --calendar-lunar: var(--color-error);
   --calendar-body-bg: transparent;
   --calendar-divider: var(--color-border);
-  --calendar-star: var(--color-muted);
-  --calendar-star-display: none;
 }

@@ -3407,11 +3407,6 @@ select.field__control {
   padding: var(--space-3) var(--space-4) var(--space-4);
   background: var(--calendar-body-bg);
 }
-/* Sao đặt tuyệt đối bên phải số để số ngày vẫn nằm chính giữa thẻ. */
-.dashboard-calendar-card__day-wrap {
-  position: relative;
-  display: inline-block;
-}
 .dashboard-calendar-card__day {
   display: block;
   font-size: clamp(2.5rem, 5vw, 4rem);
@@ -3419,16 +3414,6 @@ select.field__control {
   font-weight: 800;
   color: var(--color-primary-text);
   font-variant-numeric: tabular-nums;
-}
-.dashboard-calendar-card__star {
-  display: var(--calendar-star-display);
-  position: absolute;
-  top: 50%;
-  left: calc(100% + 0.75rem);
-  width: clamp(1.75rem, 3.5vw, 3rem);
-  height: clamp(1.75rem, 3.5vw, 3rem);
-  transform: translateY(-50%);
-  color: var(--calendar-star);
 }
 .dashboard-calendar-card__lunar {
   align-self: stretch;
