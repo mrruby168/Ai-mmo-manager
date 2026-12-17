@@ -169,3 +169,27 @@
 
   --shadow-raised: 0 8px 24px rgba(15, 27, 51, 0.1);
 }
+
+/* Thẻ Lịch Dashboard (tờ lịch) */
+:root {
+  --calendar-head-bg: rgba(248, 113, 113, 0.12);
+  --calendar-head-line: #2a3144;
+  --calendar-month: #e9979d;
+  --calendar-weekday: #cea3ac;
+  --calendar-lunar: #d198a1;
+  --calendar-body-bg: #1b2638;
+  --calendar-divider: #2b364a;
+  --calendar-star: #717885;
+  --calendar-star-display: block;
+}
+:root[data-theme='light'] {
+  --calendar-head-bg: var(--color-error-soft);
+  --calendar-head-line: var(--color-warning);
+  --calendar-month: var(--color-error);
+  --calendar-weekday: var(--color-muted);
+  --calendar-lunar: var(--color-error);
+  --calendar-body-bg: transparent;
+  --calendar-divider: var(--color-border);
+  --calendar-star: var(--color-muted);
+  --calendar-star-display: none;
+}
