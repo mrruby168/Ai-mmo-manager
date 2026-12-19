@@ -387,6 +387,7 @@ export function ChatPanel(): React.JSX.Element {
                   key={action}
                   className="chat-quick"
                   variant="secondary"
+                  title={action}
                   disabled={isActivityAction ? sending || chatBusy : !canChat}
                   onClick={() => handleQuick(action)}
                 >

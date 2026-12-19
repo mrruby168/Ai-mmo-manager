@@ -52,6 +52,26 @@ describe('card Lịch sử hoạt động v2 (đọc source)', () => {
     expect(css).toMatch(/\.activity-add-btn\s*\{[^}]*flex-shrink:\s*0/)
   })
 
+  it('card không còn dòng phụ nhưng vẫn giữ tiêu đề, aria-label và nút Thêm', () => {
+    expect(card).not.toContain('giao dịch gần đây')
+    expect(card).toContain('Lịch sử hoạt động')
+    expect(card).toContain('activity-add-btn')
+    expect(card).toContain('aria-label="Lịch sử hoạt động"')
+  })
+
+  it('Dashboard vẫn giữ dòng phụ của card Doanh thu theo tuần', () => {
+    const dashboard = read('src/renderer/src/features/dashboard/DashboardPage.tsx')
+    expect(dashboard).toContain('Doanh thu 8 tuần gần nhất')
+  })
+
+  it('3 nút gợi ý chat nằm cùng một hàng (grid 3 cột)', () => {
+    const actions = css.slice(css.indexOf('.chat-quick-actions'), css.indexOf('.chat-research-form'))
+    expect(actions).toContain('repeat(3')
+    expect(panel).toContain("'Check doanh thu hôm nay'")
+    expect(panel).toContain("'Tra cứu'")
+    expect(panel).toContain("'Thêm lịch sử hoạt động'")
+  })
+
   it('IPC gate đúng: create/update/delete gọi assertFullEdit, createMany thì không', () => {
     const createManyBlock = ipc.slice(ipc.indexOf('IPC.activityCreateMany'), ipc.indexOf('IPC.activityDelete'))
     expect(createManyBlock).not.toContain('assertFullEdit')
