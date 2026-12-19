@@ -162,7 +162,7 @@ describe('migration v1 -> v4 (FIX 1 + v0.2.0 + đợt D)', () => {
 
     const database = openDatabase(dbPath)
 
-    expect(userVersion(database)).toBe(5)
+    expect(userVersion(database)).toBe(6)
     const columns = (
       database.prepare('PRAGMA table_info(news_items)').all() as unknown as Array<{ name: string }>
     ).map((column) => column.name)
@@ -184,7 +184,7 @@ describe('migration v1 -> v4 (FIX 1 + v0.2.0 + đợt D)', () => {
     // Mở lại lần nữa không chạy lại migration và không ghi đè bản sao.
     closeDatabase()
     const reopened = openDatabase(dbPath)
-    expect(userVersion(reopened)).toBe(5)
+    expect(userVersion(reopened)).toBe(6)
     expect(Number(reopened.prepare('SELECT COUNT(*) AS count FROM news_items').get()?.count)).toBe(1)
     expect(Number(reopened.prepare('SELECT COUNT(*) AS count FROM projects').get()?.count)).toBe(1)
   })
@@ -193,7 +193,7 @@ describe('migration v1 -> v4 (FIX 1 + v0.2.0 + đợt D)', () => {
     const freshPath = join(dir, 'fresh.db')
     const database = openDatabase(freshPath)
 
-    expect(userVersion(database)).toBe(5)
+    expect(userVersion(database)).toBe(6)
     expect(existsSync(`${freshPath}.bak-v1`)).toBe(false)
     expect(existsSync(`${freshPath}.bak-v2`)).toBe(false)
     expect(existsSync(`${freshPath}.bak-v3`)).toBe(false)
@@ -211,7 +211,7 @@ describe('migration v2 -> v4 (v0.2.0 + đợt D)', () => {
 
     const database = openDatabase(path)
 
-    expect(userVersion(database)).toBe(5)
+    expect(userVersion(database)).toBe(6)
     expect(existsSync(`${path}.bak-v2`)).toBe(true)
     const backup = new DatabaseSync(`${path}.bak-v2`)
     expect(userVersion(backup)).toBe(2)
@@ -256,7 +256,7 @@ describe('migration v2 -> v4 (v0.2.0 + đợt D)', () => {
     // Chạy lại runMigrations (mở lại DB) không đổi gì.
     closeDatabase()
     const reopened = openDatabase(path)
-    expect(userVersion(reopened)).toBe(5)
+    expect(userVersion(reopened)).toBe(6)
     expect(Number(reopened.prepare('SELECT COUNT(*) AS c FROM projects').get()?.c)).toBe(1)
     expect(reopened.prepare('PRAGMA foreign_key_check').all()).toEqual([])
   })
@@ -289,7 +289,7 @@ describe('migration v3 -> v4 (đợt D)', () => {
     closeDatabase()
 
     const database = openDatabase(path)
-    expect(userVersion(database)).toBe(5)
+    expect(userVersion(database)).toBe(6)
     expect(existsSync(`${path}.bak-v3`)).toBe(true)
     const backup = new DatabaseSync(`${path}.bak-v3`)
     expect(userVersion(backup)).toBe(3)
@@ -321,7 +321,7 @@ describe('migration v3 -> v4 (đợt D)', () => {
     // Idempotent: mở lại không nhân đôi dòng chuyển đổi/mục tiêu.
     closeDatabase()
     const reopened = openDatabase(path)
-    expect(userVersion(reopened)).toBe(5)
+    expect(userVersion(reopened)).toBe(6)
     expect(Number(reopened.prepare('SELECT COUNT(*) AS c FROM revenue_days').get()?.c)).toBe(1)
     expect(Number(reopened.prepare('SELECT COUNT(*) AS c FROM revenue_week_targets').get()?.c)).toBe(1)
   })
@@ -333,7 +333,7 @@ describe('migration v5', () => {
     const file = join(dir, 'a.db')
     const database = openDatabase(file)
     const project = createProject({ category: 'airdrop', name: 'Legacy V5' }).id
-    database.exec('DROP TABLE data_edit_log; PRAGMA user_version = 4')
+    database.exec('DROP TABLE data_edit_log; ALTER TABLE activity_logs DROP COLUMN category; PRAGMA user_version = 4')
     database.exec("INSERT INTO revenue_weeks (week_start, week_end, total_usd, closed_at) VALUES ('2026-10-05','2026-10-11',70,'x')")
     database.exec(`INSERT INTO revenue_week_rows VALUES ('2026-10-05','${project}','Legacy V5','airdrop',70)`)
     closeDatabase()
@@ -352,7 +352,7 @@ describe('migration v5', () => {
     const file = join(dir, 'b.db')
     const database = openDatabase(file)
     const keep = createProject({ category: 'airdrop', name: 'Còn Lại V5' }).id
-    database.exec('DROP TABLE data_edit_log; PRAGMA user_version = 4')
+    database.exec('DROP TABLE data_edit_log; ALTER TABLE activity_logs DROP COLUMN category; PRAGMA user_version = 4')
     database.exec(
       "INSERT INTO revenue_weeks (week_start, week_end, total_usd, closed_at) VALUES ('2026-10-05','2026-10-11',109,'x')"
     )
@@ -362,7 +362,7 @@ describe('migration v5', () => {
     closeDatabase()
 
     const migrated = openDatabase(file)
-    expect(userVersion(migrated)).toBe(5)
+    expect(userVersion(migrated)).toBe(6)
     expect(existsSync(`${file}.bak-v4`)).toBe(true)
     const week = migrated.prepare('SELECT total_usd FROM revenue_weeks WHERE week_start = ?').get('2026-10-05') as {
       total_usd: number
@@ -381,6 +381,60 @@ describe('migration v5', () => {
       .get('2026-10-05') as { total_usd: number }
     expect(Number(weekAgain.total_usd)).toBe(7)
     expect(Number(reopened.prepare('SELECT COUNT(*) AS c FROM revenue_week_rows').get()?.c)).toBe(1)
+    closeDatabase()
+    rmSync(dir, { recursive: true, force: true })
+  })
+})
+
+describe('migration v6', () => {
+  it('thêm cột category, giữ nguyên dòng cũ (category NULL), CHECK từ chối giá trị lạ, idempotent', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'mmo-v6-'))
+    const file = join(dir, 'a.db')
+    const database = openDatabase(file)
+    // Giả lập DB đang ở v5: hạ user_version và bỏ cột category nếu có.
+    database.exec('ALTER TABLE activity_logs DROP COLUMN category; PRAGMA user_version = 5')
+    database
+      .prepare(
+        "INSERT INTO activity_logs (id, content, amount_usd, created_at, updated_at) VALUES ('act-old', 'Hoạt động cũ', 12.5, '2026-12-17T10:53:00.000Z', '2026-12-17T10:53:00.000Z')"
+      )
+      .run()
+    closeDatabase()
+
+    const migrated = openDatabase(file)
+    expect(userVersion(migrated)).toBe(6)
+    expect(existsSync(`${file}.bak-v5`)).toBe(true)
+    const backup = new DatabaseSync(`${file}.bak-v5`)
+    expect(userVersion(backup)).toBe(5)
+    backup.close()
+
+    const row = migrated.prepare('SELECT content, amount_usd, created_at, category FROM activity_logs WHERE id = ?').get('act-old') as {
+      content: string
+      amount_usd: number
+      created_at: string
+      category: string | null
+    }
+    expect(row.content).toBe('Hoạt động cũ')
+    expect(Number(row.amount_usd)).toBe(12.5)
+    expect(row.created_at).toBe('2026-12-17T10:53:00.000Z')
+    expect(row.category).toBeNull()
+
+    expect(() =>
+      migrated
+        .prepare(
+          "INSERT INTO activity_logs (id, content, amount_usd, category, created_at, updated_at) VALUES ('act-bad', 'X', 1, 'bad', '2026-12-17T11:00:00.000Z', '2026-12-17T11:00:00.000Z')"
+        )
+        .run()
+    ).toThrow()
+
+    closeDatabase()
+    const reopened = openDatabase(file)
+    expect(userVersion(reopened)).toBe(6)
+    const again = reopened.prepare('SELECT content, category FROM activity_logs WHERE id = ?').get('act-old') as {
+      content: string
+      category: string | null
+    }
+    expect(again.content).toBe('Hoạt động cũ')
+    expect(again.category).toBeNull()
     closeDatabase()
     rmSync(dir, { recursive: true, force: true })
   })

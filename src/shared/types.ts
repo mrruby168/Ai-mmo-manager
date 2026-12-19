@@ -148,6 +148,7 @@ export interface DashboardSummary {
 /** Một dòng lịch sử hoạt động trên Dashboard (bảng `activity_logs`), chỉ để hiển thị/ghi nhớ. */
 export interface ActivityLogEntry {
   id: string
+  category: ProjectCategory | null
   content: string
   amountUsd: number | null
   createdAt: string
@@ -441,11 +442,14 @@ export interface RendererApi {
   }
   activity: {
     list(limit?: number): Promise<IpcResult<ActivityLogEntry[]>>
-    create(input: { content: string; amountUsd?: number | null }): Promise<IpcResult<ActivityLogEntry>>
+    create(input: { category: ProjectCategory; content: string; amountUsd: number }): Promise<IpcResult<ActivityLogEntry>>
     update(
       id: string,
-      input: { content?: string; amountUsd?: number | null }
+      input: { category?: ProjectCategory; content?: string; amountUsd?: number; createdAt?: string }
     ): Promise<IpcResult<ActivityLogEntry>>
+    createMany(input: {
+      items: Array<{ category: ProjectCategory; content: string; amountUsd: number }>
+    }): Promise<IpcResult<ActivityLogEntry[]>>
     remove(id: string): Promise<IpcResult<{ id: string }>>
   }
   chat: {

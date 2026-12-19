@@ -153,14 +153,46 @@ export const appearanceSchema = z.object({
 })
 
 /** Mục tiêu Dashboard: người dùng điền tay, mọi số đều tuỳ chọn (để trống = không hiện tiến độ). */
-/** Nhật ký hoạt động trên Dashboard (đợt D): chỉ ghi nhớ, không cộng vào doanh thu. */
-export const activityInputSchema = z.object({
-  content: z.string().trim().min(1, 'Nội dung hoạt động không được rỗng').max(200),
-  amountUsd: z.number().min(-1_000_000).max(1_000_000).nullable().optional()
-})
+/** Nhật ký hoạt động trên Dashboard: chỉ ghi nhớ, không cộng vào doanh thu. */
+export const activityCreateSchema = z
+  .object({
+    category: z.enum(PROJECT_CATEGORIES),
+    content: z.string().trim().min(1, 'Tên dự án không được rỗng').max(200),
+    amountUsd: z.number().finite().positive('Số tiền phải lớn hơn 0').max(1_000_000)
+  })
+  .strict()
+
+export const activityUpdateSchema = activityCreateSchema
+  .omit({ category: true, content: true, amountUsd: true })
+  .extend({
+    category: z.enum(PROJECT_CATEGORIES).optional(),
+    content: z.string().trim().min(1, 'Tên dự án không được rỗng').max(200).optional(),
+    amountUsd: z.number().finite().positive('Số tiền phải lớn hơn 0').max(1_000_000).optional(),
+    createdAt: z
+      .string()
+      .trim()
+      .refine((value) => {
+        const time = Date.parse(value)
+        if (!Number.isFinite(time)) {
+          return false
+        }
+        const year = new Date(time).getUTCFullYear()
+        return year >= 2000 && year <= 2100
+      }, 'Thời gian không hợp lệ')
+      .optional()
+  })
+  .strict()
+
+export const activityBatchSchema = z
+  .object({
+    items: z.array(activityCreateSchema).min(1).max(10, 'Tối đa 10 sự kiện mỗi lần thêm')
+  })
+  .strict()
 
 export type ProjectImport = z.infer<typeof projectImportSchema>
 export type ProjectImportItem = z.infer<typeof projectImportItemSchema>
 export type AiConfigImport = z.infer<typeof aiConfigImportSchema>
 export type StepInput = z.infer<typeof stepInputSchema>
-export type ActivityInput = z.infer<typeof activityInputSchema>
+export type ActivityCreateInput = z.infer<typeof activityCreateSchema>
+export type ActivityUpdateInput = z.infer<typeof activityUpdateSchema>
+export type ActivityBatchInput = z.infer<typeof activityBatchSchema>

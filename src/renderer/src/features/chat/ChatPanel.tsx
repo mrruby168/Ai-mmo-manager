@@ -13,6 +13,7 @@ import { Button } from '../../common/Button'
 import { useApp } from '../../state/AppContext'
 import { useLock } from '../../state/LockContext'
 import { useToast } from '../../state/ToastContext'
+import { ActivityChatForm } from './ActivityChatForm'
 
 interface ChatMessage {
   id: number
@@ -30,7 +31,9 @@ interface ChatAttachment {
   size: number
 }
 
-const QUICK_ACTIONS = ['Check doanh thu hôm nay', 'Tra cứu'] as const
+const QUICK_ACTIONS = ['Check doanh thu hôm nay', 'Tra cứu', 'Thêm lịch sử hoạt động'] as const
+
+const ACTIVITY_ACTION = 'Thêm lịch sử hoạt động'
 
 interface ChatIconProps {
   size?: number
@@ -126,6 +129,7 @@ export function ChatPanel(): React.JSX.Element {
   const [researchProblem, setResearchProblem] = useState('')
   const [researchMode, setResearchMode] = useState<'default' | 'custom'>('default')
   const [researchCustom, setResearchCustom] = useState('')
+  const [activityMode, setActivityMode] = useState<null | 1 | 2>(null)
 
   useEffect(() => {
     void window.api.settings.get().then((result) => {
@@ -165,6 +169,7 @@ export function ChatPanel(): React.JSX.Element {
     setError(null)
     setAttachment(null)
     setQuickHint(null)
+    setActivityMode(null)
     setResearchOpen(false)
     setResearchProblem('')
     setResearchCustom('')
@@ -290,11 +295,26 @@ export function ChatPanel(): React.JSX.Element {
   }
 
   function handleQuick(action: (typeof QUICK_ACTIONS)[number]): void {
+    if (action === ACTIVITY_ACTION) {
+      // Luồng cục bộ: không gửi lên chat.send, LLM không thấy và không cần cấu hình AI.
+      setActivityMode(null)
+      setResearchOpen(false)
+      appendMessage({ role: 'assistant', text: 'Bạn muốn thêm lịch sử hoạt động theo cách nào?' })
+      return
+    }
     if (action === 'Check doanh thu hôm nay') {
       void sendText('Check doanh thu hôm nay', null)
       return
     }
     setResearchOpen(true)
+  }
+
+  function handleActivityAdded(count: number): void {
+    setActivityMode(null)
+    appendMessage({
+      role: 'assistant',
+      text: `Đã thêm ${count} sự kiện vào Lịch sử hoạt động.`
+    })
   }
 
   async function handleResearchSubmit(): Promise<void> {
@@ -361,12 +381,14 @@ export function ChatPanel(): React.JSX.Element {
           <div className="chat-quick-actions">
             {QUICK_ACTIONS.map((action) => {
               const icon = action === 'Check doanh thu hôm nay' ? <SparkleIcon /> : <PencilIcon />
+              const isActivityAction = action === ACTIVITY_ACTION
               return (
                 <Button
                   key={action}
                   className="chat-quick"
                   variant="secondary"
-                  disabled={!canChat}
+                  title={action}
+                  disabled={isActivityAction ? sending || chatBusy : !canChat}
                   onClick={() => handleQuick(action)}
                 >
                   <span className="chat-quick__icon" aria-hidden="true">
@@ -377,6 +399,21 @@ export function ChatPanel(): React.JSX.Element {
               )
             })}
           </div>
+
+          {messages.length > 0 && messages[messages.length - 1]?.text === 'Bạn muốn thêm lịch sử hoạt động theo cách nào?' && activityMode === null ? (
+            <div className="chat-activity-choose">
+              <Button variant="secondary" size="sm" disabled={sending || chatBusy} onClick={() => setActivityMode(1)}>
+                Thêm 1 sự kiện
+              </Button>
+              <Button variant="secondary" size="sm" disabled={sending || chatBusy} onClick={() => setActivityMode(2)}>
+                Thêm nhiều sự kiện (tối đa 10)
+              </Button>
+            </div>
+          ) : null}
+
+          {activityMode !== null ? (
+            <ActivityChatForm mode={activityMode} onClose={() => setActivityMode(null)} onSuccess={handleActivityAdded} />
+          ) : null}
 
           {researchOpen ? (
             <form
