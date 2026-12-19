@@ -12,6 +12,39 @@ export interface RevenueChartColors {
   font: string
 }
 
+export interface PulseRect {
+  left: number
+  top: number
+  width: number
+  height: number
+}
+
+/**
+ * Dự phòng khung cột tuần hiện tại cho lớp phủ nhịp (pulse) khi không lấy được bố cục nội bộ của ECharts:
+ * tâm cột (px), bề rộng một ô tuần (px), tọa độ đỉnh và đáy cột (px). Trả null khi giá trị không hợp lệ.
+ */
+export function computePulseRect(input: {
+  centerX: number
+  bandWidth: number
+  topY: number
+  baseY: number
+  value: number
+}): PulseRect | null {
+  const { centerX, bandWidth, topY, baseY, value } = input
+  if (!(value > 0) || !(bandWidth > 0) || !Number.isFinite(centerX) || !Number.isFinite(topY) || !Number.isFinite(baseY)) {
+    return null
+  }
+  const height = baseY - topY
+  if (!(height > 0)) {
+    return null
+  }
+  const width = Math.min(40, bandWidth / 1.2)
+  if (!(width > 0)) {
+    return null
+  }
+  return { left: centerX - width / 2, top: topY, width, height }
+}
+
 /** Cỡ chữ (đơn vị viewBox) của tổng tiền trong lỗ donut: chuỗi dài từ 9 ký tự thì hạ một bậc. */
 export function donutTotalFontSize(totalText: string): number {
   return Array.from(totalText).length >= 9 ? 10.5 : 15
@@ -21,17 +54,33 @@ export function dayMonthLabel(weekStart: string): string {
   return /^\d{4}-\d{2}-\d{2}$/.test(weekStart) ? `${weekStart.slice(8, 10)}/${weekStart.slice(5, 7)}` : weekStart
 }
 
+export interface RevenueChartOptionFlags {
+  /** Bật hiệu ứng cột mọc lúc khởi tạo (mặc định true). */
+  animate?: boolean
+  /** Hiện nhãn giá trị trên cột (mặc định true). */
+  labelsVisible?: boolean
+}
+
 /** Option ECharts cho biểu đồ tuần (cũ → mới, phần tử cuối là tuần hiện tại). */
 export function buildRevenueChartOption(
   weeks: ReadonlyArray<RevenueChartWeekInput>,
   colors: RevenueChartColors,
-  formatMoney: (value: number, forceDecimals?: boolean) => string
+  formatMoney: (value: number, forceDecimals?: boolean) => string,
+  options?: RevenueChartOptionFlags
 ) {
   const labels = weeks.map((week) => dayMonthLabel(week.weekStart))
   const currentIndex = weeks.length - 1
+  const animate = options?.animate ?? true
+  const labelsVisible = options?.labelsVisible ?? true
   return {
     textStyle: { fontFamily: colors.font },
-    animationDuration: 300,
+    animation: animate,
+    animationDuration: animate ? 600 : 300,
+    animationEasing: 'quinticOut' as const,
+    animationDelay: (idx: number) => idx * 45,
+    animationDurationUpdate: 300,
+    animationEasingUpdate: 'cubicOut' as const,
+    animationDelayUpdate: 0,
     grid: { left: 8, right: 8, top: 24, bottom: 4, containLabel: true },
     tooltip: {
       trigger: 'axis' as const,
@@ -67,7 +116,7 @@ export function buildRevenueChartOption(
           itemStyle: { color: colors.primary, borderRadius: [3, 3, 0, 0] }
         })),
         label: {
-          show: true,
+          show: labelsVisible,
           position: 'top' as const,
           color: colors.text,
           fontSize: 11,

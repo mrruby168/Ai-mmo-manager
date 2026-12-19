@@ -1,7 +1,9 @@
 import { formatUsd } from '@shared/format'
 import { donutTotalFontSize } from '@shared/revenueChart'
 import { CATEGORY_LABEL } from '@shared/tabs'
+import type { CSSProperties } from 'react'
 import type { DashboardSummary } from '@shared/types'
+import { DONUT_COUNT_MS, DONUT_STEP_MS, useCountUp, usePrefersReducedMotion } from './dashboardMotion'
 
 const RADIUS = 45
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS
@@ -15,7 +17,10 @@ function percentText(percent: number): string {
  * chú giải chỉ gồm chấm màu + tên mảng; số liệu đầy đủ nằm ở aria-label cho đọc màn hình.
  */
 export function CategoryDonut({ shares }: { shares: DashboardSummary['shares'] }): React.JSX.Element {
+  const reduced = usePrefersReducedMotion()
   const total = shares.reduce((sum, share) => sum + share.totalUsd, 0)
+  const animateEffective = !reduced && total > 0
+  const countedTotal = useCountUp(total, { duration: DONUT_COUNT_MS, enabled: animateEffective })
   let offset = CIRCUMFERENCE * 0.25
   const segments = shares
     .filter((share) => share.totalUsd > 0 && total > 0)
@@ -40,15 +45,25 @@ export function CategoryDonut({ shares }: { shares: DashboardSummary['shares'] }
     <div className="revenue-donut">
       <svg viewBox="0 0 120 120" className="revenue-donut__svg" role="img" aria-label={summary}>
         <circle cx="60" cy="60" r={RADIUS} className="revenue-donut__track" />
-        {segments.map((segment) => (
+        {segments.map((segment, index) => (
           <circle
             key={segment.category}
             cx="60"
             cy="60"
             r={RADIUS}
-            className={`revenue-donut__segment revenue-donut__segment--${segment.category}`}
+            className={`revenue-donut__segment revenue-donut__segment--${segment.category}${
+              animateEffective ? ' revenue-donut__segment--animated' : ''
+            }`}
             strokeDasharray={`${segment.length} ${CIRCUMFERENCE - segment.length}`}
             strokeDashoffset={segment.dashOffset}
+            style={
+              animateEffective
+                ? ({
+                    '--donut-delay': `${index * DONUT_STEP_MS + 100}ms`,
+                    '--donut-circumference': `${CIRCUMFERENCE}`
+                  } as CSSProperties)
+                : undefined
+            }
           />
         ))}
         {total > 0 ? (
@@ -60,7 +75,7 @@ export function CategoryDonut({ shares }: { shares: DashboardSummary['shares'] }
               className="revenue-donut__center-total"
               fontSize={donutTotalFontSize(totalText)}
             >
-              {totalText}
+              {formatUsd(countedTotal, true)}
             </text>
             <text x="60" y="74" textAnchor="middle" className="revenue-donut__center-caption">
               Tổng
