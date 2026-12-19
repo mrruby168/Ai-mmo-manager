@@ -112,3 +112,7 @@ Tính năng "thông báo và cập nhật app" được bắt đầu từ bản 
 - Mới: thẻ Lịch trên Dashboard đổi sang kiểu tờ lịch — tháng/năm và thứ trong tuần ở dải đầu thẻ, số ngày lớn ở chính giữa, kèm ngày âm lịch (múi giờ GMT+7, có tháng nhuận); màu theme tối dịu hơn.
 - Thay đổi: thẻ Lịch chỉ hiện ngày hôm nay, không còn bảng lịch cả tháng.
 - Không thay đổi dữ liệu, không có migration; nâng cấp từ 0.3.1 an toàn.
+
+### v0.3.3 — Animation Dashboard
+
+Animation Dashboard: biểu đồ cột hiện mờ từ trái sang phải và mọc từ đáy (nhãn giá trị hiện sau khi xong, cột tuần hiện tại nhấp nhẹ); biểu đồ tròn vẽ từng phần theo thứ tự Sales → MMO → AI Work, số giữa vòng đếm lên; thanh tiến độ mục tiêu tuần chạy từ 0 kèm vệt sáng, số $ và % đếm lên. Chạy mỗi lần vào Dashboard và khi bấm Làm mới, không chạy lại khi dữ liệu cập nhật ngầm. Tự tắt khi hệ điều hành bật giảm hiệu ứng; trạng thái trống không có animation. Không đổi dữ liệu.
