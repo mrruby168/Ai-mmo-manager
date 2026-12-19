@@ -38,3 +38,39 @@ describe('buildRevenueChartOption', () => {
     expect(option.tooltip.formatter([{ dataIndex: 1 }])).toBe('16/11: $5.00 (đang diễn ra)')
   })
 })
+
+describe('buildRevenueChartOption — animation vào Dashboard', () => {
+  const weeks = [week('2026-11-02', 100), week('2026-11-09', 0), week('2026-11-16', 50)]
+
+  it('animate=true: mọc 800ms, stagger 60ms/cột, cập nhật ngầm 300ms, nhãn hiện với giá trị > 0', () => {
+    const option = buildRevenueChartOption(weeks, colors, formatUsd, { animate: true, labelsVisible: true })
+    expect(option.animation).toBe(true)
+    expect(option.animationDuration).toBe(800)
+    expect(option.animationDelay(2)).toBe(120)
+    expect(option.animationDurationUpdate).toBe(300)
+    expect(option.animationEasingUpdate).toBe('cubicOut')
+    expect(option.animationDelayUpdate).toBe(0)
+    expect(option.series[0].label.show).toBe(true)
+    expect(option.series[0].label.formatter({ dataIndex: 0 })).toBe('$100')
+    expect(option.series[0].label.formatter({ dataIndex: 1 })).toBe('')
+  })
+
+  it('animate=false: tắt hiệu ứng mọc nhưng cập nhật ngầm vẫn 300ms', () => {
+    const option = buildRevenueChartOption(weeks, colors, formatUsd, { animate: false })
+    expect(option.animation).toBe(false)
+    expect(option.animationDurationUpdate).toBe(300)
+  })
+
+  it('labelsVisible=false: ẩn nhãn giá trị', () => {
+    const option = buildRevenueChartOption(weeks, colors, formatUsd, { labelsVisible: false })
+    expect(option.series[0].label.show).toBe(false)
+  })
+
+  it('không truyền options: màu/cấu trúc cũ giữ nguyên', () => {
+    const option = buildRevenueChartOption(weeks, colors, formatUsd)
+    expect(option.series[0].data.map((item) => item.value)).toEqual([100, null, 50])
+    expect(option.series[0].data.every((item) => item.itemStyle.color === '#00f')).toBe(true)
+    expect(option.series[0].label.show).toBe(true)
+    expect(option.animationDurationUpdate).toBe(300)
+  })
+})

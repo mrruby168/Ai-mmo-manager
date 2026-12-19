@@ -3282,6 +3282,7 @@ select.field__control {
   overflow: hidden;
 }
 .revenue-chart-wrap {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -3555,6 +3556,70 @@ select.field__control {
 }
 .revenue-donut__dot--ai_work {
   background: var(--share-ai-work);
+}
+
+/* ===== Dashboard intro animation (v0.3.3) ===== */
+/* Điểm đến của keyframe chỉ khai báo "from": dasharray/width thật trong style vẫn là nguồn sự thật,
+   dữ liệu đổi ngầm chỉ đổi giá trị đích chứ không chạy lại hiệu ứng. */
+@keyframes dashboard-donut-draw {
+  from {
+    stroke-dasharray: 0 var(--donut-circumference, 283);
+  }
+}
+.revenue-donut__segment--animated {
+  animation: dashboard-donut-draw 900ms cubic-bezier(0.22, 1, 0.36, 1) var(--donut-delay, 0ms) backwards;
+}
+@keyframes dashboard-goal-fill {
+  from {
+    width: 0;
+  }
+}
+.revenue-target-progress--animated .revenue-target-progress__fill {
+  position: relative;
+  overflow: hidden;
+  animation: dashboard-goal-fill 1100ms cubic-bezier(0.22, 1, 0.36, 1) 200ms backwards;
+}
+.revenue-target-progress--animated .revenue-target-progress__fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--color-on-primary) 45%, transparent),
+    transparent
+  );
+  animation: dashboard-goal-shimmer 700ms ease-out 1300ms 1 forwards;
+}
+@keyframes dashboard-goal-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+.revenue-chart__pulse {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 3px 3px 0 0;
+  animation: dashboard-bar-pulse 2s ease-in-out infinite;
+}
+@keyframes dashboard-bar-pulse {
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-primary) 25%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .revenue-donut__segment--animated {
+    animation: none;
+  }
+  .revenue-target-progress--animated .revenue-target-progress__fill,
+  .revenue-target-progress--animated .revenue-target-progress__fill::after {
+    animation: none;
+  }
+  .revenue-chart__pulse {
+    animation: none;
+    display: none;
+  }
 }
 .activity-card {
   display: flex;

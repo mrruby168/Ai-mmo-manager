@@ -11,6 +11,50 @@ import { CategoryDonut } from './CategoryDonut'
 import { RevenueBarChart } from './RevenueBarChart'
 import { WeekEditDialog } from './WeekEditDialog'
 import { useFullEdit } from '../../state/FullEditContext'
+import { GOAL_DELAY_MS, GOAL_DURATION_MS, useCountUp, usePrefersReducedMotion } from './dashboardMotion'
+
+/** Thẻ tiến độ mục tiêu tuần: số $ và % đếm lên một lần khi mount; aria/width đích dùng giá trị thật. */
+function GoalProgress({
+  total,
+  target,
+  targetPercent
+}: {
+  total: number
+  target: number
+  targetPercent: number
+}): React.JSX.Element {
+  const reduced = usePrefersReducedMotion()
+  const enabled = !reduced && total > 0 && target > 0
+  const countedTotal = useCountUp(total, { duration: GOAL_DURATION_MS, delay: GOAL_DELAY_MS, enabled })
+  const countedPercent = useCountUp(targetPercent, {
+    duration: GOAL_DURATION_MS,
+    delay: GOAL_DELAY_MS,
+    enabled
+  })
+  return (
+    <>
+      <div className="row dashboard-stat-card__head">
+        <strong className="dashboard-stat-card__value dashboard-stat-card__value--small">
+          {formatUsd(countedTotal, true)} / {formatUsd(target, true)}
+        </strong>
+        <span className="muted">{`${countedPercent.toFixed(1)}% hoàn thành`}</span>
+      </div>
+      <div
+        className={`revenue-target-progress${enabled ? ' revenue-target-progress--animated' : ''}`}
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.min(100, Math.round(targetPercent))}
+        aria-label="Tiến độ mục tiêu tuần"
+      >
+        <div
+          className="revenue-target-progress__fill"
+          style={{ width: `${Math.min(100, targetPercent)}%` }}
+        />
+      </div>
+    </>
+  )
+}
 
 function deltaText(current: number, previous: number, vsLabel: string, previousLabel: string): string {
   if (previous > 0) {
@@ -26,6 +70,7 @@ export function DashboardPage(): React.JSX.Element {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [refreshing, setRefreshing] = useState(false)
+  const [playKey, setPlayKey] = useState(0)
   const fullEdit = useFullEdit()
   const [editingWeek, setEditingWeek] = useState<string | null>(null)
 
@@ -59,6 +104,7 @@ export function DashboardPage(): React.JSX.Element {
 
   async function handleRefresh(): Promise<void> {
     setRefreshing(true)
+    setPlayKey((key) => key + 1)
     // Làm mới toàn app (mọi tab) như nút cũ ở sidebar, đồng thời chờ tối thiểu 500ms để thấy trạng thái tải.
     refreshData()
     await Promise.all([load(), new Promise((resolve) => window.setTimeout(resolve, 500))])
@@ -123,27 +169,12 @@ export function DashboardPage(): React.JSX.Element {
           <section className="card dashboard-stat-card">
             <span className="muted">Tiến độ mục tiêu tuần</span>
             {target !== null ? (
-              <>
-                <div className="row dashboard-stat-card__head">
-                  <strong className="dashboard-stat-card__value dashboard-stat-card__value--small">
-                    {formatUsd(data.week.totalUsd, true)} / {formatUsd(target, true)}
-                  </strong>
-                  <span className="muted">{`${targetPercent.toFixed(1)}% hoàn thành`}</span>
-                </div>
-                <div
-                  className="revenue-target-progress"
-                  role="progressbar"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.min(100, Math.round(targetPercent))}
-                  aria-label="Tiến độ mục tiêu tuần"
-                >
-                  <div
-                    className="revenue-target-progress__fill"
-                    style={{ width: `${Math.min(100, targetPercent)}%` }}
-                  />
-                </div>
-              </>
+              <GoalProgress
+                key={playKey}
+                total={data.week.totalUsd}
+                target={target}
+                targetPercent={targetPercent}
+              />
             ) : (
               <>
                 <span className="muted">Chưa đặt mục tiêu tuần này</span>
@@ -167,14 +198,19 @@ export function DashboardPage(): React.JSX.Element {
               </span>
             </div>
             <div className="dashboard-chart-card__body">
-              <RevenueBarChart weeks={data.weeks} onSelectWeek={fullEdit.enabled ? setEditingWeek : undefined} />
+              <RevenueBarChart
+                key={playKey}
+                weeks={data.weeks}
+                animate={data.weeks.some((week) => week.totalUsd > 0)}
+                onSelectWeek={fullEdit.enabled ? setEditingWeek : undefined}
+              />
             </div>
           </section>
 
           <section className="card dashboard-donut-card">
             <h2 className="dashboard-card-title">Tỉ trọng thu nhập theo tuần</h2>
             <div className="dashboard-donut-card__body">
-              <CategoryDonut shares={data.shares} />
+              <CategoryDonut key={playKey} shares={data.shares} />
             </div>
           </section>
 
