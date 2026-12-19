@@ -7,7 +7,8 @@ import { formatUsd } from '@shared/format'
 import { buildRevenueChartOption, computePulseRect, dayMonthLabel } from '@shared/revenueChart'
 import type { PulseRect, RevenueChartColors } from '@shared/revenueChart'
 import type { DashboardSummary } from '@shared/types'
-import { usePrefersReducedMotion } from './dashboardMotion'
+import { BAR_REVEAL_MS, shouldResize, usePrefersReducedMotion } from './dashboardMotion'
+import type { SizeSnapshot } from './dashboardMotion'
 
 echarts.use([BarChart, GridComponent, TooltipComponent, CanvasRenderer])
 
@@ -65,7 +66,11 @@ export function RevenueBarChart({
   // Nhãn chỉ hiện sau khi cột mọc xong; khởi tạo hiện ngay khi không chạy hiệu ứng mọc.
   const labelsVisibleRef = useRef(!animateEffective)
   const finishedRef = useRef(!animateEffective)
+  const hasSetInitialOptionRef = useRef(false)
+  const lastSizeRef = useRef<SizeSnapshot | null>(null)
+  const lastResizedSizeRef = useRef<SizeSnapshot | null>(null)
   const [pulseRect, setPulseRect] = useState<PulseRect | null>(null)
+  const [introPlaying, setIntroPlaying] = useState(animateEffective)
   const appearance = useAppearanceVersion()
   // Chỉ vẽ lại khi số thật sự đổi, tránh chạy lại animation sau mỗi lần tự tải.
   const signature = weeks.map((week) => `${week.weekStart}:${week.totalUsd}`).join('|')
@@ -136,6 +141,7 @@ export function RevenueBarChart({
     }
     const chart = echarts.init(host)
     chartRef.current = chart
+    lastResizedSizeRef.current = { width: host.clientWidth, height: host.clientHeight }
     // Bắt click trên cả ô của tuần, kể cả tuần bằng 0 không có cột.
     chart.getZr().on('click', (event) => {
       const [index] = chart.convertFromPixel({ gridIndex: 0 }, [event.offsetX, event.offsetY])
@@ -154,7 +160,16 @@ export function RevenueBarChart({
       labelsVisibleRef.current = true
       chart.off('finished', completeIntro)
       window.clearTimeout(fallback)
+      // Resize bù: trong lúc intro chạy, resize bị hoãn nên cửa sổ kéo giãn đúng lúc đó
+      // có thể làm biểu đồ sai kích thước; đo lại host và resize ngay khi animation xong.
       const hostNow = hostRef.current
+      if (hostNow) {
+        const currentSize: SizeSnapshot = { width: hostNow.clientWidth, height: hostNow.clientHeight }
+        if (shouldResize(lastResizedSizeRef.current, currentSize)) {
+          chart.resize()
+          lastResizedSizeRef.current = currentSize
+        }
+      }
       if (hostNow) {
         chart.setOption(
           buildRevenueChartOption(weeksRef.current, readColors(hostNow), formatUsd, {
@@ -167,10 +182,20 @@ export function RevenueBarChart({
     }
     if (animateEffective) {
       chart.on('finished', completeIntro)
-      fallback = window.setTimeout(completeIntro, 2500)
+      fallback = window.setTimeout(completeIntro, 2000)
     }
     const observer = new ResizeObserver(() => {
+      const next: SizeSnapshot = { width: host.clientWidth, height: host.clientHeight }
+      const changed = shouldResize(lastSizeRef.current, next)
+      // Trong lúc intro đang chạy thì giữ nguyên kích thước đã thấy mà không resize,
+      // tránh việc resize cập nhật (duration 0) nhảy thẳng về trạng thái cuối.
+      const introRunning = animateEffective && !finishedRef.current && hasSetInitialOptionRef.current
+      lastSizeRef.current = next
+      if (!changed || introRunning) {
+        return
+      }
       chart.resize()
+      lastResizedSizeRef.current = next
       if (finishedRef.current) {
         setPulseRect(computeCurrentPulse())
       }
@@ -190,6 +215,12 @@ export function RevenueBarChart({
   useEffect(() => {
     const host = hostRef.current
     if (host && chartRef.current) {
+      // Lần setOption đầu tiên chỉ chạy sau khi host đã có kích thước thật;
+      // nếu host đang 0x0 thì ResizeObserver kích lần đầu sẽ vào đây ở lần effect sau.
+      if (!hasSetInitialOptionRef.current && (host.clientWidth === 0 || host.clientHeight === 0)) {
+        return
+      }
+      hasSetInitialOptionRef.current = true
       chartRef.current.setOption(
         buildRevenueChartOption(weeksRef.current, readColors(host), formatUsd, {
           animate: animateEffective,
@@ -214,11 +245,31 @@ export function RevenueBarChart({
     true
   )}.`
 
-  const showPulse = animateEffective && finishedRef.current && (current?.totalUsd ?? 0) > 0 && pulseRect !== null
+  // Mask reveal chạy đúng một lượt lúc mount; timeout dự phòng gỡ class nếu animationend không bắn.
+  useEffect(() => {
+    if (!introPlaying) {
+      return
+    }
+    const timer = window.setTimeout(() => setIntroPlaying(false), BAR_REVEAL_MS + 500)
+    return () => window.clearTimeout(timer)
+  }, [introPlaying])
+
+  const showPulse =
+    animateEffective && finishedRef.current && !introPlaying && (current?.totalUsd ?? 0) > 0 && pulseRect !== null
 
   return (
     <div className="revenue-chart-wrap" ref={wrapRef}>
-      <div ref={hostRef} className="revenue-chart" role="img" aria-label={summary} />
+      <div
+        ref={hostRef}
+        className={`revenue-chart${introPlaying ? ' revenue-chart--intro' : ''}`}
+        role="img"
+        aria-label={summary}
+        onAnimationEnd={(event) => {
+          if (event.target === event.currentTarget) {
+            setIntroPlaying(false)
+          }
+        }}
+      />
       {showPulse ? (
         <span
           className="revenue-chart__pulse"

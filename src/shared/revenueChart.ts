@@ -75,9 +75,9 @@ export function buildRevenueChartOption(
   return {
     textStyle: { fontFamily: colors.font },
     animation: animate,
-    animationDuration: animate ? 800 : 300,
+    animationDuration: animate ? 600 : 300,
     animationEasing: 'quinticOut' as const,
-    animationDelay: (idx: number) => idx * 60,
+    animationDelay: (idx: number) => idx * 45,
     animationDurationUpdate: 300,
     animationEasingUpdate: 'cubicOut' as const,
     animationDelayUpdate: 0,

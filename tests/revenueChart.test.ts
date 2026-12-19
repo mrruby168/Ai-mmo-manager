@@ -42,11 +42,11 @@ describe('buildRevenueChartOption', () => {
 describe('buildRevenueChartOption — animation vào Dashboard', () => {
   const weeks = [week('2026-11-02', 100), week('2026-11-09', 0), week('2026-11-16', 50)]
 
-  it('animate=true: mọc 800ms, stagger 60ms/cột, cập nhật ngầm 300ms, nhãn hiện với giá trị > 0', () => {
+  it('animate=true: mọc 600ms, stagger 45ms/cột, cập nhật ngầm 300ms, nhãn hiện với giá trị > 0', () => {
     const option = buildRevenueChartOption(weeks, colors, formatUsd, { animate: true, labelsVisible: true })
     expect(option.animation).toBe(true)
-    expect(option.animationDuration).toBe(800)
-    expect(option.animationDelay(2)).toBe(120)
+    expect(option.animationDuration).toBe(600)
+    expect(option.animationDelay(2)).toBe(90)
     expect(option.animationDurationUpdate).toBe(300)
     expect(option.animationEasingUpdate).toBe('cubicOut')
     expect(option.animationDelayUpdate).toBe(0)

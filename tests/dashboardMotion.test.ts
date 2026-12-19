@@ -3,13 +3,15 @@ import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   BAR_DURATION_MS,
+  BAR_REVEAL_MS,
   BAR_STAGGER_MS,
   DONUT_COUNT_MS,
   DONUT_SEGMENT_MS,
   DONUT_STEP_MS,
   GOAL_DELAY_MS,
   GOAL_DURATION_MS,
-  easeOutCubic
+  easeOutCubic,
+  shouldResize
 } from '../src/renderer/src/features/dashboard/dashboardMotion'
 import { computePulseRect } from '../src/shared/revenueChart'
 
@@ -35,13 +37,27 @@ describe('easeOutCubic', () => {
 
 describe('hằng số thời gian', () => {
   it('đúng giá trị đã chốt', () => {
-    expect(BAR_DURATION_MS).toBe(800)
-    expect(BAR_STAGGER_MS).toBe(60)
-    expect(DONUT_SEGMENT_MS).toBe(900)
-    expect(DONUT_STEP_MS).toBe(350)
-    expect(GOAL_DURATION_MS).toBe(1100)
-    expect(GOAL_DELAY_MS).toBe(200)
-    expect(DONUT_COUNT_MS).toBe(1500)
+    expect(BAR_DURATION_MS).toBe(600)
+    expect(BAR_STAGGER_MS).toBe(45)
+    expect(BAR_REVEAL_MS).toBe(700)
+    expect(DONUT_SEGMENT_MS).toBe(600)
+    expect(DONUT_STEP_MS).toBe(200)
+    expect(GOAL_DURATION_MS).toBe(700)
+    expect(GOAL_DELAY_MS).toBe(100)
+    expect(DONUT_COUNT_MS).toBe(1000)
+  })
+})
+
+describe('shouldResize', () => {
+  it('chưa bao giờ đo: chỉ resize khi đã có kích thước thật', () => {
+    expect(shouldResize(null, { width: 0, height: 0 })).toBe(false)
+    expect(shouldResize(null, { width: 800, height: 200 })).toBe(true)
+  })
+
+  it('kích thước không đổi: không resize; đổi một chiều: resize', () => {
+    expect(shouldResize({ width: 800, height: 200 }, { width: 800, height: 200 })).toBe(false)
+    expect(shouldResize({ width: 800, height: 200 }, { width: 801, height: 200 })).toBe(true)
+    expect(shouldResize({ width: 800, height: 200 }, { width: 800, height: 201 })).toBe(true)
   })
 })
 
@@ -91,6 +107,26 @@ describe('playKey và ranh giới file (đọc source)', () => {
   it('CSS mới nằm ở components.css, motion.css không chứa dashboard-', () => {
     expect(motion).not.toContain('dashboard-')
     expect(components).toContain('Dashboard intro animation (v0.3.3)')
+  })
+
+  it('mask reveal: CSS có @property/keyframes và class nằm trong reduced-motion', () => {
+    const introStart = components.indexOf('Dashboard intro animation (v0.3.3)')
+    const intro = components.slice(introStart, components.indexOf('@media (prefers-reduced-motion: reduce)', introStart))
+    expect(intro).toContain('@property --dashboard-reveal')
+    expect(intro).toContain('@keyframes dashboard-bar-reveal')
+    expect(intro).toContain('.revenue-chart--intro')
+    const reducedStart = components.indexOf('@media (prefers-reduced-motion: reduce)', introStart)
+    const reduced = components.slice(reducedStart, components.indexOf('.activity-card', reducedStart))
+    expect(reduced).toContain('.revenue-chart--intro')
+    expect(reduced).toContain('mask-image: none')
+  })
+
+  it('RevenueBarChart điều khiển mask bằng state (không classList) và gỡ bằng onAnimationEnd', () => {
+    const chart = read('src/renderer/src/features/dashboard/RevenueBarChart.tsx')
+    expect(chart).toContain('revenue-chart--intro')
+    expect(chart).toContain('introPlaying')
+    expect(chart).toContain('onAnimationEnd')
+    expect(chart).not.toContain('classList')
   })
 
   it('reduced-motion trong components.css tham chiếu cả 3 hiệu ứng', () => {

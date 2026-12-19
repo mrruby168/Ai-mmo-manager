@@ -23,13 +23,27 @@ function getMotionWindow(): MotionWindow | null {
 }
 
 /** Thời gian animation_dashboard (ms) dùng chung cho JS và để CSS khớp. */
-export const BAR_DURATION_MS = 800
-export const BAR_STAGGER_MS = 60
-export const DONUT_SEGMENT_MS = 900
-export const DONUT_STEP_MS = 350
-export const GOAL_DURATION_MS = 1100
-export const GOAL_DELAY_MS = 200
-export const DONUT_COUNT_MS = 1500
+export const BAR_DURATION_MS = 600
+export const BAR_STAGGER_MS = 45
+export const BAR_REVEAL_MS = 700
+export const DONUT_SEGMENT_MS = 600
+export const DONUT_STEP_MS = 200
+export const GOAL_DURATION_MS = 700
+export const GOAL_DELAY_MS = 100
+export const DONUT_COUNT_MS = 1000
+
+export interface SizeSnapshot {
+  width: number
+  height: number
+}
+
+/** Chỉ resize biểu đồ khi kích thước host thật sự đổi (tránh resize ngay lần observe đầu cắt animation khởi tạo). */
+export function shouldResize(prev: SizeSnapshot | null, next: SizeSnapshot): boolean {
+  if (!prev) {
+    return next.width > 0 && next.height > 0
+  }
+  return prev.width !== next.width || prev.height !== next.height
+}
 
 /** Người dùng có tắt hiệu ứng động của hệ điều hành hay không; đọc đồng bộ lúc khởi tạo để không nháy. */
 export function usePrefersReducedMotion(): boolean {

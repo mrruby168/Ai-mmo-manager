@@ -59,7 +59,7 @@ export function CategoryDonut({ shares }: { shares: DashboardSummary['shares'] }
             style={
               animateEffective
                 ? ({
-                    '--donut-delay': `${index * DONUT_STEP_MS + 150}ms`,
+                    '--donut-delay': `${index * DONUT_STEP_MS + 100}ms`,
                     '--donut-circumference': `${CIRCUMFERENCE}`
                   } as CSSProperties)
                 : undefined
