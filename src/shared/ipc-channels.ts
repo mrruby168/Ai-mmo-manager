@@ -33,6 +33,7 @@ export const IPC = {
   activityList: 'activity:list',
   activityCreate: 'activity:create',
   activityUpdate: 'activity:update',
+  activityCreateMany: 'activity:createMany',
   activityDelete: 'activity:delete',
 
   chatSend: 'chat:send',

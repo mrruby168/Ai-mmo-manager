@@ -61,6 +61,7 @@ const api: RendererApi = {
     list: (limit) => invoke(IPC.activityList, limit === undefined ? {} : { limit }),
     create: (input) => invoke(IPC.activityCreate, { input }),
     update: (id, input) => invoke(IPC.activityUpdate, { id, input }),
+    createMany: (input) => invoke(IPC.activityCreateMany, { input }),
     remove: (id) => invoke(IPC.activityDelete, { id })
   },
   chat: {

@@ -10,11 +10,12 @@ const BACKUP_SUFFIX_BY_VERSION: Record<number, string> = {
   1: '.bak-v1',
   2: '.bak-v2',
   3: '.bak-v3',
-  4: '.bak-v4'
+  4: '.bak-v4',
+  5: '.bak-v5'
 }
 
 /**
- * Sao lưu file DB một lần trước khi nâng schema (v1 -> ...: `.bak-v1`, v2 -> v3: `.bak-v2`, v3 -> v4: `.bak-v3`).
+ * Sao lưu file DB một lần trước khi nâng schema (v1 -> ...: `.bak-v1`, v2 -> v3: `.bak-v2`, v3 -> v4: `.bak-v3`, v4 -> v5: `.bak-v4`, v5 -> v6: `.bak-v5`).
  * Bỏ qua DB trong bộ nhớ và file đã có bản sao.
  */
 function backupBeforeMigration(opened: DatabaseSync, path: string): void {

@@ -292,6 +292,15 @@ CREATE TABLE IF NOT EXISTS data_edit_log (
 );
 `
 
+/**
+ * v6: Phân loại dòng Lịch sử hoạt động theo hạng mục dự án.
+ * Dòng cũ giữ `category = NULL` (không backfill, không đoán theo nội dung);
+ * chỉ dòng mới/sửa mới từ giao diện mới mới có giá trị khác NULL.
+ */
+const SCHEMA_V6 = `
+ALTER TABLE activity_logs ADD COLUMN category TEXT CHECK (category IN ('event_mmo','airdrop','ai_work'));
+`
+
 interface Migration {
   version: number
   sql: string
@@ -308,7 +317,8 @@ const MIGRATIONS: readonly Migration[] = [
   { version: 2, sql: SCHEMA_V2 },
   { version: 3, sql: SCHEMA_V3, foreignKeysOff: true },
   { version: 4, sql: SCHEMA_V4, apply: convertV3ToV4, checkForeignKeys: true },
-  { version: 5, sql: SCHEMA_V5, checkForeignKeys: true }
+  { version: 5, sql: SCHEMA_V5, checkForeignKeys: true },
+  { version: 6, sql: SCHEMA_V6 }
 ]
 
 export function runMigrations(database: DatabaseSync): void {

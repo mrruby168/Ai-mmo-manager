@@ -1,11 +1,13 @@
 import { EVENTS, IPC } from '@shared/ipc-channels'
 import { getDashboardSummary } from '../services/dashboardService'
 import {
+  createActivities,
   createActivity,
   deleteActivityById,
   listActivityLog,
   updateActivityById
 } from '../services/activityService'
+import { assertFullEdit } from '../services/fullEdit'
 import {
   clearWeekTarget,
   getProjectWeekDetail,
@@ -16,6 +18,7 @@ import {
 } from '../services/revenueWeekService'
 import { broadcastToRenderers, registerHandler } from './guard'
 import {
+  activityCreateManyPayload,
   activityCreatePayload,
   activityDeletePayload,
   activityListPayload,
@@ -108,6 +111,7 @@ export function registerDashboardIpc(): void {
     mutating: ['dashboard'],
     parse: (raw) => activityCreatePayload.parse(raw),
     handler: (input) => {
+      assertFullEdit()
       const created = createActivity(input.input)
       notifyDashboardChanged()
       return created
@@ -119,9 +123,21 @@ export function registerDashboardIpc(): void {
     mutating: ['dashboard'],
     parse: (raw) => activityUpdatePayload.parse(raw),
     handler: (input) => {
+      assertFullEdit()
       const updated = updateActivityById(input.id, input.input)
       notifyDashboardChanged()
       return updated
+    }
+  })
+
+  registerHandler({
+    channel: IPC.activityCreateMany,
+    mutating: ['dashboard'],
+    parse: (raw) => activityCreateManyPayload.parse(raw),
+    handler: (input) => {
+      const created = createActivities(input.input)
+      notifyDashboardChanged()
+      return created
     }
   })
 
@@ -130,6 +146,7 @@ export function registerDashboardIpc(): void {
     mutating: ['dashboard'],
     parse: (raw) => activityDeletePayload.parse(raw),
     handler: (input) => {
+      assertFullEdit()
       deleteActivityById(input.id)
       notifyDashboardChanged()
       return { id: input.id }

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { IPC } from '../src/shared/ipc-channels'
 import { providerSaveJsonSchema, providerTestSchema } from '../src/shared/schemas'
 import {
+  activityCreateManyPayload,
   appOpenExternalPayload,
   appearancePayload,
   chatSendPayload,
@@ -259,5 +260,25 @@ describe('steps / revenueWeeks / dashboard payloads (v0.2.0)', () => {
   it('projects list payload now accepts the ai_work category', () => {
     expect(projectsListPayload.safeParse({ category: 'ai_work' }).success).toBe(true)
     expect(projectsListPayload.safeParse({ category: 'nope' }).success).toBe(false)
+  })
+
+  it('activity createMany payload: 1 và 10 sự kiện hợp lệ; 0 và 11 bị từ chối', () => {
+    const entry = { category: 'event_mmo' as const, content: 'Shop', amountUsd: 100 }
+    expect(activityCreateManyPayload.safeParse({ input: { items: [entry] } }).success).toBe(true)
+    expect(
+      activityCreateManyPayload.safeParse({
+        input: { items: Array.from({ length: 10 }, () => ({ ...entry })) }
+      }).success
+    ).toBe(true)
+    expect(activityCreateManyPayload.safeParse({ input: { items: [] } }).success).toBe(false)
+    expect(
+      activityCreateManyPayload.safeParse({
+        input: { items: Array.from({ length: 11 }, () => ({ ...entry })) }
+      }).success
+    ).toBe(false)
+    expect(
+      activityCreateManyPayload.safeParse({ input: { items: [{ ...entry, createdAt: '2026-12-17T10:53:00.000Z' }] } })
+        .success
+    ).toBe(false)
   })
 })
