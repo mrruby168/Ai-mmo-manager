@@ -116,3 +116,7 @@ Tính năng "thông báo và cập nhật app" được bắt đầu từ bản 
 ### v0.3.3 — Animation Dashboard
 
 Animation Dashboard: biểu đồ cột hiện mờ từ trái sang phải và mọc từ đáy (nhãn giá trị hiện sau khi xong, cột tuần hiện tại nhấp nhẹ); biểu đồ tròn vẽ từng phần theo thứ tự Sales → MMO → AI Work, số giữa vòng đếm lên; thanh tiến độ mục tiêu tuần chạy từ 0 kèm vệt sáng, số $ và % đếm lên. Chạy mỗi lần vào Dashboard và khi bấm Làm mới, không chạy lại khi dữ liệu cập nhật ngầm. Tự tắt khi hệ điều hành bật giảm hiệu ứng; trạng thái trống không có animation. Không đổi dữ liệu.
+
+### v0.3.4 — Card Lịch sử hoạt động và thêm qua khung chat
+
+Card Lịch sử hoạt động: mặc định ẩn nút Thêm/Sửa/Xoá, chỉ hiện khi bật Toàn quyền sửa dữ liệu (Settings → Data Path). Form Thêm gồm 3 trường: loại hạng mục (Sales / MMO / AI Work), tên dự án, số tiền; thời gian tự lấy theo giờ máy (GMT+7) và sửa được khi bật Toàn quyền. Mỗi dòng có icon theo loại (giỏ hàng / điện thoại / robot) và ngày giờ đầy đủ. AI Chat có thêm gợi ý 'Thêm lịch sử hoạt động': thêm 1 sự kiện hoặc nhiều sự kiện (tối đa 10), dùng được cả khi Toàn quyền tắt; chat không sửa được giờ và vẫn chỉ-đọc với các dữ liệu khác. Bỏ dòng phụ của card; 3 nút gợi ý trong chat nằm cùng một hàng. Lưu ý nâng cấp: bản này nâng cơ sở dữ liệu lên phiên bản 6 (thêm cột loại hạng mục cho lịch sử hoạt động; dữ liệu cũ giữ nguyên, các dòng cũ hiện icon trung tính). App tự sao lưu file dữ liệu thành .bak-v5 trước khi nâng cấp; không nên hạ về bản cũ sau khi đã nâng.
