@@ -111,7 +111,8 @@ describe('project steps', () => {
     const exported = buildExportPayload([created])
     const exportedItem = exported.projects[0] as Record<string, unknown>
     expect(exportedItem.platformInfo).toBe('Nền tảng nhập')
-    expect(exportedItem.revenueUsd).toBe(42.5)
+    // Phase 1: JSON danh sách dự án không còn mang revenueUsd (doanh thu thuộc loại finance riêng).
+    expect(exportedItem).not.toHaveProperty('revenueUsd')
     expect(exportedItem.steps).toEqual([
       { title: 'Bước đầu', content: 'a', createdAt: '2026-11-01T00:00:00.000Z' },
       { title: 'Bước sau', content: 'b', createdAt: steps[1]?.createdAt }
@@ -129,8 +130,17 @@ describe('project steps', () => {
     if (!restored) {
       throw new Error('nhập lại thất bại')
     }
-    expect(restored.revenueUsd).toBe(42.5)
+    // Nhập lại từ file xuất (không còn revenueUsd) ⇒ doanh thu tuần hiện tại về 0, bước giữ nguyên.
+    expect(restored.revenueUsd).toBe(0)
     expect(listStepsForProject(restored.id).map((s) => s.title)).toEqual(['Bước đầu', 'Bước sau'])
+
+    // File cũ/AI có revenueUsd vẫn nhập được như trước (payload tay, không qua file xuất).
+    const legacy = importProjects({
+      schemaVersion: '1.0',
+      projects: [{ category: 'ai_work', name: 'Hạng mục Legacy Doanh Thu', revenueUsd: 42.5 }]
+    })
+    expect(legacy.addedCount).toBe(1)
+    expect(legacy.results[0]?.project?.revenueUsd).toBe(42.5)
   })
 
   it('file import cũ không có trường mới vẫn hợp lệ với mặc định 0/rỗng', () => {

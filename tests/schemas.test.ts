@@ -60,6 +60,27 @@ describe('project import schema', () => {
     }
   })
 
+  it('rejects more than 200 steps with a clear Vietnamese message', () => {
+    const steps = Array.from({ length: 201 }, (_, index) => ({ title: `Bước ${index + 1}` }))
+    const result = projectImportSchema.safeParse({
+      schemaVersion: '1.0',
+      projects: [{ category: 'airdrop', name: 'Demo', steps }]
+    })
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.error.issues.some((issue) => issue.message === 'Hạng mục có quá 200 bước (tối đa 200)')).toBe(true)
+    }
+  })
+
+  it('rejects unparsable step createdAt when bypassing coerce', () => {
+    expect(
+      projectImportSchema.safeParse({
+        schemaVersion: '1.0',
+        projects: [{ category: 'airdrop', name: 'Demo', steps: [{ title: 'Bước', createdAt: 'không-phải-ngày' }] }]
+      }).success
+    ).toBe(false)
+  })
+
   it('rejects negative revenueUsd and empty step titles', () => {
     expect(
       projectImportSchema.safeParse({

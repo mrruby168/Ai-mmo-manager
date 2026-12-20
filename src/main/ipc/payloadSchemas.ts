@@ -179,6 +179,17 @@ export const activityCreateManyPayload = z.object({ input: activityBatchSchema }
 
 export const activityDeletePayload = z.object({ id: z.string().trim().min(1).max(64) })
 
+export const financeExportPayload = z.object({ chooseLocation: z.boolean() })
+
+export const financeImportPayload = z.object({
+  pickFile: z.boolean().optional(),
+  filePath: z.string().trim().min(1).max(1000).optional(),
+  json: z.string().max(50 * 1024 * 1024).optional(),
+  dryRun: z.boolean(),
+  overwrite: z.boolean(),
+  skipUnresolved: z.boolean()
+})
+
 /* ---------- settings / providers ---------- */
 
 export const appearancePayload = z.object({ appearance: appearanceSchema })

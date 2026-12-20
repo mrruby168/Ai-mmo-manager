@@ -46,7 +46,20 @@ export const socialLinksSchema = z.object({
 export const stepInputSchema = z.object({
   title: z.string().trim().min(1, 'Tiêu đề bước không được rỗng').max(200),
   content: z.string().max(5000).default(''),
-  createdAt: z.string().trim().min(1).max(64).optional()
+  createdAt: z
+    .string()
+    .trim()
+    .min(1)
+    .max(64)
+    .refine((value) => {
+      const time = Date.parse(value)
+      if (!Number.isFinite(time)) {
+        return false
+      }
+      const year = new Date(time).getUTCFullYear()
+      return year >= 2000 && year <= 2100
+    }, 'Ngày tạo bước không hợp lệ')
+    .optional()
 })
 
 export const projectImportItemSchema = z
@@ -69,7 +82,7 @@ export const projectImportItemSchema = z
     notes: z.string().max(20_000).optional(),
     platformInfo: z.string().max(5000).optional(),
     revenueUsd: z.number().min(0).max(1_000_000_000).optional(),
-    steps: z.array(stepInputSchema).max(200).optional()
+    steps: z.array(stepInputSchema).max(200, 'Hạng mục có quá 200 bước (tối đa 200)').optional()
   })
   .superRefine((value, ctx) => {
     if (value.costType === 'paid' && (value.costAmountUsd === null || value.costAmountUsd === undefined)) {

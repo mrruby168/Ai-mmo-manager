@@ -36,6 +36,9 @@ export const IPC = {
   activityCreateMany: 'activity:createMany',
   activityDelete: 'activity:delete',
 
+  financeExport: 'finance:export',
+  financeImport: 'finance:import',
+
   chatSend: 'chat:send',
   chatNewSession: 'chat:newSession',
   chatSubmitImport: 'chat:submitImport',

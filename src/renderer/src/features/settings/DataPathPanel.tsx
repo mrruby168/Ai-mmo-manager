@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Button } from '../../common/Button'
 import { CheckboxField } from '../../common/Field'
 import { ConfirmDialog } from '../../common/Modal'
+import { JsonTransferCard } from './JsonTransferCard'
 import { useLock } from '../../state/LockContext'
 import { useToast } from '../../state/ToastContext'
 
@@ -89,18 +90,21 @@ export function DataPathPanel({ dataPath, onChanged }: { dataPath: string; onCha
         ) : null}
       </section>
 
-      <section className="card stack">
-        <Switch
-          label="Toàn quyền sửa dữ liệu"
-          checked={fullEdit.enabled}
-          disabled={isAiBusy}
-          onChange={(next) => (next ? setConfirmFullEdit(true) : void fullEdit.setEnabled(false))}
-        />
-        <p className="muted">
-          Cho sửa doanh thu, mục tiêu và lịch sử của mọi tuần, kể cả đã chốt. App sao lưu database trước khi bật. Tự tắt
-          khi mở lại app.
-        </p>
-      </section>
+      <div className="settings-data-side">
+        <section className="card stack">
+          <Switch
+            label="Toàn quyền sửa dữ liệu"
+            checked={fullEdit.enabled}
+            disabled={isAiBusy}
+            onChange={(next) => (next ? setConfirmFullEdit(true) : void fullEdit.setEnabled(false))}
+          />
+          <p className="muted">
+            Cho sửa doanh thu, mục tiêu và lịch sử của mọi tuần, kể cả đã chốt. App sao lưu database trước khi bật. Tự tắt
+            khi mở lại app.
+          </p>
+        </section>
+        <JsonTransferCard />
+      </div>
 
       <ConfirmDialog
         open={confirmFullEdit}

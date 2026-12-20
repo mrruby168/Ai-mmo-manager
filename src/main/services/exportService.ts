@@ -49,7 +49,6 @@ export function buildExportPayload(projects: Project[]): {
       sources: project.sources,
       notes: project.notes,
       platformInfo: project.platformInfo,
-      revenueUsd: project.revenueUsd,
       // listSteps đã theo thứ tự cũ → mới (bước thêm mới nằm cuối); nhập lại giữ đúng tiến trình.
       steps: listSteps(project.id).map((step) => ({
         title: step.title,

@@ -448,6 +448,17 @@ export function setProjectLogo(id: string, relativePath: string | null): Project
 }
 
 export function importProjects(rawPayload: unknown): ImportResult {
+  if (
+    typeof rawPayload === 'object' &&
+    rawPayload !== null &&
+    !Array.isArray(rawPayload) &&
+    (rawPayload as { kind?: unknown }).kind === 'mmo-manager-finance'
+  ) {
+    throw new ProjectError(
+      'INVALID',
+      'Đây là file Doanh thu & lịch sử. Hãy nhập ở Settings → Data Path → Nhập JSON… → Doanh thu & lịch sử hoạt động.'
+    )
+  }
   const items = extractProjectItems(rawPayload)
   if (items.length === 0) {
     throw new ProjectError('INVALID', 'Không tìm thấy danh sách dự án trong JSON (cần projects/items/data hoặc một dự án)')
