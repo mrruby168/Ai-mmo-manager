@@ -1537,6 +1537,23 @@ select.field__control {
     align-items: start;
   }
 
+  /* Tab Data Path: cột phải xếp dọc (Toàn quyền + Nhập/xuất JSON), tổng chiều cao bằng card Thư mục dữ liệu bên trái. */
+  .settings-panel--data > .stack {
+    align-items: stretch;
+  }
+  .settings-panel--data > .stack > .card:first-of-type {
+    min-height: 18rem;
+  }
+  .settings-data-side {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+  .settings-data-side > .card:last-of-type {
+    flex: 1 1 auto;
+  }
+
   .settings-panel > .stack > .settings-toolbar,
   .settings-panel > .stack > .banner {
     grid-column: 1 / -1;
@@ -1555,6 +1572,23 @@ select.field__control {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  gap: var(--space-2);
+}
+
+.json-transfer-help {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-muted);
+  cursor: pointer;
+}
+.json-transfer-actions {
   gap: var(--space-2);
 }
 

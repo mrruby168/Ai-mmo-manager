@@ -145,6 +145,19 @@ export interface DashboardSummary {
   activities: ActivityLogEntry[]
 }
 
+export interface FinanceImportPreview {
+  canceled: boolean
+  filePath: string | null
+  dryRun: boolean
+  revenueDays: { toAdd: number; skippedExisting: number; overwritten: number; skippedClosedWeek: number }
+  weekTargets: { toAdd: number; skippedExisting: number; overwritten: number }
+  closedWeeks: { toAdd: number; skippedAlreadyClosed: number }
+  activities: { toAdd: number; skippedDuplicate: number }
+  unresolvedProjects: string[]
+  unresolvedTotal: number
+  backupPath: string | null
+}
+
 /** Một dòng lịch sử hoạt động trên Dashboard (bảng `activity_logs`), chỉ để hiển thị/ghi nhớ. */
 export interface ActivityLogEntry {
   id: string
@@ -451,6 +464,23 @@ export interface RendererApi {
       items: Array<{ category: ProjectCategory; content: string; amountUsd: number }>
     }): Promise<IpcResult<ActivityLogEntry[]>>
     remove(id: string): Promise<IpcResult<{ id: string }>>
+  }
+  finance: {
+    export(input: { chooseLocation: boolean }): Promise<
+      IpcResult<{
+        canceled: boolean
+        filePath: string | null
+        counts: { revenueDays: number; weekTargets: number; closedWeeks: number; activities: number }
+      }>
+    >
+    import(input: {
+      pickFile?: boolean
+      filePath?: string
+      json?: string
+      dryRun: boolean
+      overwrite: boolean
+      skipUnresolved: boolean
+    }): Promise<IpcResult<FinanceImportPreview>>
   }
   chat: {
     send(payload: {

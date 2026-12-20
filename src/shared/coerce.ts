@@ -317,13 +317,14 @@ function coerceSteps(value: unknown): Array<{ title: string; content: string; cr
       title,
       content: typeof item.content === 'string' ? item.content : ''
     }
-    if (typeof item.createdAt === 'string' && item.createdAt.trim().length > 0) {
+    if (
+      typeof item.createdAt === 'string' &&
+      item.createdAt.trim().length > 0 &&
+      !Number.isNaN(Date.parse(item.createdAt.trim()))
+    ) {
       step.createdAt = item.createdAt.trim()
     }
     steps.push(step)
-    if (steps.length >= 200) {
-      break
-    }
   }
   return steps.length > 0 ? steps : undefined
 }

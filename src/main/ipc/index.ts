@@ -12,12 +12,14 @@ import { registerChatIpc } from './chatIpc'
 import { registerAiIpc } from './aiIpc'
 import { registerStepsIpc } from './stepsIpc'
 import { registerDashboardIpc } from './dashboardIpc'
+import { registerFinanceIpc } from './financeIpc'
 
 export function registerAllIpc(updateService: UpdateService | null = null): void {
   registerProjectsIpc()
   registerSettingsIpc()
   registerStepsIpc()
   registerDashboardIpc()
+  registerFinanceIpc()
   registerFullEditIpc()
   registerChatIpc()
   registerAiIpc()

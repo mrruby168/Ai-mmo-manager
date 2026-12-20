@@ -120,6 +120,22 @@ describe('coerceProjectItem', () => {
     expect(item.sources).toEqual(['https://ok.example.com'])
   })
 
+  it('không cắt âm thầm khi quá 200 bước và bỏ createdAt hỏng của bước', () => {
+    const steps = Array.from({ length: 205 }, (_, index) => ({
+      title: `Bước ${index + 1}`,
+      content: '',
+      createdAt: index === 0 ? 'không-phải-ngày' : '2026-11-01T00:00:00.000Z'
+    }))
+    const item = coerceProjectItem({ category: 'airdrop', name: 'Nhiều bước', steps }) as {
+      steps: Array<{ title: string; createdAt?: string }>
+    }
+    expect(item.steps).toHaveLength(205)
+    expect(item.steps[0]).toEqual({ title: 'Bước 1', content: '' })
+    expect(item.steps[1]?.createdAt).toBe('2026-11-01T00:00:00.000Z')
+    // Schema vẫn là chốt chặn cuối: 205 bước bị từ chối thay vì bị cắt còn 200.
+    expect(projectImportItemSchema.safeParse(item).success).toBe(false)
+  })
+
   it('produces an item accepted by the strict zod schema', () => {
     const parsed = projectImportItemSchema.parse(
       coerceProjectItem({

@@ -4,6 +4,8 @@ import { IPC } from '../src/shared/ipc-channels'
 import { providerSaveJsonSchema, providerTestSchema } from '../src/shared/schemas'
 import {
   activityCreateManyPayload,
+  financeExportPayload,
+  financeImportPayload,
   appOpenExternalPayload,
   appearancePayload,
   chatSendPayload,
@@ -280,5 +282,18 @@ describe('steps / revenueWeeks / dashboard payloads (v0.2.0)', () => {
       activityCreateManyPayload.safeParse({ input: { items: [{ ...entry, createdAt: '2026-12-17T10:53:00.000Z' }] } })
         .success
     ).toBe(false)
+  })
+
+  it('finance payloads: export/import hợp lệ; thiếu dryRun bị từ chối', () => {
+    expect(financeExportPayload.safeParse({ chooseLocation: true }).success).toBe(true)
+    expect(financeExportPayload.safeParse({ chooseLocation: 'yes' }).success).toBe(false)
+    expect(
+      financeImportPayload.safeParse({ pickFile: true, dryRun: true, overwrite: false, skipUnresolved: false }).success
+    ).toBe(true)
+    expect(
+      financeImportPayload.safeParse({ filePath: 'C:\\data\\finance.json', dryRun: false, overwrite: true, skipUnresolved: true })
+        .success
+    ).toBe(true)
+    expect(financeImportPayload.safeParse({ pickFile: true, overwrite: false, skipUnresolved: false }).success).toBe(false)
   })
 })

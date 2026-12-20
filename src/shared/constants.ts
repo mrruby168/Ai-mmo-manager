@@ -22,6 +22,7 @@ export type ProviderType = (typeof PROVIDER_TYPES)[number]
 
 export const LIMITS = {
   importMaxBytes: 10 * 1024 * 1024,
+  financeImportMaxBytes: 50 * 1024 * 1024,
   importMaxItems: 5000,
   logoMaxBytes: 2_000_000,
   webFetchMaxBytes: 2_000_000,

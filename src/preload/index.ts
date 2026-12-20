@@ -64,6 +64,10 @@ const api: RendererApi = {
     createMany: (input) => invoke(IPC.activityCreateMany, { input }),
     remove: (id) => invoke(IPC.activityDelete, { id })
   },
+  finance: {
+    export: (input) => invoke(IPC.financeExport, input),
+    import: (input) => invoke(IPC.financeImport, input)
+  },
   chat: {
     send: (payload) => invoke(IPC.chatSend, payload),
     choose: (choiceId) => invoke(IPC.chatSend, { choiceId }),
