@@ -6,7 +6,7 @@
 
 ## Trạng thái
 
-- Bản phát hành gần nhất: **v0.3.5**
+- Bản phát hành gần nhất: **v0.3.6**
 
 ## Tính năng
 

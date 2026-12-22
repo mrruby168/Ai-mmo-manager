@@ -124,3 +124,7 @@ Card Lịch sử hoạt động: mặc định ẩn nút Thêm/Sửa/Xoá, chỉ
 ### v0.3.5 — Tách xuất/nhập JSON thành 2 loại riêng ở Settings
 
 Toàn bộ nút Nhập JSON / Xuất… được gỡ khỏi các tab Sales / MMO / AI Work và dồn về Settings → Data Path trong card mới “Nhập / xuất JSON” (kèm dấu ? mở bảng hướng dẫn + JSON mẫu). Bấm Nhập hoặc Xuất → chọn loại JSON: Danh sách dự án (cả 3 tab) hoặc Doanh thu & lịch sử hoạt động (loại mới). File danh sách dự án không còn mang doanh thu (tránh đếm đôi); bước quá 200 và createdAt hỏng được báo/bỏ qua rõ ràng thay vì cắt âm thầm. Chọn sai loại tệp thì báo lỗi rõ và không ghi gì. Nhập doanh thu là gộp chỉ-thêm: xem trước trước khi ghi, không ghi đè mặc định, không nhân đôi khi nhập lại, tuần đã chốt trên máy không bị sửa; app tự sao lưu database trước khi nhập. Không đổi schema cơ sở dữ liệu.
+
+### v0.3.6 — Đồng bộ giao diện Settings
+
+Thanh tab Settings rộng hết hàng, 5 tab bằng nhau; các card đều rộng hết chiều và cao thấp thống nhất (nút 40px, ô chọn 44px). AI Settings: Provider và Custom cao bằng nhau, ghi chú canh phải, nút Chỉnh sửa/Thêm đều nhau. Model Configuration: cột nhãn rộng hơn, ô chọn đều. Web Search: ô chọn cùng hàng với nút Lưu và Thử kết nối. Data Path: card Thư mục dữ liệu rộng hết, đường dẫn cùng hàng với nút Chọn thư mục, hai card Toàn quyền sửa dữ liệu và Nhập/xuất JSON cạnh nhau bằng nhau. Appearance: bố cục 2 cột có Preview bên phải, ô Chủ đề hiện chữ, thanh trượt đồng nhất. Chỉ đổi giao diện; không đổi dữ liệu và không đổi schema cơ sở dữ liệu.
