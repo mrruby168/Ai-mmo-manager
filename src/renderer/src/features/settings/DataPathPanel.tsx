@@ -65,20 +65,20 @@ export function DataPathPanel({ dataPath, onChanged }: { dataPath: string; onCha
 
   return (
     <div className="stack">
-      <section className="card stack">
+      <section className="card stack settings-data-path-card">
         <div className="section-title">
           <h2>Thư mục dữ liệu</h2>
-          <Button size="sm" variant="secondary" onClick={() => void handleOpenFolder()}>
+          <Button variant="secondary" onClick={() => void handleOpenFolder()}>
             Mở thư mục Data
           </Button>
         </div>
         <p className="muted">
           Database, logo và file bằng chứng được lưu tại đây. Có thể chọn ổ đĩa khác hoặc thư mục đồng bộ.
         </p>
-        <div className="settings-path" tabIndex={0}>
-          {dataPath}
-        </div>
-        <div className="row">
+        <div className="settings-path-row">
+          <div className="settings-path" tabIndex={0}>
+            {dataPath}
+          </div>
           <Button variant="primary" loading={choosing} disabled={isAiBusy || choosing} onClick={() => void handleChoose()}>
             Chọn thư mục
           </Button>
@@ -90,21 +90,21 @@ export function DataPathPanel({ dataPath, onChanged }: { dataPath: string; onCha
         ) : null}
       </section>
 
-      <div className="settings-data-side">
-        <section className="card stack">
+      <section className="card stack settings-data-full-card">
+        <div className="settings-switch-row">
           <Switch
             label="Toàn quyền sửa dữ liệu"
             checked={fullEdit.enabled}
             disabled={isAiBusy}
             onChange={(next) => (next ? setConfirmFullEdit(true) : void fullEdit.setEnabled(false))}
           />
-          <p className="muted">
-            Cho sửa doanh thu, mục tiêu và lịch sử của mọi tuần, kể cả đã chốt. App sao lưu database trước khi bật. Tự tắt
-            khi mở lại app.
-          </p>
-        </section>
-        <JsonTransferCard />
-      </div>
+        </div>
+        <p className="muted">
+          Cho sửa doanh thu, mục tiêu và lịch sử của mọi tuần, kể cả đã chốt. App sao lưu database trước khi bật. Tự tắt
+          khi mở lại app.
+        </p>
+      </section>
+      <JsonTransferCard />
 
       <ConfirmDialog
         open={confirmFullEdit}

@@ -1507,15 +1507,16 @@ select.field__control {
   padding-bottom: 2px;
 }
 
-/* 6 tab luôn nằm một hàng, cuộn ngang khi hẹp. */
+/* 5 tab luôn nằm một hàng bằng nhau, cuộn ngang khi hẹp. */
 .settings-tabs .segmented {
   flex-wrap: nowrap;
-  width: max-content;
+  width: 100%;
   max-width: none;
 }
 
 .settings-tabs .segmented__item {
-  flex: 0 0 auto;
+  flex: 1 1 0;
+  height: 2.375rem;
   white-space: nowrap;
 }
 
@@ -1537,21 +1538,16 @@ select.field__control {
     align-items: start;
   }
 
-  /* Tab Data Path: cột phải xếp dọc (Toàn quyền + Nhập/xuất JSON), tổng chiều cao bằng card Thư mục dữ liệu bên trái. */
+  /* Tab Data Path: hàng trên full-width, hàng dưới hai card bằng nhau và cao bằng nhau (stretch). */
   .settings-panel--data > .stack {
     align-items: stretch;
+    gap: var(--space-4);
   }
-  .settings-panel--data > .stack > .card:first-of-type {
-    min-height: 18rem;
+  .settings-panel--data > .stack > .settings-data-path-card {
+    grid-column: 1 / -1;
   }
-  .settings-data-side {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
+  .settings-panel--data > .stack > .card:not(.settings-data-path-card) {
     min-width: 0;
-  }
-  .settings-data-side > .card:last-of-type {
-    flex: 1 1 auto;
   }
 
   .settings-panel > .stack > .settings-toolbar,
@@ -1572,15 +1568,19 @@ select.field__control {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
+}
+.settings-panel--ai .settings-toolbar .muted {
+  margin-left: auto;
 }
 
 .json-transfer-help {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.75rem;
-  height: 1.75rem;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: 0 0 auto;
   padding: 0;
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-pill);
@@ -1589,7 +1589,10 @@ select.field__control {
   cursor: pointer;
 }
 .json-transfer-actions {
-  gap: var(--space-2);
+  gap: var(--space-3);
+}
+.json-transfer-actions .btn {
+  min-width: 7.25rem;
 }
 
 .settings-list {
@@ -1603,10 +1606,14 @@ select.field__control {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+  min-height: 5.2rem;
   padding: var(--space-3) var(--space-4);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
+}
+.settings-panel--ai .settings-provider .btn {
+  min-width: 6rem;
 }
 
 .settings-provider__info {
@@ -1638,15 +1645,34 @@ select.field__control {
   gap: var(--space-3);
 }
 
+.settings-path-row {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-3);
+}
+.settings-path-row .btn {
+  flex: 0 0 auto;
+}
 .settings-path {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 2.5rem;
+  padding: 0 var(--space-4);
   font-family: var(--font-mono);
   font-size: 0.875rem;
-  padding: var(--space-3);
   background: var(--color-background);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   user-select: text;
+}
+.settings-switch-row .switch {
+  width: 100%;
+  justify-content: space-between;
 }
 
 .model-list {
@@ -1703,10 +1729,54 @@ select.field__control {
   flex-wrap: wrap;
 }
 
-.range-control {
+.settings-page .range-control {
   width: 100%;
   height: 2.5rem;
   accent-color: var(--color-primary);
+}
+.settings-page .range-control {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+.settings-page .range-control::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(
+    to right,
+    var(--color-primary) 0,
+    var(--color-primary) var(--range-fill, 0%),
+    var(--color-border) var(--range-fill, 0%),
+    var(--color-border) 100%
+  );
+}
+.settings-page .range-control::-moz-range-track {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-border);
+}
+.settings-page .range-control::-moz-range-progress {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+}
+.settings-page .range-control::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 1rem;
+  height: 1rem;
+  margin-top: -5px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+}
+.settings-page .range-control::-moz-range-thumb {
+  width: 1rem;
+  height: 1rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
 }
 
 .appearance-preview {
@@ -1718,6 +1788,37 @@ select.field__control {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+}
+.settings-page .appearance-preview {
+  min-height: 16rem;
+  justify-content: center;
+  padding: var(--space-5);
+}
+.settings-page .appearance-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.settings-page .appearance-side__actions {
+  margin-top: auto;
+}
+@media (min-width: 1100px) {
+  .settings-page .appearance-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-6);
+    align-items: stretch;
+  }
+}
+.settings-page .appearance-controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.settings-page .theme-toggle__item {
+  height: 2.75rem;
 }
 
 .help-list {
@@ -2913,13 +3014,23 @@ select.field__control {
 @media (min-width: 1100px) {
   .settings-panel > .stack > .card:only-of-type {
     grid-column: 1 / -1;
-    max-width: 46rem;
+    max-width: none;
   }
 
   /* Model Configuration cần full chiều rộng để đủ A1/A2/A3. */
   .settings-panel--models > .stack > .card:only-of-type,
   .settings-panel--models .card {
     max-width: none;
+  }
+
+  .settings-panel--ai {
+    align-items: stretch;
+  }
+  .settings-panel--websearch > .stack {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .settings-panel--appearance > .stack {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -3020,10 +3131,40 @@ select.field__control {
 
 /* ===== FIX 2: Settings cố định thanh tab, thu gọn AI Mode ===== */
 .settings-page {
+  --settings-control-h: 40px;
+  --settings-card-pad: var(--space-5);
+  --settings-gap: var(--space-4);
+  --settings-label-gap: var(--space-1);
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
+}
+.settings-page .btn {
+  min-height: var(--settings-control-h);
+}
+.settings-page .btn--sm {
+  height: var(--settings-control-h);
+  min-height: var(--settings-control-h);
+}
+.settings-page .field__control:not(textarea) {
+  height: 2.75rem;
+  min-height: 2.75rem;
+}
+.settings-page .listbox__trigger {
+  min-height: 2.75rem;
+}
+.settings-page .card {
+  padding: var(--settings-card-pad);
+}
+.settings-page .settings-panel > .stack {
+  gap: var(--settings-gap);
+}
+.settings-page .field {
+  gap: var(--settings-label-gap);
+}
+.settings-page .section-title {
+  min-height: 2.5rem;
 }
 .settings-page__head {
   flex: 0 0 auto;
@@ -3116,7 +3257,7 @@ select.field__control {
 
 /* ===== v0.1.8 (chốt): AI Settings 2 cột Provider | Custom, căn hàng thẳng ===== */
 .settings-panel--ai .section-title {
-  min-height: 2.25rem; /* Provider (không có nút) và Custom (có nút "+ Thêm Custom") cao bằng nhau */
+  min-height: 2.5rem; /* Provider (không có nút) và Custom (có nút "+ Thêm Custom") cao bằng nhau */
   align-items: center;
 }
 .settings-panel--ai .settings-provider > .row {
@@ -3882,7 +4023,7 @@ select.field__control {
   display: grid;
   grid-template-columns: 10rem minmax(0, 1fr);
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-4);
 }
 .model-config__slot-label {
   font-weight: 600;
@@ -3890,12 +4031,15 @@ select.field__control {
 /* đợt D: mỗi vị trí tách 2 khung Provider / Model */
 .model-config__grid-head,
 .model-config__slot-row {
-  grid-template-columns: 8rem minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: 9.75rem minmax(0, 1fr) minmax(0, 1fr);
 }
 .model-config__grid-head {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-4);
   margin-bottom: var(--space-2);
+}
+.settings-page .model-config__slots {
+  gap: var(--space-3);
 }
 .model-config__column-label {
   display: inline-flex;
@@ -3915,8 +4059,28 @@ select.field__control {
   }
 }
 .settings-panel--websearch > .stack > .card {
+  grid-column: 1 / -1;
   width: 100%;
   max-width: none;
+}
+.websearch-provider-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3);
+}
+.websearch-provider-row > .field {
+  flex: 1 1 22rem;
+  min-width: 0;
+}
+.websearch-provider-row--inline .field__control,
+.websearch-provider-row--inline .btn {
+  height: 2.75rem;
+  min-height: 2.75rem;
+}
+.websearch-provider-actions {
+  flex: 0 0 auto;
+  align-items: center;
 }
 .websearch-grid {
   display: grid;

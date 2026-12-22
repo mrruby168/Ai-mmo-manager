@@ -132,6 +132,7 @@ export function WebSearchPanel({ webSearch, onChanged }: WebSearchPanelProps): R
         </p>
 
         <div className="websearch-grid">
+        <div className={`websearch-provider-row${provider === 'none' ? ' websearch-provider-row--inline' : ''}`}>
         <Field label="Nhà cung cấp" htmlFor="web-search-provider" hint={PROVIDER_HINT[provider]}>
           <Select
             id="web-search-provider"
@@ -150,6 +151,22 @@ export function WebSearchPanel({ webSearch, onChanged }: WebSearchPanelProps): R
             ))}
           </Select>
         </Field>
+        {provider === 'none' ? (
+          <div className="row websearch-provider-actions">
+            <Button variant="primary" loading={saving} disabled={busy} onClick={() => void handleSave()}>
+              Lưu
+            </Button>
+            <Button
+              variant="secondary"
+              loading={testing}
+              disabled={busy || provider === 'none'}
+              onClick={() => void handleTest()}
+            >
+              Thử kết nối
+            </Button>
+          </div>
+        ) : null}
+        </div>
 
         {provider === 'searxng' ? (
           <Field
@@ -186,19 +203,21 @@ export function WebSearchPanel({ webSearch, onChanged }: WebSearchPanelProps): R
         ) : null}
         </div>
 
-        <div className="row">
-          <Button variant="primary" loading={saving} disabled={busy} onClick={() => void handleSave()}>
-            Lưu
-          </Button>
-          <Button
-            variant="secondary"
-            loading={testing}
-            disabled={busy || provider === 'none'}
-            onClick={() => void handleTest()}
-          >
-            Thử kết nối
-          </Button>
-        </div>
+        {provider !== 'none' ? (
+          <div className="row">
+            <Button variant="primary" loading={saving} disabled={busy} onClick={() => void handleSave()}>
+              Lưu
+            </Button>
+            <Button
+              variant="secondary"
+              loading={testing}
+              disabled={busy}
+              onClick={() => void handleTest()}
+            >
+              Thử kết nối
+            </Button>
+          </div>
+        ) : null}
 
         {error ? (
           <div className="banner banner--error" role="alert">

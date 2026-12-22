@@ -89,73 +89,89 @@ export function AppearancePanel(): React.JSX.Element {
           <span className="muted">Preview trực tiếp, chỉ lưu khi bấm Apply</span>
         </div>
 
-        <div>
-          <span className="field__label">Chủ đề</span>
-          <ThemeToggle />
-          <p className="muted">Áp dụng ngay, không cần bấm Apply.</p>
-        </div>
+        <div className="appearance-layout">
+          <div className="appearance-controls">
+            <div>
+              <span className="field__label">Chủ đề</span>
+              <ThemeToggle showLabels />
+              <p className="muted">Áp dụng ngay, không cần bấm Apply.</p>
+            </div>
 
-        <Field label="Font Family">
-          <Select
-            value={draft.fontFamily}
-            onChange={(event) => update({ ...draft, fontFamily: event.target.value })}
-          >
-            {SAFE_FONT_FAMILIES.map((family) => (
-              <option key={family} value={family}>
-                {FONT_LABELS[family] ?? family}
-              </option>
-            ))}
-          </Select>
-        </Field>
+            <Field label="Font Family">
+              <Select
+                value={draft.fontFamily}
+                onChange={(event) => update({ ...draft, fontFamily: event.target.value })}
+              >
+                {SAFE_FONT_FAMILIES.map((family) => (
+                  <option key={family} value={family}>
+                    {FONT_LABELS[family] ?? family}
+                  </option>
+                ))}
+              </Select>
+            </Field>
 
-        <Field label={`Font Size: ${draft.fontSize}px`} hint={`Từ ${FONT_SIZE_RANGE.min} đến ${FONT_SIZE_RANGE.max}px`}>
-          <input
-            className="range-control"
-            type="range"
-            min={FONT_SIZE_RANGE.min}
-            max={FONT_SIZE_RANGE.max}
-            step={1}
-            value={draft.fontSize}
-            onChange={(event) => update({ ...draft, fontSize: Number(event.target.value) })}
-          />
-        </Field>
+            <Field label={`Font Size: ${draft.fontSize}px`} hint={`Từ ${FONT_SIZE_RANGE.min} đến ${FONT_SIZE_RANGE.max}px`}>
+              <input
+                className="range-control"
+                type="range"
+                min={FONT_SIZE_RANGE.min}
+                max={FONT_SIZE_RANGE.max}
+                step={1}
+                value={draft.fontSize}
+                style={
+                  {
+                    '--range-fill': `${((draft.fontSize - FONT_SIZE_RANGE.min) / (FONT_SIZE_RANGE.max - FONT_SIZE_RANGE.min)) * 100}%`
+                  } as React.CSSProperties
+                }
+                onChange={(event) => update({ ...draft, fontSize: Number(event.target.value) })}
+              />
+            </Field>
 
-        <Field label={`Font Weight: ${WEIGHT_LABELS[draft.fontWeight] ?? draft.fontWeight}`}>
-          <input
-            className="range-control"
-            type="range"
-            min={FONT_WEIGHT_RANGE.min}
-            max={FONT_WEIGHT_RANGE.max}
-            step={100}
-            value={draft.fontWeight}
-            onChange={(event) => update({ ...draft, fontWeight: Number(event.target.value) })}
-          />
-        </Field>
-
-        <div>
-          <span className="field__label">Preview</span>
-          <div
-            className="appearance-preview"
-            style={{
-              fontFamily: draft.fontFamily,
-              fontSize: `${draft.fontSize}px`,
-              fontWeight: draft.fontWeight
-            }}
-          >
-            <strong>MMO Manager</strong>
-            <p>Quản lý Event MMO và Airdrop, theo dõi hạn chót và doanh thu trên một màn hình.</p>
-            <p className="mono">0x1234…abcd · 2026-11-05</p>
+            <Field label={`Font Weight: ${WEIGHT_LABELS[draft.fontWeight] ?? draft.fontWeight}`}>
+              <input
+                className="range-control"
+                type="range"
+                min={FONT_WEIGHT_RANGE.min}
+                max={FONT_WEIGHT_RANGE.max}
+                step={100}
+                value={draft.fontWeight}
+                style={
+                  {
+                    '--range-fill': `${((draft.fontWeight - FONT_WEIGHT_RANGE.min) / (FONT_WEIGHT_RANGE.max - FONT_WEIGHT_RANGE.min)) * 100}%`
+                  } as React.CSSProperties
+                }
+                onChange={(event) => update({ ...draft, fontWeight: Number(event.target.value) })}
+              />
+            </Field>
           </div>
-        </div>
 
-        <div className="row">
-          <Button variant="primary" loading={busy} onClick={() => void handleApply()}>
-            Apply
-          </Button>
-          <Button loading={busy} onClick={() => void handleReset()}>
-            Reset
-          </Button>
-          <span className="muted">{dirtyRef.current ? 'Có thay đổi chưa lưu' : 'Đang dùng cài đặt đã lưu'}</span>
+          <div className="appearance-side">
+            <div>
+              <span className="field__label">Preview</span>
+              <div
+                className="appearance-preview"
+                style={{
+                  fontFamily: draft.fontFamily,
+                  fontSize: `${draft.fontSize}px`,
+                  fontWeight: draft.fontWeight
+                }}
+              >
+                <strong>MMO Manager</strong>
+                <p>Quản lý Event MMO và Airdrop, theo dõi hạn chót và doanh thu trên một màn hình.</p>
+                <p className="mono">0x1234…abcd · 2026-11-05</p>
+              </div>
+            </div>
+
+            <div className="row appearance-side__actions">
+              <Button variant="primary" loading={busy} onClick={() => void handleApply()}>
+                Apply
+              </Button>
+              <Button loading={busy} onClick={() => void handleReset()}>
+                Reset
+              </Button>
+              <span className="muted">{dirtyRef.current ? 'Có thay đổi chưa lưu' : 'Đang dùng cài đặt đã lưu'}</span>
+            </div>
+          </div>
         </div>
       </section>
     </div>
