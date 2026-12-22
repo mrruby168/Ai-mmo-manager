@@ -103,7 +103,7 @@ describe('v0.1.8 (chốt): AI Settings 2 cột Provider | Custom', () => {
   })
 
   it('CSS căn hàng: tiêu đề hai card cao bằng nhau, nút không xuống dòng', () => {
-    expect(css).toMatch(/\.settings-panel--ai \.section-title\s*\{[^}]*min-height:\s*2\.25rem/)
+    expect(css).toMatch(/\.settings-panel--ai \.section-title\s*\{[^}]*min-height:\s*2\.5rem/)
     expect(css).toMatch(/\.settings-panel--ai \.settings-provider \.btn\s*\{[^}]*white-space:\s*nowrap/)
   })
 })

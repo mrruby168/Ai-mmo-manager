@@ -24,9 +24,10 @@ describe('chuyển Nhập/Xuất JSON sang Settings → Data Path (đọc source
     expect(projectList).toContain('Thêm hạng mục')
   })
 
-  it('Data Path có card Nhập/xuất JSON trong khối cột phải settings-data-side', () => {
+  it('Data Path có card Nhập/xuất JSON ở hàng dưới cạnh card Toàn quyền', () => {
     expect(dataPath).toContain('JsonTransferCard')
-    expect(dataPath).toContain('settings-data-side')
+    expect(dataPath).not.toContain('settings-data-side')
+    expect(dataPath).toContain('settings-data-path-card')
     expect(dataPath).toContain('Toàn quyền sửa dữ liệu')
   })
 
@@ -37,10 +38,9 @@ describe('chuyển Nhập/Xuất JSON sang Settings → Data Path (đọc source
     expect(transferCard).toContain('Nhập / xuất JSON')
   })
 
-  it('CSS cột phải và min-height card Thư mục dữ liệu chỉ nằm trong panel data ở ≥1100px', () => {
-    expect(css).toContain('.settings-data-side')
-    const dataBlock = css.slice(css.indexOf('.settings-panel--data > .stack {'))
-    expect(dataBlock).toContain('min-height: 18rem')
-    expect(css).toContain('.settings-panel--data > .stack > .card:first-of-type')
+  it('CSS Data Path: card Thư mục dữ liệu full-width, hàng dưới hai card ở ≥1100px', () => {
+    expect(css).not.toContain('.settings-data-side')
+    expect(css).toContain('.settings-panel--data > .stack > .settings-data-path-card')
+    expect(css).toContain('grid-column: 1 / -1')
   })
 })

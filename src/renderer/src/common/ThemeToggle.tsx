@@ -8,7 +8,7 @@ const OPTIONS: { mode: ThemeMode; label: string; icon: React.JSX.Element }[] = [
   { mode: 'system', label: 'Theo hệ thống', icon: <Monitor size={16} strokeWidth={1.75} /> }
 ]
 
-export function ThemeToggle(): React.JSX.Element {
+export function ThemeToggle({ showLabels = false }: { showLabels?: boolean }): React.JSX.Element {
   const { mode, setMode } = useTheme()
   return (
     <div className="theme-toggle" role="radiogroup" aria-label="Giao diện sáng hoặc tối">
@@ -24,6 +24,7 @@ export function ThemeToggle(): React.JSX.Element {
           onClick={() => setMode(option.mode)}
         >
           {option.icon}
+          {showLabels ? <span>{option.mode === 'system' ? 'Hệ thống' : option.label}</span> : null}
         </button>
       ))}
     </div>

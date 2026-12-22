@@ -114,7 +114,6 @@ export function AiSettingsPanel({ providers, onChanged }: AiSettingsPanelProps):
         </div>
         <div className="row">
           <Button
-            size="sm"
             variant={provider ? 'secondary' : 'primary'}
             
             onClick={() => setEditing({ type, provider })}
@@ -180,7 +179,7 @@ export function AiSettingsPanel({ providers, onChanged }: AiSettingsPanelProps):
       <section className="card stack">
         <div className="section-title">
           <h2>Custom</h2>
-          <Button size="sm"  onClick={() => setEditing({ type: 'custom', provider: null })}>
+          <Button onClick={() => setEditing({ type: 'custom', provider: null })}>
             + Thêm Custom
           </Button>
         </div>
